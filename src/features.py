@@ -23,7 +23,12 @@ def build_preprocessor(X_train: pd.DataFrame, *, scale: bool = False) -> ColumnT
         (
             "categorical",
             make_pipeline(
-                SimpleImputer(strategy="constant", fill_value="Unknown", missing_values=pd.NA),
+                SimpleImputer(
+                    strategy="constant",
+                    fill_value="Unknown",
+                    missing_values=pd.NA,
+                    keep_empty_features=True,
+                ),
                 OneHotEncoder(handle_unknown="ignore"),
             ),
             categorical.columns.tolist(),
