@@ -1,0 +1,71 @@
+# Loan Default Prediction
+
+Team Morpheus is building a model to estimate default risk using LendingClub's historical accepted loans. Checkpoint 1 establishes the dataset, leakage controls, shared preprocessing and evaluation, and a single baseline sanity check.
+
+## Team
+
+| Name | Roll number | Proposed role |
+| --- | --- | --- |
+| Jashandeep Singh | IMT2024022 | Streamlit UI, visualization, and cost-sensitive analysis |
+| Naman Jindal | BT2024203 | Data lead, EDA and preprocessing |
+| Ayush Patel | BT2024171 | Models lead, Decision Tree, Random Forest, PCA, AdaBoost, and Gradient Boosting |
+| Harshil Srivastav | BT2024187 | XGBoost, LightGBM, CatBoost, efficiency, and SHAP |
+
+Everyone is expected to understand the end-to-end project for the individual viva.
+
+## Set up
+
+Run from the repository root using Python 3.12.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+python -m pytest -q
+```
+
+On Windows, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activate.ps1` in PowerShell. On macOS, the boosting libraries may require the OpenMP runtime (`brew install libomp`).
+
+## Download the raw CSV
+
+1. Sign in to Kaggle and open [All Lending Club loan data](https://www.kaggle.com/datasets/wordsforthewise/lending-club). The dataset slug is `wordsforthewise/lending-club`.
+2. Download the accepted loans file, `accepted_2007_to_2018Q4.csv.gz`, or locate it in the dataset ZIP. Extract the ZIP first if needed. Decompress the GZIP with `gzip -dk accepted_2007_to_2018Q4.csv.gz` or an archive utility.
+3. From the repository root, create the raw directory with `mkdir -p data/raw` and move the extracted CSV to `data/raw/accepted_2007_to_2018Q4.csv`. Check that the CSV is directly inside `data/raw/`.
+
+## Regenerate the sample
+
+```bash
+python -m src.data --raw data/raw/accepted_2007_to_2018Q4.csv --out data/processed/sample.parquet
+```
+
+The command writes `sample.parquet`, `train.parquet`, and `test.parquet` in `data/processed/`. It prints the resolved, sampled, and split row counts and default rates, counts the remaining predictors, checks the leakage exclusions, and runs a single logistic regression baseline. It also generates [missingness notes](docs/MISSINGNESS_NOTES.md) and appends the baseline metrics to `results/metrics.csv`.
+
+Use the same Kaggle file, pinned dependencies, and default command to reproduce the same row selections. Keep `target` and `issue_year` out of the predictor matrix. For each model, pass class-1 probabilities to `src.evaluate.evaluate` and record the result with `src.evaluate.append_metrics`. Time the full fit and test-set probability prediction, in seconds, on the same splits.
+
+At initial setup the raw CSV was unavailable, so real-data counts, missingness and baseline ROC-AUC are pending the download and regeneration command. A default rate around 20% and a baseline ROC-AUC around 0.70–0.73 are reference expectations. If the baseline exceeds 0.85, investigate feature availability at scoring time before accepting the result. The CLI prints the strongest standalone numeric predictors as leads.
+
+## Repository map
+
+| Path | Purpose |
+| --- | --- |
+| `data/raw/`, `data/processed/` | Local source CSV and reproducible Parquet outputs |
+| `notebooks/` | EDA, preprocessing, benchmarking, and analyses |
+| `src/` | Dataset preparation, preprocessing, and shared metrics |
+| `tests/` | Synthetic data and pipeline tests |
+| `models/`, `figures/` | Model artifacts and figures |
+| `app/`, `report/` | Streamlit app and final report |
+| `docs/`, `results/` | Decisions, missingness, and local metric logs |
+
+## Checkpoint timeline
+
+| Date in 2026 | Deliverable |
+| --- | --- |
+| Nov 22 | Checkpoint 1. Repository, dataset foundation, and baseline sanity check after download |
+| Nov 23–24 | EDA, preprocessing, feature-time audit, and benchmark setup |
+| Nov 25–26 | Run Decision Tree, Random Forest, PCA, and boosting benchmarks |
+| Nov 27–28 | Complete analyses B, C, and F, integrate Streamlit, and draft the report |
+| Nov 29 | Final integration, review, submission readiness, and viva rehearsal |
+| Nov 30 | Buffer only. Course deadline is end of day |
+
+See [project decisions](docs/DECISIONS.md) for the reasoning behind the dataset and evaluation design.
