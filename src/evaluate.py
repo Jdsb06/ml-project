@@ -17,6 +17,11 @@ from sklearn.metrics import (
 METRIC_NAMES = ("roc_auc", "pr_auc", "f1", "precision", "recall", "ks", "brier")
 
 
+def roc_auc(y_true, y_score) -> float:
+    """Compute ROC-AUC from probabilities or any continuous ranking score."""
+    return float(roc_auc_score(y_true, y_score))
+
+
 def evaluate(y_true, y_proba, threshold: float = 0.5) -> dict[str, float]:
     """Evaluate binary labels and the predicted probability of default (class 1).
 
@@ -37,7 +42,7 @@ def evaluate(y_true, y_proba, threshold: float = 0.5) -> dict[str, float]:
     y_pred = y_proba >= threshold
     fpr, tpr, _ = roc_curve(y_true, y_proba)
     return {
-        "roc_auc": float(roc_auc_score(y_true, y_proba)),
+        "roc_auc": roc_auc(y_true, y_proba),
         "pr_auc": float(average_precision_score(y_true, y_proba)),
         "f1": float(f1_score(y_true, y_pred, zero_division=0)),
         "precision": float(precision_score(y_true, y_pred, zero_division=0)),

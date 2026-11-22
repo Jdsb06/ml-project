@@ -7,11 +7,10 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 
-from .evaluate import append_metrics, evaluate
+from .evaluate import append_metrics, evaluate, roc_auc
 from .features import build_preprocessor
 
 SEED = 42
@@ -173,7 +172,7 @@ def _run_baseline(train: pd.DataFrame, test: pd.DataFrame) -> None:
             observed = X_test[column].notna()
             target = test.loc[observed, "target"]
             if target.nunique() == 2:
-                auc = roc_auc_score(target, X_test.loc[observed, column])
+                auc = roc_auc(target, X_test.loc[observed, column])
                 scores[column] = max(auc, 1 - auc)
         for column in sorted(scores, key=scores.get, reverse=True)[:5]:
             print(f"  {column}: direction-adjusted single-feature ROC-AUC {scores[column]:.4f}")
