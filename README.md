@@ -43,7 +43,18 @@ The command writes `sample.parquet`, `train.parquet`, and `test.parquet` in `dat
 
 Use the same Kaggle file, pinned dependencies, and default command to reproduce the same row selections. Keep `target` and `issue_year` out of the predictor matrix. For each model, pass class-1 probabilities to `src.evaluate.evaluate` and record the result with `src.evaluate.append_metrics`. Time the full fit and test-set probability prediction, in seconds, on the same splits.
 
-At initial setup the raw CSV was unavailable, so real-data counts, missingness and baseline ROC-AUC are pending the download and regeneration command. A default rate around 20% and a baseline ROC-AUC around 0.70–0.73 are reference expectations. If the baseline exceeds 0.85, investigate feature availability at scoring time before accepting the result. The CLI prints the strongest standalone numeric predictors as leads.
+## Checkpoint 1 results
+
+| Dataset | Loans | Default rate |
+| --- | ---: | ---: |
+| Resolved loans | 1,345,350 | 19.96% |
+| Stratified sample | 250,000 | 19.97% |
+| Train through 2016 | 208,070 | 19.70% |
+| Test after 2016 | 41,930 | 21.29% |
+
+The sample contains 105 predictors and zero columns from the leakage and identifier exclusion lists. The first logistic regression baseline achieved **0.7104 test ROC-AUC**. If a future run exceeds 0.85, investigate feature availability at scoring time before accepting the result. The CLI prints the strongest standalone numeric predictors as leads.
+
+All resolved rows had distinct loan IDs. The borrower identifier was blank for every resolved row, so borrower uniqueness could not be verified.
 
 ## Repository map
 
