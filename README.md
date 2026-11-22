@@ -56,6 +56,19 @@ The sample contains 105 predictors and zero columns from the leakage and identif
 
 All resolved rows had distinct loan IDs. The borrower identifier was blank for every resolved row, so borrower uniqueness could not be verified.
 
+## Checkpoint 2 EDA and preprocessing
+
+With the virtual environment active and the raw CSV and sample files in place, run from the repository root.
+
+```bash
+jupyter-execute --inplace --timeout=300 notebooks/01_eda.ipynb notebooks/02_preprocessing.ipynb
+python -m pytest -q
+```
+
+The EDA notebook writes eight figures to `figures/eda/`. The preprocessing notebook regenerates the fitted unscaled transformer at `models/preprocessor.joblib` and writes the ordered [feature dictionary](docs/DATA_DICTIONARY.md). Both builders produce 155 features and finite matrices from the real split.
+
+For benchmarking, use `tree_preprocessor()` for trees and ensembles or `linear_preprocessor()` for scaled models and PCA. Fit on the training partition or each cross-validation training fold. Keep `issue_year` in the input for credit history age, pass the target separately, and use `get_feature_names(preprocessor)` to map encoded columns for SHAP and the UI. [Preprocessing decisions](docs/DECISIONS.md#checkpoint-2-preprocessing-decisions)
+
 ## Repository map
 
 | Path | Purpose |

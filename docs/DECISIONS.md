@@ -19,3 +19,43 @@
 ## First-pass missingness treatment
 
 Fit medians and categorical encoding on training data only. Add missing indicators for numeric fields with over 5% missing in training because missing entries may reflect credit history or eligibility for a reporting field. Encode missing categories as `Unknown` and scale numeric features for models that need it. Use the generated missingness notes to guide EDA before refining the transformer.
+
+## Checkpoint 2 preprocessing decisions
+
+### Training and leakage checks
+
+- **Fixed chronological split.** Fit the entire transformer on loans issued through 2016. Transform the later holdout with the same column selection, value maps, medians, missingness thresholds and scale statistics. In cross-validation, fit the builder again inside each training fold.
+- **Input schema.** Pass the Checkpoint 1 predictors and `issue_year`, with `target` passed separately. Credit age uses issue year. The matrix excludes the year itself, outcome sources, and the entire Checkpoint 1 leakage and identifier list. A new scoring row may omit optional input fields, which are treated as missing.
+- **Leakage review.** Require each source exclusion to have a reason and review timing as well as signal strength. The raw screen learns categorical diagnostic scores through 2015 and tests on 2016. The final screen ranks every transformed column on the fixed holdout after fitting. A direction-independent AUC above 0.75 flags a feature for source review. This screen measures marginal association.
+- **Scoring point.** Retain `int_rate`, the ordinal grade and income-verification statuses for the offer-stage benchmark. Rate and grade reflect lender underwriting, and verification status may be assigned during processing. For an intake-only comparison, ablate rate, grade and verification status as a group. [LendingClub underwriting and loan terms](https://www.sec.gov/Archives/edgar/data/1409970/000119312512151868/d306143ds1a.htm)
+
+### Row transformations
+
+| Input | Final treatment and reason |
+| --- | --- |
+| `term` | Parse the number of months as `term_months` to preserve duration and order. |
+| `emp_length` | Parse `emp_length_years`. Less than one year maps to 0 and 10+ maps to 10. Missing or invalid entries remain missing until imputation so the training-derived flag can preserve their signal. |
+| `earliest_cr_line`, `issue_year` | Subtract the calendar year of the earliest credit line from issue year to get `credit_history_years`. Use calendar-year precision because the cleaned data preserves issue year. Invalid or negative ages become missing. |
+| `fico_range_low`, `fico_range_high` | Use both application-time endpoints to compute `fico_average`. The endpoints are redundant and their midpoint preserves score magnitude. A missing endpoint leaves the midpoint missing for imputation. |
+| `annual_inc` | Use `log1p` on nonnegative income to compress the long right tail and keep zero valid. A negative or invalid value is treated as missing. Other numeric fields retain their original units and no outlier clipping is applied. |
+| `grade`, `sub_grade` | Encode A1 through G5 as an ordered 0–34 feature. Training grade agreed with the first letter of subgrade for every row. Use the midpoint of a known grade when its subgrade is unavailable, and use the training median when both are unknown. |
+
+### Missing values and encodings
+
+- **Numeric fields.** Fill nonfinite or missing numeric values with training medians. Add one binary flag per numeric input with more than 5% missing in training. Retain each eligible flag because similar reporting patterns can diverge across cohorts. Apply standard scaling only to numeric values in the linear/PCA builder. Trees use the original numeric scales.
+- **Categorical fields.** Strip extra whitespace and treat blank values as missing. Fill missing categories with `Unknown`. Use one-hot encoding for low-cardinality fields. An unseen level yields an all-zero block. Categories with more than 20 observed training levels use frequency encoding.
+- **Geography.** Frequency-encode `zip_code` and `addr_state` using the share of training rows for each level, regardless of cardinality. Unseen codes map to zero. The mapping uses predictor counts alone. Geography remains a potential proxy and a candidate for ablation.
+- **Cohort coverage.** The missingness study reports both group sizes and default rates, with Holm-adjusted Fisher tests. Secondary-applicant coverage and loan age explain why several fields can show similar gaps. The train-only threshold avoids treating holdout coverage as evidence to keep a field.
+
+### Removed predictors
+
+| Fields | Reason |
+| --- | --- |
+| `funded_amnt`, `funded_amnt_inv` | Both are nearly redundant with `loan_amnt` and reflect funding decisions. Keep the requested amount. |
+| `installment` | Calculated from funded principal, term and rate. Keep the requested amount, term and rate to avoid duplicating the repayment offer. |
+| `num_sats` | Near-duplicate of `open_acc` in training. The open-account count has broader coverage. |
+| `initial_list_status`, `disbursement_method` | Listing and disbursement attributes may become available after the intake score. Disbursement method also has little variation in training. |
+| `policy_code`, `delinq_amnt` | One value, with missing counted as a value, covers at least 99.5% of training. Apply this rule using training counts to keep the remaining features usable across cohorts. |
+| `revol_bal_joint`, `sec_app_fico_range_low`, `sec_app_fico_range_high`, `sec_app_earliest_cr_line`, `sec_app_inq_last_6mths`, `sec_app_mort_acc`, `sec_app_open_acc`, `sec_app_revol_util`, `sec_app_open_act_il`, `sec_app_num_rev_accts`, `sec_app_chargeoff_within_12_mths`, `sec_app_collections_12_mths_ex_med`, `sec_app_mths_since_last_major_derog` | Completely unobserved in training. Their holdout values cannot support a learned training relationship. |
+
+Retain correlated quantities with distinct meanings, such as total credit balance and total credit limit. Keep the remaining joint income, DTI and verification fields because they have training observations. The notebooks list the observed correlations and every exclusion with its reason. [EDA](../notebooks/01_eda.ipynb) · [Preprocessing](../notebooks/02_preprocessing.ipynb) · [Final feature dictionary](DATA_DICTIONARY.md)
