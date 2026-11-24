@@ -72,8 +72,29 @@ For benchmarking, use `tree_preprocessor()` for trees and ensembles or `linear_p
 ## Checkpoint 3 benchmark
 
 Use the real Checkpoint 1 `train.parquet` and `test.parquet` in `data/processed/`.
-The GitHub ZIP excludes these local data files. No model benchmark can be reported
-until they are supplied or regenerated from the accepted-loans CSV.
+The GitHub ZIP excludes these local data files. On 24 November 2026 the supplied
+`accepted_2007_to_2018Q4.csv.gz` was used to regenerate the split. The raw checksum,
+sample counts and preparation settings are recorded in
+[dataset_manifest.json](data/processed/dataset_manifest.json).
+
+The loader reads GZIP directly. To reproduce preparation with the source file
+beside this extracted repository:
+
+```powershell
+.\.venv\Scripts\python -m src.data --raw ..\accepted_2007_to_2018Q4.csv.gz --out data/processed/sample.parquet --skip-baseline
+```
+
+`--skip-baseline` prepares the data without running the old Checkpoint 1 test-set
+baseline or appending it to the ten-model benchmark summary.
+
+The real Checkpoint 3 run is complete: all ten models used the full training
+partition and the notebook ran end to end. See the
+[measured comparison and checks](docs/CHECKPOINT3_STATUS.md),
+[full metrics CSV](results/metrics.csv), and
+[model-family interpretation](docs/BENCHMARK.md). The CSV includes both thresholds,
+both confusion matrices, prediction times and pipeline sizes. The fitted pipelines
+and retained probabilities are local artifacts; the source, report, figures,
+executed notebook and run metadata are committed without pushing.
 
 From the repository root on Windows:
 

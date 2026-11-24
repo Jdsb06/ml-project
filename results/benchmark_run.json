@@ -1,0 +1,2106 @@
+{
+  "started_utc": "2026-11-24T07:29:29.415667+00:00",
+  "seed": 42,
+  "python": "3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "cpu_count": 20,
+  "threads_per_model": 4,
+  "versions": {
+    "numpy": "1.26.4",
+    "scipy": "1.15.3",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "2.1.4",
+    "lightgbm": "4.6.0",
+    "catboost": "1.2.8",
+    "joblib": "1.4.2",
+    "pyarrow": "19.0.1",
+    "matplotlib": "3.10.1",
+    "nbclient": "0.10.2",
+    "nbformat": "5.10.4",
+    "ipykernel": "6.29.5"
+  },
+  "data": {
+    "train": {
+      "path": "D:\\College\\Semester_5\\ML\\Project\\ml-project-main\\data\\processed\\train.parquet",
+      "sha256": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603"
+    },
+    "test": {
+      "path": "D:\\College\\Semester_5\\ML\\Project\\ml-project-main\\data\\processed\\test.parquet",
+      "sha256": "c5f4b11b2326fd3788c6b80363e52eb822577ac15b5a9014607fc8e595a74576"
+    }
+  },
+  "train_rows": 208070,
+  "subtrain_rows": 83818,
+  "validation_rows": 124252,
+  "protocol": "fit <=2014; choose F1 threshold on 2015\u20132016; refit <=2016; report >2016 once",
+  "full_data": false,
+  "max_seconds_per_attempt": 900,
+  "fallback_rows": 50000,
+  "models": [
+    "decision_tree",
+    "random_forest",
+    "adaboost",
+    "gradient_boosting",
+    "xgboost",
+    "lightgbm",
+    "catboost",
+    "pca_logistic",
+    "pca_random_forest",
+    "logistic_baseline"
+  ],
+  "status": "complete",
+  "work_directory": "D:\\College\\Semester_5\\ML\\Project\\ml-project-main\\.benchmark_runs\\run_o5cd7fav",
+  "source_sha256": {
+    "src/audit.py": "11bdc821efb698a41dbdbd09cc3134085a947d9cdddd238db067ee3339dedde6",
+    "src/benchmark.py": "0e2056e524803e22cb7c6d7582368ca61a2052eac1d851d8ef85fad8b3808f97",
+    "src/data.py": "979ac70009662cfe17d2d955504bdcea95fd7752f8f68d0046893148d9ed121c",
+    "src/evaluate.py": "ce2f0187b52e5db0bdfc8a30c1865c7bcc56bc2e2433368d92e78b02656bcb20",
+    "src/features.py": "b5779ef2c818eccaf96b0c9e5c9c5699f63b39fd291e0870fb578875302a142e",
+    "src/feature_dictionary.py": "c9c01c425a8fbbd1ac770cc09e5c7dbf06bdee40888745be83b14c25e74431af",
+    "src/models.py": "66af665570257d9053c81b520aa860e25514454ec45b7e77d1df09990db896fe",
+    "src/__init__.py": "86047d0365f3535e205b17f885134d34679a9d556a72e342555a523f394ec3a6"
+  },
+  "dataset_preparation": {
+    "raw_path": "D:\\College\\Semester_5\\ML\\Project\\accepted_2007_to_2018Q4.csv.gz",
+    "raw_sha256": "55c16f75120f897683f02e7aabcf080d0e4a20c4832feb1d592cfa941bd62a2d",
+    "raw_bytes": 392582231,
+    "seed": 42,
+    "requested_sample_rows": 250000,
+    "resolved_rows": 1345350,
+    "resolved_default_rate": 0.19964990522912254,
+    "predictors": 105,
+    "excluded_columns_remaining": [],
+    "partitions": {
+      "sample": {
+        "rows": 250000,
+        "default_rate": 0.199652,
+        "first_year": 2007,
+        "last_year": 2018
+      },
+      "train": {
+        "rows": 208070,
+        "default_rate": 0.19697697890133128,
+        "first_year": 2007,
+        "last_year": 2016
+      },
+      "test": {
+        "rows": 41930,
+        "default_rate": 0.21292630574767468,
+        "first_year": 2017,
+        "last_year": 2018
+      }
+    },
+    "sample_counts_by_target_and_year": [
+      {
+        "target": 0,
+        "issue_year": 2007,
+        "rows": 38
+      },
+      {
+        "target": 0,
+        "issue_year": 2008,
+        "rows": 244
+      },
+      {
+        "target": 0,
+        "issue_year": 2009,
+        "rows": 766
+      },
+      {
+        "target": 0,
+        "issue_year": 2010,
+        "rows": 1867
+      },
+      {
+        "target": 0,
+        "issue_year": 2011,
+        "rows": 3424
+      },
+      {
+        "target": 0,
+        "issue_year": 2012,
+        "rows": 8311
+      },
+      {
+        "target": 0,
+        "issue_year": 2013,
+        "rows": 21143
+      },
+      {
+        "target": 0,
+        "issue_year": 2014,
+        "rows": 33809
+      },
+      {
+        "target": 0,
+        "issue_year": 2015,
+        "rows": 55700
+      },
+      {
+        "target": 0,
+        "issue_year": 2016,
+        "rows": 41783
+      },
+      {
+        "target": 0,
+        "issue_year": 2017,
+        "rows": 24186
+      },
+      {
+        "target": 0,
+        "issue_year": 2018,
+        "rows": 8816
+      },
+      {
+        "target": 1,
+        "issue_year": 2007,
+        "rows": 8
+      },
+      {
+        "target": 1,
+        "issue_year": 2008,
+        "rows": 46
+      },
+      {
+        "target": 1,
+        "issue_year": 2009,
+        "rows": 111
+      },
+      {
+        "target": 1,
+        "issue_year": 2010,
+        "rows": 276
+      },
+      {
+        "target": 1,
+        "issue_year": 2011,
+        "rows": 613
+      },
+      {
+        "target": 1,
+        "issue_year": 2012,
+        "rows": 1606
+      },
+      {
+        "target": 1,
+        "issue_year": 2013,
+        "rows": 3907
+      },
+      {
+        "target": 1,
+        "issue_year": 2014,
+        "rows": 7649
+      },
+      {
+        "target": 1,
+        "issue_year": 2015,
+        "rows": 14086
+      },
+      {
+        "target": 1,
+        "issue_year": 2016,
+        "rows": 12683
+      },
+      {
+        "target": 1,
+        "issue_year": 2017,
+        "rows": 7279
+      },
+      {
+        "target": 1,
+        "issue_year": 2018,
+        "rows": 1649
+      }
+    ],
+    "skip_checkpoint1_baseline": true
+  },
+  "elapsed_seconds": 818.3162273999769,
+  "finished_utc": "2026-11-24T07:43:07.731981+00:00",
+  "rows": [
+    {
+      "model": "decision_tree",
+      "train_seconds": 25.545886300038546,
+      "inference_seconds": 0.8283745999215171,
+      "roc_auc": 0.6825460212278869,
+      "pr_auc": 0.34354387561815963,
+      "f1": 0.42472245666428615,
+      "precision": 0.299021848432215,
+      "recall": 0.7327508960573477,
+      "ks": 0.2732402350873055,
+      "brier": 0.24393823839009124,
+      "family": "Decision Tree",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.5080342849743137,
+      "f1_opt": 0.42668592816337253,
+      "precision_opt": 0.3018114259173247,
+      "recall_opt": 0.7278225806451613,
+      "tn_default": 17666,
+      "fp_default": 15336,
+      "fn_default": 2386,
+      "tp_default": 6542,
+      "tn_opt": 17970,
+      "fp_opt": 15032,
+      "fn_opt": 2430,
+      "tp_opt": 6498,
+      "train_roc_auc": 0.7231198994415685,
+      "train_test_auc_gap": 0.040573878213681636,
+      "validation_roc_auc": 0.6897150022079499,
+      "validation_f1_opt": 0.43192167876218845,
+      "validation_fit_seconds": 6.083080400014296,
+      "validation_predict_seconds": 1.8893291999120265,
+      "total_fit_seconds": 31.628966700052842,
+      "model_bytes": 34813,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 0,
+      "pca_explained_variance": 0.0,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 41.76174369989894,
+      "total_model_wall_seconds": 41.76174369989894
+    },
+    {
+      "model": "random_forest",
+      "train_seconds": 67.41195690003224,
+      "inference_seconds": 0.718709500040859,
+      "roc_auc": 0.7106226550514262,
+      "pr_auc": 0.3819413998680718,
+      "f1": 0.4437842426113126,
+      "precision": 0.3384932313125368,
+      "recall": 0.6441532258064516,
+      "ks": 0.30670055241574373,
+      "brier": 0.20792066555655464,
+      "family": "Random Forest",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.4204461082490971,
+      "f1_opt": 0.43557603686635943,
+      "precision_opt": 0.3001016002032004,
+      "recall_opt": 0.7940188172043011,
+      "tn_default": 21763,
+      "fp_default": 11239,
+      "fn_default": 3177,
+      "tp_default": 5751,
+      "tn_opt": 16469,
+      "fp_opt": 16533,
+      "fn_opt": 1839,
+      "tp_opt": 7089,
+      "train_roc_auc": 0.8515008822548583,
+      "train_test_auc_gap": 0.14087822720343213,
+      "validation_roc_auc": 0.7232266220335496,
+      "validation_f1_opt": 0.4585350452536308,
+      "validation_fit_seconds": 20.7642737000715,
+      "validation_predict_seconds": 2.6462456999579445,
+      "total_fit_seconds": 88.17623060010374,
+      "model_bytes": 41348783,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 0,
+      "pca_explained_variance": 0.0,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 99.9266318998998,
+      "total_model_wall_seconds": 99.9266318998998
+    },
+    {
+      "model": "adaboost",
+      "train_seconds": 118.69829309999477,
+      "inference_seconds": 0.7464997000060976,
+      "roc_auc": 0.7022896977678554,
+      "pr_auc": 0.37014365666891647,
+      "f1": 0.4354133545310016,
+      "precision": 0.3091139954853273,
+      "recall": 0.7362231182795699,
+      "ks": 0.2971720012515805,
+      "brier": 0.23445640908556703,
+      "family": "Boosting",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.5135109711838638,
+      "f1_opt": 0.4378339250629072,
+      "precision_opt": 0.3162376139023054,
+      "recall_opt": 0.7113575268817204,
+      "tn_default": 18311,
+      "fp_default": 14691,
+      "fn_default": 2355,
+      "tp_default": 6573,
+      "tn_opt": 19270,
+      "fp_opt": 13732,
+      "fn_opt": 2577,
+      "tp_opt": 6351,
+      "train_roc_auc": 0.718532318673347,
+      "train_test_auc_gap": 0.016242620905491556,
+      "validation_roc_auc": 0.7163216601088824,
+      "validation_f1_opt": 0.45327468101175256,
+      "validation_fit_seconds": 26.796585400006734,
+      "validation_predict_seconds": 1.959659699932672,
+      "total_fit_seconds": 145.4948785000015,
+      "model_bytes": 29994,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 0,
+      "pca_explained_variance": 0.0,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 155.4916232000105,
+      "total_model_wall_seconds": 155.4916232000105
+    },
+    {
+      "model": "gradient_boosting",
+      "train_seconds": 224.65990870003588,
+      "inference_seconds": 0.4428315000841394,
+      "roc_auc": 0.7158276623128521,
+      "pr_auc": 0.3909208096825953,
+      "f1": 0.4443146796431468,
+      "precision": 0.3127369045988035,
+      "recall": 0.7670250896057348,
+      "ks": 0.3183587331190311,
+      "brier": 0.23341278292372444,
+      "family": "Boosting",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.5148613778302297,
+      "f1_opt": 0.445932306035933,
+      "precision_opt": 0.3186977012599788,
+      "recall_opt": 0.7422715053763441,
+      "tn_default": 17953,
+      "fp_default": 15049,
+      "fn_default": 2080,
+      "tp_default": 6848,
+      "tn_opt": 18835,
+      "fp_opt": 14167,
+      "fn_opt": 2301,
+      "tp_opt": 6627,
+      "train_roc_auc": 0.7316942796868867,
+      "train_test_auc_gap": 0.01586661737403461,
+      "validation_roc_auc": 0.7229764180141304,
+      "validation_f1_opt": 0.45875338753387535,
+      "validation_fit_seconds": 71.70298599998932,
+      "validation_predict_seconds": 1.1811195999616757,
+      "total_fit_seconds": 296.3628947000252,
+      "model_bytes": 92310,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 0,
+      "pca_explained_variance": 0.0,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 303.40848189999815,
+      "total_model_wall_seconds": 303.40848189999815
+    },
+    {
+      "model": "xgboost",
+      "train_seconds": 7.105321699986234,
+      "inference_seconds": 0.3908092000056058,
+      "roc_auc": 0.7245109567868049,
+      "pr_auc": 0.40367967609003513,
+      "f1": 0.4518323901913231,
+      "precision": 0.3230732177263969,
+      "recall": 0.7512320788530465,
+      "ks": 0.3300872568492102,
+      "brier": 0.22768508698731138,
+      "family": "Boosting",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.5126515030860901,
+      "f1_opt": 0.45375581960947814,
+      "precision_opt": 0.3289009771330714,
+      "recall_opt": 0.7314068100358423,
+      "tn_default": 18949,
+      "fp_default": 14053,
+      "fn_default": 2221,
+      "tp_default": 6707,
+      "tn_opt": 19678,
+      "fp_opt": 13324,
+      "fn_opt": 2398,
+      "tp_opt": 6530,
+      "train_roc_auc": 0.7525264713055895,
+      "train_test_auc_gap": 0.02801551451878459,
+      "validation_roc_auc": 0.7225698997604362,
+      "validation_f1_opt": 0.4574888200894393,
+      "validation_fit_seconds": 2.4646063999971375,
+      "validation_predict_seconds": 0.9434282999718562,
+      "total_fit_seconds": 9.569928099983372,
+      "model_bytes": 102053,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 0,
+      "pca_explained_variance": 0.0,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 15.596030900022015,
+      "total_model_wall_seconds": 15.596030900022015
+    },
+    {
+      "model": "lightgbm",
+      "train_seconds": 6.446331099956296,
+      "inference_seconds": 0.4291514999931678,
+      "roc_auc": 0.7230562958441316,
+      "pr_auc": 0.3979170762489111,
+      "f1": 0.453696070348997,
+      "precision": 0.3271898533491875,
+      "recall": 0.7396953405017921,
+      "ks": 0.33198698015260947,
+      "brier": 0.22442908550504787,
+      "family": "Boosting",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.4836470141889259,
+      "f1_opt": 0.4515445485547793,
+      "precision_opt": 0.3205170387779083,
+      "recall_opt": 0.7637768817204301,
+      "tn_default": 19422,
+      "fp_default": 13580,
+      "fn_default": 2324,
+      "tp_default": 6604,
+      "tn_opt": 18546,
+      "fp_opt": 14456,
+      "fn_opt": 2109,
+      "tp_opt": 6819,
+      "train_roc_auc": 0.7813003049304889,
+      "train_test_auc_gap": 0.058244009086357296,
+      "validation_roc_auc": 0.7197766095305531,
+      "validation_f1_opt": 0.4548400432063369,
+      "validation_fit_seconds": 2.36308519996237,
+      "validation_predict_seconds": 1.0746320000616834,
+      "total_fit_seconds": 8.809416299918666,
+      "model_bytes": 318484,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 0,
+      "pca_explained_variance": 0.0,
+      "warnings": "UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 15.135343000059947,
+      "total_model_wall_seconds": 15.135343000059947
+    },
+    {
+      "model": "catboost",
+      "train_seconds": 12.432739600073546,
+      "inference_seconds": 0.3619813999393955,
+      "roc_auc": 0.7247330976628115,
+      "pr_auc": 0.40358815317947455,
+      "f1": 0.4537746170678337,
+      "precision": 0.3265748031496063,
+      "recall": 0.7432795698924731,
+      "ks": 0.3314494462049547,
+      "brier": 0.22599962645729976,
+      "family": "Boosting",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.4996650071811846,
+      "f1_opt": 0.45368503775583424,
+      "precision_opt": 0.3264172279856433,
+      "recall_opt": 0.7436155913978495,
+      "tn_default": 19318,
+      "fp_default": 13684,
+      "fn_default": 2292,
+      "tp_default": 6636,
+      "tn_opt": 19302,
+      "fp_opt": 13700,
+      "fn_opt": 2289,
+      "tp_opt": 6639,
+      "train_roc_auc": 0.7601618836805015,
+      "train_test_auc_gap": 0.03542878601769006,
+      "validation_roc_auc": 0.723146168615013,
+      "validation_f1_opt": 0.4594380796508456,
+      "validation_fit_seconds": 5.7180692999390885,
+      "validation_predict_seconds": 0.8823802000842988,
+      "total_fit_seconds": 18.150808900012635,
+      "model_bytes": 247861,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 0,
+      "pca_explained_variance": 0.0,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 23.85870659991633,
+      "total_model_wall_seconds": 23.85870659991633
+    },
+    {
+      "model": "pca_logistic",
+      "train_seconds": 5.871303600026295,
+      "inference_seconds": 0.38751969998702407,
+      "roc_auc": 0.7026136741413955,
+      "pr_auc": 0.36516711037854005,
+      "f1": 0.21580885501413033,
+      "precision": 0.458348490360131,
+      "recall": 0.14112903225806453,
+      "ks": 0.3006820117234124,
+      "brier": 0.15569977591735748,
+      "family": "PCA",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.18305560159386822,
+      "f1_opt": 0.4354747373057321,
+      "precision_opt": 0.30278239566016274,
+      "recall_opt": 0.7752016129032258,
+      "tn_default": 31513,
+      "fp_default": 1489,
+      "fn_default": 7668,
+      "tp_default": 1260,
+      "tn_opt": 17065,
+      "fp_opt": 15937,
+      "fn_opt": 2007,
+      "tp_opt": 6921,
+      "train_roc_auc": 0.7196665288997375,
+      "train_test_auc_gap": 0.01705285475834195,
+      "validation_roc_auc": 0.7218223014720233,
+      "validation_f1_opt": 0.4573899551775658,
+      "validation_fit_seconds": 1.7194468000670895,
+      "validation_predict_seconds": 0.9169529000064358,
+      "total_fit_seconds": 7.590750400093384,
+      "model_bytes": 51199,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 57,
+      "pca_explained_variance": 0.9524509340261459,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 13.582019799971022,
+      "total_model_wall_seconds": 13.582019799971022
+    },
+    {
+      "model": "pca_random_forest",
+      "train_seconds": 94.67338539997581,
+      "inference_seconds": 0.6295593999093398,
+      "roc_auc": 0.6960090015181006,
+      "pr_auc": 0.36345213722534997,
+      "f1": 0.4268347591175146,
+      "precision": 0.35687396476434274,
+      "recall": 0.5309139784946236,
+      "ks": 0.2873979113137272,
+      "brier": 0.20514967946945645,
+      "family": "PCA",
+      "is_reference_baseline": false,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.4107218079643273,
+      "f1_opt": 0.4252271769874225,
+      "precision_opt": 0.29071011272936725,
+      "recall_opt": 0.7914426523297491,
+      "tn_default": 24460,
+      "fp_default": 8542,
+      "fn_default": 4188,
+      "tp_default": 4740,
+      "tn_opt": 15762,
+      "fp_opt": 17240,
+      "fn_opt": 1862,
+      "tp_opt": 7066,
+      "train_roc_auc": 0.9043408108718971,
+      "train_test_auc_gap": 0.20833180935379647,
+      "validation_roc_auc": 0.716629729505674,
+      "validation_f1_opt": 0.4536348860147535,
+      "validation_fit_seconds": 26.9987162000034,
+      "validation_predict_seconds": 1.5480467999586836,
+      "total_fit_seconds": 121.67210159997921,
+      "model_bytes": 43414527,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 57,
+      "pca_explained_variance": 0.9524509340261459,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 131.63089309993666,
+      "total_model_wall_seconds": 131.63089309993666
+    },
+    {
+      "model": "logistic_baseline",
+      "train_seconds": 6.562829600065015,
+      "inference_seconds": 0.3713959000306204,
+      "roc_auc": 0.7121508798804199,
+      "pr_auc": 0.37882765989886763,
+      "f1": 0.19247012310180608,
+      "precision": 0.4865970013630168,
+      "recall": 0.11995967741935484,
+      "ks": 0.3146446986812356,
+      "brier": 0.15306794666585768,
+      "family": "Reference baseline",
+      "is_reference_baseline": true,
+      "threshold_default": 0.5,
+      "threshold_opt": 0.17771124232558116,
+      "f1_opt": 0.4384433079705626,
+      "precision_opt": 0.30380293863439933,
+      "recall_opt": 0.787410394265233,
+      "tn_default": 31872,
+      "fp_default": 1130,
+      "fn_default": 7857,
+      "tp_default": 1071,
+      "tn_opt": 16892,
+      "fp_opt": 16110,
+      "fn_opt": 1898,
+      "tp_opt": 7030,
+      "train_roc_auc": 0.7251562866092286,
+      "train_test_auc_gap": 0.013005406728808677,
+      "validation_roc_auc": 0.7206588954906883,
+      "validation_f1_opt": 0.4571088057639698,
+      "validation_fit_seconds": 2.0143942000577226,
+      "validation_predict_seconds": 0.8945496000815183,
+      "total_fit_seconds": 8.577223800122738,
+      "model_bytes": 18974,
+      "train_rows": 208070,
+      "available_train_rows": 208070,
+      "subtrain_rows": 83818,
+      "available_subtrain_rows": 83818,
+      "validation_rows": 124252,
+      "test_rows": 41930,
+      "subsampled": false,
+      "encoded_features": 155,
+      "pca_components": 0,
+      "pca_explained_variance": 0.0,
+      "warnings": "",
+      "convergence_warning": false,
+      "timeout_seconds": 0.0,
+      "attempt_wall_seconds": 14.814014500007033,
+      "total_model_wall_seconds": 14.814014500007033
+    }
+  ],
+  "parameters": {
+    "decision_tree": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x000002690CE3FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x000002690CF3D800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x000002690CF3D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x000002690CF3D940>)]))])"
+        ],
+        [
+          "estimator",
+          "DecisionTreeClassifier(class_weight='balanced', max_depth=8,\n                       min_samples_leaf=50, random_state=42)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x000002690CE3FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x000002690CF3D800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x000002690CF3D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x000002690CF3D940>)]))])",
+      "estimator": "DecisionTreeClassifier(class_weight='balanced', max_depth=8,\n                       min_samples_leaf=50, random_state=42)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x000002690CE3FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x000002690CF3D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x000002690CF3D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x000002690CF3D940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x000002690CE3FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x000002690CF3D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x000002690CF3D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x000002690CF3D940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+          "<function _numeric_columns at 0x000002690CE3FCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x000002690CF3D800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x000002690CF3D8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x000002690CF3D940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "estimator__ccp_alpha": 0.0,
+      "estimator__class_weight": "balanced",
+      "estimator__criterion": "gini",
+      "estimator__max_depth": 8,
+      "estimator__max_features": null,
+      "estimator__max_leaf_nodes": null,
+      "estimator__min_impurity_decrease": 0.0,
+      "estimator__min_samples_leaf": 50,
+      "estimator__min_samples_split": 2,
+      "estimator__min_weight_fraction_leaf": 0.0,
+      "estimator__monotonic_cst": null,
+      "estimator__random_state": 42,
+      "estimator__splitter": "best"
+    },
+    "random_forest": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x000002079BE9FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x000002079BF9D800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x000002079BF9D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x000002079BF9D940>)]))])"
+        ],
+        [
+          "estimator",
+          "RandomForestClassifier(class_weight='balanced_subsample', max_depth=16,\n                       min_samples_leaf=20, n_estimators=200, n_jobs=4,\n                       random_state=42)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x000002079BE9FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x000002079BF9D800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x000002079BF9D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x000002079BF9D940>)]))])",
+      "estimator": "RandomForestClassifier(class_weight='balanced_subsample', max_depth=16,\n                       min_samples_leaf=20, n_estimators=200, n_jobs=4,\n                       random_state=42)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x000002079BE9FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x000002079BF9D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x000002079BF9D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x000002079BF9D940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x000002079BE9FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x000002079BF9D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x000002079BF9D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x000002079BF9D940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+          "<function _numeric_columns at 0x000002079BE9FCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x000002079BF9D800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x000002079BF9D8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x000002079BF9D940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "estimator__bootstrap": true,
+      "estimator__ccp_alpha": 0.0,
+      "estimator__class_weight": "balanced_subsample",
+      "estimator__criterion": "gini",
+      "estimator__max_depth": 16,
+      "estimator__max_features": "sqrt",
+      "estimator__max_leaf_nodes": null,
+      "estimator__max_samples": null,
+      "estimator__min_impurity_decrease": 0.0,
+      "estimator__min_samples_leaf": 20,
+      "estimator__min_samples_split": 2,
+      "estimator__min_weight_fraction_leaf": 0.0,
+      "estimator__monotonic_cst": null,
+      "estimator__n_estimators": 200,
+      "estimator__n_jobs": 4,
+      "estimator__oob_score": false,
+      "estimator__random_state": 42,
+      "estimator__verbose": 0,
+      "estimator__warm_start": false
+    },
+    "adaboost": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x0000016CE18DFCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x0000016CE19DD800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x0000016CE19DD8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000016CE19DD940>)]))])"
+        ],
+        [
+          "estimator",
+          "AdaBoostClassifier(estimator=DecisionTreeClassifier(max_depth=1,\n                                                    random_state=42),\n                   learning_rate=0.5, n_estimators=100, random_state=42)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x0000016CE18DFCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x0000016CE19DD800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x0000016CE19DD8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000016CE19DD940>)]))])",
+      "estimator": "AdaBoostClassifier(estimator=DecisionTreeClassifier(max_depth=1,\n                                                    random_state=42),\n                   learning_rate=0.5, n_estimators=100, random_state=42)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x0000016CE18DFCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000016CE19DD800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000016CE19DD8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000016CE19DD940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x0000016CE18DFCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000016CE19DD800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000016CE19DD8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000016CE19DD940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+          "<function _numeric_columns at 0x0000016CE18DFCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x0000016CE19DD800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x0000016CE19DD8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x0000016CE19DD940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "estimator__algorithm": "deprecated",
+      "estimator__estimator__ccp_alpha": 0.0,
+      "estimator__estimator__class_weight": null,
+      "estimator__estimator__criterion": "gini",
+      "estimator__estimator__max_depth": 1,
+      "estimator__estimator__max_features": null,
+      "estimator__estimator__max_leaf_nodes": null,
+      "estimator__estimator__min_impurity_decrease": 0.0,
+      "estimator__estimator__min_samples_leaf": 1,
+      "estimator__estimator__min_samples_split": 2,
+      "estimator__estimator__min_weight_fraction_leaf": 0.0,
+      "estimator__estimator__monotonic_cst": null,
+      "estimator__estimator__random_state": 42,
+      "estimator__estimator__splitter": "best",
+      "estimator__estimator": "DecisionTreeClassifier(max_depth=1, random_state=42)",
+      "estimator__learning_rate": 0.5,
+      "estimator__n_estimators": 100,
+      "estimator__random_state": 42
+    },
+    "gradient_boosting": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x00000191660FFCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x00000191661FD800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x00000191661FD8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x00000191661FD940>)]))])"
+        ],
+        [
+          "estimator",
+          "GradientBoostingClassifier(min_samples_leaf=20, random_state=42)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x00000191660FFCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x00000191661FD800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x00000191661FD8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x00000191661FD940>)]))])",
+      "estimator": "GradientBoostingClassifier(min_samples_leaf=20, random_state=42)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x00000191660FFCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x00000191661FD800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x00000191661FD8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x00000191661FD940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x00000191660FFCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x00000191661FD800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x00000191661FD8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x00000191661FD940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+          "<function _numeric_columns at 0x00000191660FFCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x00000191661FD800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x00000191661FD8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x00000191661FD940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "estimator__ccp_alpha": 0.0,
+      "estimator__criterion": "friedman_mse",
+      "estimator__init": null,
+      "estimator__learning_rate": 0.1,
+      "estimator__loss": "log_loss",
+      "estimator__max_depth": 3,
+      "estimator__max_features": null,
+      "estimator__max_leaf_nodes": null,
+      "estimator__min_impurity_decrease": 0.0,
+      "estimator__min_samples_leaf": 20,
+      "estimator__min_samples_split": 2,
+      "estimator__min_weight_fraction_leaf": 0.0,
+      "estimator__n_estimators": 100,
+      "estimator__n_iter_no_change": null,
+      "estimator__random_state": 42,
+      "estimator__subsample": 1.0,
+      "estimator__tol": 0.0001,
+      "estimator__validation_fraction": 0.1,
+      "estimator__verbose": 0,
+      "estimator__warm_start": false
+    },
+    "xgboost": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x0000018F806FBCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x0000018F807FD800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x0000018F807FD8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000018F807FD940>)]))])"
+        ],
+        [
+          "estimator",
+          "XGBClassifier(base_score=None, booster=None, callbacks=None,\n              colsample_bylevel=None, colsample_bynode=None,\n              colsample_bytree=None, device=None, early_stopping_rounds=None,\n              enable_categorical=False, eval_metric='logloss',\n              feature_types=None, gamma=None, grow_policy=None,\n              importance_type=None, interaction_constraints=None,\n              learning_rate=0.1, max_bin=None, max_cat_threshold=None,\n              max_cat_to_onehot=None, max_delta_step=None, max_depth=4,\n              max_leaves=None, min_child_weight=None, missing=nan,\n              monotone_constraints=None, multi_strategy=None, n_estimators=200,\n              n_jobs=4, num_parallel_tree=None, random_state=42, ...)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x0000018F806FBCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x0000018F807FD800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x0000018F807FD8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000018F807FD940>)]))])",
+      "estimator": "XGBClassifier(base_score=None, booster=None, callbacks=None,\n              colsample_bylevel=None, colsample_bynode=None,\n              colsample_bytree=None, device=None, early_stopping_rounds=None,\n              enable_categorical=False, eval_metric='logloss',\n              feature_types=None, gamma=None, grow_policy=None,\n              importance_type=None, interaction_constraints=None,\n              learning_rate=0.1, max_bin=None, max_cat_threshold=None,\n              max_cat_to_onehot=None, max_delta_step=None, max_depth=4,\n              max_leaves=None, min_child_weight=None, missing=nan,\n              monotone_constraints=None, multi_strategy=None, n_estimators=200,\n              n_jobs=4, num_parallel_tree=None, random_state=42, ...)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x0000018F806FBCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000018F807FD800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000018F807FD8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000018F807FD940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x0000018F806FBCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000018F807FD800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000018F807FD8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000018F807FD940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+          "<function _numeric_columns at 0x0000018F806FBCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x0000018F807FD800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x0000018F807FD8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x0000018F807FD940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "estimator__objective": "binary:logistic",
+      "estimator__base_score": null,
+      "estimator__booster": null,
+      "estimator__callbacks": null,
+      "estimator__colsample_bylevel": null,
+      "estimator__colsample_bynode": null,
+      "estimator__colsample_bytree": null,
+      "estimator__device": null,
+      "estimator__early_stopping_rounds": null,
+      "estimator__enable_categorical": false,
+      "estimator__eval_metric": "logloss",
+      "estimator__feature_types": null,
+      "estimator__gamma": null,
+      "estimator__grow_policy": null,
+      "estimator__importance_type": null,
+      "estimator__interaction_constraints": null,
+      "estimator__learning_rate": 0.1,
+      "estimator__max_bin": null,
+      "estimator__max_cat_threshold": null,
+      "estimator__max_cat_to_onehot": null,
+      "estimator__max_delta_step": null,
+      "estimator__max_depth": 4,
+      "estimator__max_leaves": null,
+      "estimator__min_child_weight": null,
+      "estimator__missing": NaN,
+      "estimator__monotone_constraints": null,
+      "estimator__multi_strategy": null,
+      "estimator__n_estimators": 200,
+      "estimator__n_jobs": 4,
+      "estimator__num_parallel_tree": null,
+      "estimator__random_state": 42,
+      "estimator__reg_alpha": null,
+      "estimator__reg_lambda": null,
+      "estimator__sampling_method": null,
+      "estimator__scale_pos_weight": 4.076735390996706,
+      "estimator__subsample": null,
+      "estimator__tree_method": "hist",
+      "estimator__validate_parameters": null,
+      "estimator__verbosity": null
+    },
+    "lightgbm": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x0000025F4406FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x0000025F4416D800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x0000025F4416D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000025F4416D940>)]))])"
+        ],
+        [
+          "estimator",
+          "LGBMClassifier(deterministic=True, force_col_wise=True, min_child_samples=50,\n               n_estimators=200, n_jobs=4, random_state=42,\n               scale_pos_weight=4.076735390996706, verbosity=-1)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x0000025F4406FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x0000025F4416D800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x0000025F4416D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000025F4416D940>)]))])",
+      "estimator": "LGBMClassifier(deterministic=True, force_col_wise=True, min_child_samples=50,\n               n_estimators=200, n_jobs=4, random_state=42,\n               scale_pos_weight=4.076735390996706, verbosity=-1)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x0000025F4406FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000025F4416D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000025F4416D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000025F4416D940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x0000025F4406FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000025F4416D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000025F4416D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000025F4416D940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+          "<function _numeric_columns at 0x0000025F4406FCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x0000025F4416D800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x0000025F4416D8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x0000025F4416D940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "estimator__boosting_type": "gbdt",
+      "estimator__class_weight": null,
+      "estimator__colsample_bytree": 1.0,
+      "estimator__importance_type": "split",
+      "estimator__learning_rate": 0.1,
+      "estimator__max_depth": -1,
+      "estimator__min_child_samples": 50,
+      "estimator__min_child_weight": 0.001,
+      "estimator__min_split_gain": 0.0,
+      "estimator__n_estimators": 200,
+      "estimator__n_jobs": 4,
+      "estimator__num_leaves": 31,
+      "estimator__objective": null,
+      "estimator__random_state": 42,
+      "estimator__reg_alpha": 0.0,
+      "estimator__reg_lambda": 0.0,
+      "estimator__subsample": 1.0,
+      "estimator__subsample_for_bin": 200000,
+      "estimator__subsample_freq": 0,
+      "estimator__scale_pos_weight": 4.076735390996706,
+      "estimator__verbosity": -1,
+      "estimator__deterministic": true,
+      "estimator__force_col_wise": true
+    },
+    "catboost": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x000001F5DBC0FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x000001F5DBD0D800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x000001F5DBD0D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x000001F5DBD0D940>)]))])"
+        ],
+        [
+          "estimator",
+          "<catboost.core.CatBoostClassifier object at 0x000001F5E18F11C0>"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median'))]),\n                                                  <function _numeric_columns at 0x000001F5DBC0FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_columns at 0x000001F5DBD0D800>),\n                                                 ('frequen...\n                                                  <function _frequency_columns at 0x000001F5DBD0D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x000001F5DBD0D940>)]))])",
+      "estimator": "<catboost.core.CatBoostClassifier object at 0x000001F5E18F11C0>",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x000001F5DBC0FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x000001F5DBD0D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x000001F5DBD0D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x000001F5DBD0D940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median'))]),\n                                 <function _numeric_columns at 0x000001F5DBC0FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x000001F5DBD0D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x000001F5DBD0D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x000001F5DBD0D940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+          "<function _numeric_columns at 0x000001F5DBC0FCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x000001F5DBD0D800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x000001F5DBD0D8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x000001F5DBD0D940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median'))])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "estimator__iterations": 300,
+      "estimator__learning_rate": 0.1,
+      "estimator__depth": 6,
+      "estimator__thread_count": 4,
+      "estimator__random_seed": 42,
+      "estimator__verbose": false,
+      "estimator__auto_class_weights": "Balanced",
+      "estimator__allow_writing_files": false
+    },
+    "pca_logistic": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median')),\n                                                                  ('standardscaler',\n                                                                   StandardScaler())]),\n                                                  <function _numeric_columns at 0x000001AC0108FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_col...\n                                                  <function _frequency_columns at 0x000001AC0118D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x000001AC0118D940>)]))])"
+        ],
+        [
+          "pca",
+          "PCA(n_components=0.95, random_state=42, svd_solver='full')"
+        ],
+        [
+          "estimator",
+          "LogisticRegression(max_iter=2000, random_state=42)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median')),\n                                                                  ('standardscaler',\n                                                                   StandardScaler())]),\n                                                  <function _numeric_columns at 0x000001AC0108FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_col...\n                                                  <function _frequency_columns at 0x000001AC0118D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x000001AC0118D940>)]))])",
+      "pca": "PCA(n_components=0.95, random_state=42, svd_solver='full')",
+      "estimator": "LogisticRegression(max_iter=2000, random_state=42)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median')),\n                                                 ('standardscaler',\n                                                  StandardScaler())]),\n                                 <function _numeric_columns at 0x000001AC0108FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x000001AC0118D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x000001AC0118D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x000001AC0118D940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median')),\n                                                 ('standardscaler',\n                                                  StandardScaler())]),\n                                 <function _numeric_columns at 0x000001AC0108FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x000001AC0118D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x000001AC0118D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x000001AC0118D940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median')),\n                ('standardscaler', StandardScaler())])",
+          "<function _numeric_columns at 0x000001AC0108FCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x000001AC0118D800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x000001AC0118D8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x000001AC0118D940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median')),\n                ('standardscaler', StandardScaler())])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ],
+        [
+          "standardscaler",
+          "StandardScaler()"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__standardscaler": "StandardScaler()",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__numeric__standardscaler__copy": true,
+      "preprocessor__encode__numeric__standardscaler__with_mean": true,
+      "preprocessor__encode__numeric__standardscaler__with_std": true,
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "pca__copy": true,
+      "pca__iterated_power": "auto",
+      "pca__n_components": 0.95,
+      "pca__n_oversamples": 10,
+      "pca__power_iteration_normalizer": "auto",
+      "pca__random_state": 42,
+      "pca__svd_solver": "full",
+      "pca__tol": 0.0,
+      "pca__whiten": false,
+      "estimator__C": 1.0,
+      "estimator__class_weight": null,
+      "estimator__dual": false,
+      "estimator__fit_intercept": true,
+      "estimator__intercept_scaling": 1,
+      "estimator__l1_ratio": null,
+      "estimator__max_iter": 2000,
+      "estimator__multi_class": "deprecated",
+      "estimator__n_jobs": null,
+      "estimator__penalty": "l2",
+      "estimator__random_state": 42,
+      "estimator__solver": "lbfgs",
+      "estimator__tol": 0.0001,
+      "estimator__verbose": 0,
+      "estimator__warm_start": false
+    },
+    "pca_random_forest": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median')),\n                                                                  ('standardscaler',\n                                                                   StandardScaler())]),\n                                                  <function _numeric_columns at 0x0000017EDBA4FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_col...\n                                                  <function _frequency_columns at 0x0000017EDBB4D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000017EDBB4D940>)]))])"
+        ],
+        [
+          "pca",
+          "PCA(n_components=0.95, random_state=42, svd_solver='full')"
+        ],
+        [
+          "estimator",
+          "RandomForestClassifier(class_weight='balanced_subsample', max_depth=16,\n                       min_samples_leaf=20, n_estimators=200, n_jobs=4,\n                       random_state=42)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median')),\n                                                                  ('standardscaler',\n                                                                   StandardScaler())]),\n                                                  <function _numeric_columns at 0x0000017EDBA4FCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_col...\n                                                  <function _frequency_columns at 0x0000017EDBB4D8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000017EDBB4D940>)]))])",
+      "pca": "PCA(n_components=0.95, random_state=42, svd_solver='full')",
+      "estimator": "RandomForestClassifier(class_weight='balanced_subsample', max_depth=16,\n                       min_samples_leaf=20, n_estimators=200, n_jobs=4,\n                       random_state=42)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median')),\n                                                 ('standardscaler',\n                                                  StandardScaler())]),\n                                 <function _numeric_columns at 0x0000017EDBA4FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000017EDBB4D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000017EDBB4D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000017EDBB4D940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median')),\n                                                 ('standardscaler',\n                                                  StandardScaler())]),\n                                 <function _numeric_columns at 0x0000017EDBA4FCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000017EDBB4D800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000017EDBB4D8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000017EDBB4D940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median')),\n                ('standardscaler', StandardScaler())])",
+          "<function _numeric_columns at 0x0000017EDBA4FCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x0000017EDBB4D800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x0000017EDBB4D8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x0000017EDBB4D940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median')),\n                ('standardscaler', StandardScaler())])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ],
+        [
+          "standardscaler",
+          "StandardScaler()"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__standardscaler": "StandardScaler()",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__numeric__standardscaler__copy": true,
+      "preprocessor__encode__numeric__standardscaler__with_mean": true,
+      "preprocessor__encode__numeric__standardscaler__with_std": true,
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "pca__copy": true,
+      "pca__iterated_power": "auto",
+      "pca__n_components": 0.95,
+      "pca__n_oversamples": 10,
+      "pca__power_iteration_normalizer": "auto",
+      "pca__random_state": 42,
+      "pca__svd_solver": "full",
+      "pca__tol": 0.0,
+      "pca__whiten": false,
+      "estimator__bootstrap": true,
+      "estimator__ccp_alpha": 0.0,
+      "estimator__class_weight": "balanced_subsample",
+      "estimator__criterion": "gini",
+      "estimator__max_depth": 16,
+      "estimator__max_features": "sqrt",
+      "estimator__max_leaf_nodes": null,
+      "estimator__max_samples": null,
+      "estimator__min_impurity_decrease": 0.0,
+      "estimator__min_samples_leaf": 20,
+      "estimator__min_samples_split": 2,
+      "estimator__min_weight_fraction_leaf": 0.0,
+      "estimator__monotonic_cst": null,
+      "estimator__n_estimators": 200,
+      "estimator__n_jobs": 4,
+      "estimator__oob_score": false,
+      "estimator__random_state": 42,
+      "estimator__verbose": 0,
+      "estimator__warm_start": false
+    },
+    "logistic_baseline": {
+      "memory": null,
+      "steps": [
+        [
+          "preprocessor",
+          "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median')),\n                                                                  ('standardscaler',\n                                                                   StandardScaler())]),\n                                                  <function _numeric_columns at 0x0000017D20CAFCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_col...\n                                                  <function _frequency_columns at 0x0000017D20DAD8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000017D20DAD940>)]))])"
+        ],
+        [
+          "estimator",
+          "LogisticRegression(max_iter=2000, random_state=42)"
+        ]
+      ],
+      "transform_input": null,
+      "verbose": false,
+      "preprocessor": "Pipeline(steps=[('engineer', LoanFeatureEngineering()),\n                ('encode',\n                 ColumnTransformer(transformers=[('numeric',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(keep_empty_features=True,\n                                                                                 strategy='median')),\n                                                                  ('standardscaler',\n                                                                   StandardScaler())]),\n                                                  <function _numeric_columns at 0x0000017D20CAFCE0>),\n                                                 ('missing',\n                                                  MissingIndicator(features='all'),\n                                                  <function _missing_col...\n                                                  <function _frequency_columns at 0x0000017D20DAD8A0>),\n                                                 ('categorical',\n                                                  Pipeline(steps=[('simpleimputer',\n                                                                   SimpleImputer(fill_value='Unknown',\n                                                                                 keep_empty_features=True,\n                                                                                 missing_values=<NA>,\n                                                                                 strategy='constant')),\n                                                                  ('onehotencoder',\n                                                                   OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                                 handle_unknown='ignore',\n                                                                                 sparse_output=False))]),\n                                                  <function _onehot_columns at 0x0000017D20DAD940>)]))])",
+      "estimator": "LogisticRegression(max_iter=2000, random_state=42)",
+      "preprocessor__memory": null,
+      "preprocessor__steps": [
+        [
+          "engineer",
+          "LoanFeatureEngineering()"
+        ],
+        [
+          "encode",
+          "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median')),\n                                                 ('standardscaler',\n                                                  StandardScaler())]),\n                                 <function _numeric_columns at 0x0000017D20CAFCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000017D20DAD800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000017D20DAD8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000017D20DAD940>)])"
+        ]
+      ],
+      "preprocessor__transform_input": null,
+      "preprocessor__verbose": false,
+      "preprocessor__engineer": "LoanFeatureEngineering()",
+      "preprocessor__encode": "ColumnTransformer(transformers=[('numeric',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(keep_empty_features=True,\n                                                                strategy='median')),\n                                                 ('standardscaler',\n                                                  StandardScaler())]),\n                                 <function _numeric_columns at 0x0000017D20CAFCE0>),\n                                ('missing', MissingIndicator(features='all'),\n                                 <function _missing_columns at 0x0000017D20DAD800>),\n                                ('frequency', FrequencyEncoder(),\n                                 <function _frequency_columns at 0x0000017D20DAD8A0>),\n                                ('categorical',\n                                 Pipeline(steps=[('simpleimputer',\n                                                  SimpleImputer(fill_value='Unknown',\n                                                                keep_empty_features=True,\n                                                                missing_values=<NA>,\n                                                                strategy='constant')),\n                                                 ('onehotencoder',\n                                                  OneHotEncoder(dtype=<class 'numpy.float32'>,\n                                                                handle_unknown='ignore',\n                                                                sparse_output=False))]),\n                                 <function _onehot_columns at 0x0000017D20DAD940>)])",
+      "preprocessor__encode__force_int_remainder_cols": true,
+      "preprocessor__encode__n_jobs": null,
+      "preprocessor__encode__remainder": "drop",
+      "preprocessor__encode__sparse_threshold": 0.3,
+      "preprocessor__encode__transformer_weights": null,
+      "preprocessor__encode__transformers": [
+        [
+          "numeric",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median')),\n                ('standardscaler', StandardScaler())])",
+          "<function _numeric_columns at 0x0000017D20CAFCE0>"
+        ],
+        [
+          "missing",
+          "MissingIndicator(features='all')",
+          "<function _missing_columns at 0x0000017D20DAD800>"
+        ],
+        [
+          "frequency",
+          "FrequencyEncoder()",
+          "<function _frequency_columns at 0x0000017D20DAD8A0>"
+        ],
+        [
+          "categorical",
+          "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+          "<function _onehot_columns at 0x0000017D20DAD940>"
+        ]
+      ],
+      "preprocessor__encode__verbose": false,
+      "preprocessor__encode__verbose_feature_names_out": true,
+      "preprocessor__encode__numeric": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(keep_empty_features=True, strategy='median')),\n                ('standardscaler', StandardScaler())])",
+      "preprocessor__encode__missing": "MissingIndicator(features='all')",
+      "preprocessor__encode__frequency": "FrequencyEncoder()",
+      "preprocessor__encode__categorical": "Pipeline(steps=[('simpleimputer',\n                 SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n                               missing_values=<NA>, strategy='constant')),\n                ('onehotencoder',\n                 OneHotEncoder(dtype=<class 'numpy.float32'>,\n                               handle_unknown='ignore', sparse_output=False))])",
+      "preprocessor__encode__numeric__memory": null,
+      "preprocessor__encode__numeric__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(keep_empty_features=True, strategy='median')"
+        ],
+        [
+          "standardscaler",
+          "StandardScaler()"
+        ]
+      ],
+      "preprocessor__encode__numeric__transform_input": null,
+      "preprocessor__encode__numeric__verbose": false,
+      "preprocessor__encode__numeric__simpleimputer": "SimpleImputer(keep_empty_features=True, strategy='median')",
+      "preprocessor__encode__numeric__standardscaler": "StandardScaler()",
+      "preprocessor__encode__numeric__simpleimputer__add_indicator": false,
+      "preprocessor__encode__numeric__simpleimputer__copy": true,
+      "preprocessor__encode__numeric__simpleimputer__fill_value": null,
+      "preprocessor__encode__numeric__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__numeric__simpleimputer__missing_values": NaN,
+      "preprocessor__encode__numeric__simpleimputer__strategy": "median",
+      "preprocessor__encode__numeric__standardscaler__copy": true,
+      "preprocessor__encode__numeric__standardscaler__with_mean": true,
+      "preprocessor__encode__numeric__standardscaler__with_std": true,
+      "preprocessor__encode__missing__error_on_new": true,
+      "preprocessor__encode__missing__features": "all",
+      "preprocessor__encode__missing__missing_values": NaN,
+      "preprocessor__encode__missing__sparse": "auto",
+      "preprocessor__encode__categorical__memory": null,
+      "preprocessor__encode__categorical__steps": [
+        [
+          "simpleimputer",
+          "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')"
+        ],
+        [
+          "onehotencoder",
+          "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)"
+        ]
+      ],
+      "preprocessor__encode__categorical__transform_input": null,
+      "preprocessor__encode__categorical__verbose": false,
+      "preprocessor__encode__categorical__simpleimputer": "SimpleImputer(fill_value='Unknown', keep_empty_features=True,\n              missing_values=<NA>, strategy='constant')",
+      "preprocessor__encode__categorical__onehotencoder": "OneHotEncoder(dtype=<class 'numpy.float32'>, handle_unknown='ignore',\n              sparse_output=False)",
+      "preprocessor__encode__categorical__simpleimputer__add_indicator": false,
+      "preprocessor__encode__categorical__simpleimputer__copy": true,
+      "preprocessor__encode__categorical__simpleimputer__fill_value": "Unknown",
+      "preprocessor__encode__categorical__simpleimputer__keep_empty_features": true,
+      "preprocessor__encode__categorical__simpleimputer__missing_values": "<NA>",
+      "preprocessor__encode__categorical__simpleimputer__strategy": "constant",
+      "preprocessor__encode__categorical__onehotencoder__categories": "auto",
+      "preprocessor__encode__categorical__onehotencoder__drop": null,
+      "preprocessor__encode__categorical__onehotencoder__dtype": "<class 'numpy.float32'>",
+      "preprocessor__encode__categorical__onehotencoder__feature_name_combiner": "concat",
+      "preprocessor__encode__categorical__onehotencoder__handle_unknown": "ignore",
+      "preprocessor__encode__categorical__onehotencoder__max_categories": null,
+      "preprocessor__encode__categorical__onehotencoder__min_frequency": null,
+      "preprocessor__encode__categorical__onehotencoder__sparse_output": false,
+      "estimator__C": 1.0,
+      "estimator__class_weight": null,
+      "estimator__dual": false,
+      "estimator__fit_intercept": true,
+      "estimator__intercept_scaling": 1,
+      "estimator__l1_ratio": null,
+      "estimator__max_iter": 2000,
+      "estimator__multi_class": "deprecated",
+      "estimator__n_jobs": null,
+      "estimator__penalty": "l2",
+      "estimator__random_state": 42,
+      "estimator__solver": "lbfgs",
+      "estimator__tol": 0.0001,
+      "estimator__verbose": 0,
+      "estimator__warm_start": false
+    }
+  }
+}
