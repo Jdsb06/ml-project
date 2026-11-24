@@ -1,0 +1,154 @@
+{
+  "raw_path": "D:\\College\\Semester_5\\ML\\Project\\accepted_2007_to_2018Q4.csv.gz",
+  "raw_sha256": "55c16f75120f897683f02e7aabcf080d0e4a20c4832feb1d592cfa941bd62a2d",
+  "raw_bytes": 392582231,
+  "seed": 42,
+  "requested_sample_rows": 250000,
+  "resolved_rows": 1345350,
+  "resolved_default_rate": 0.19964990522912254,
+  "predictors": 105,
+  "excluded_columns_remaining": [],
+  "partitions": {
+    "sample": {
+      "rows": 250000,
+      "default_rate": 0.199652,
+      "first_year": 2007,
+      "last_year": 2018
+    },
+    "train": {
+      "rows": 208070,
+      "default_rate": 0.19697697890133128,
+      "first_year": 2007,
+      "last_year": 2016
+    },
+    "test": {
+      "rows": 41930,
+      "default_rate": 0.21292630574767468,
+      "first_year": 2017,
+      "last_year": 2018
+    }
+  },
+  "sample_counts_by_target_and_year": [
+    {
+      "target": 0,
+      "issue_year": 2007,
+      "rows": 38
+    },
+    {
+      "target": 0,
+      "issue_year": 2008,
+      "rows": 244
+    },
+    {
+      "target": 0,
+      "issue_year": 2009,
+      "rows": 766
+    },
+    {
+      "target": 0,
+      "issue_year": 2010,
+      "rows": 1867
+    },
+    {
+      "target": 0,
+      "issue_year": 2011,
+      "rows": 3424
+    },
+    {
+      "target": 0,
+      "issue_year": 2012,
+      "rows": 8311
+    },
+    {
+      "target": 0,
+      "issue_year": 2013,
+      "rows": 21143
+    },
+    {
+      "target": 0,
+      "issue_year": 2014,
+      "rows": 33809
+    },
+    {
+      "target": 0,
+      "issue_year": 2015,
+      "rows": 55700
+    },
+    {
+      "target": 0,
+      "issue_year": 2016,
+      "rows": 41783
+    },
+    {
+      "target": 0,
+      "issue_year": 2017,
+      "rows": 24186
+    },
+    {
+      "target": 0,
+      "issue_year": 2018,
+      "rows": 8816
+    },
+    {
+      "target": 1,
+      "issue_year": 2007,
+      "rows": 8
+    },
+    {
+      "target": 1,
+      "issue_year": 2008,
+      "rows": 46
+    },
+    {
+      "target": 1,
+      "issue_year": 2009,
+      "rows": 111
+    },
+    {
+      "target": 1,
+      "issue_year": 2010,
+      "rows": 276
+    },
+    {
+      "target": 1,
+      "issue_year": 2011,
+      "rows": 613
+    },
+    {
+      "target": 1,
+      "issue_year": 2012,
+      "rows": 1606
+    },
+    {
+      "target": 1,
+      "issue_year": 2013,
+      "rows": 3907
+    },
+    {
+      "target": 1,
+      "issue_year": 2014,
+      "rows": 7649
+    },
+    {
+      "target": 1,
+      "issue_year": 2015,
+      "rows": 14086
+    },
+    {
+      "target": 1,
+      "issue_year": 2016,
+      "rows": 12683
+    },
+    {
+      "target": 1,
+      "issue_year": 2017,
+      "rows": 7279
+    },
+    {
+      "target": 1,
+      "issue_year": 2018,
+      "rows": 1649
+    }
+  ],
+  "skip_checkpoint1_baseline": true
+}

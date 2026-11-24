@@ -75,6 +75,15 @@ def test_load_raw_excludes_leakage_identifiers_and_label_sources(raw_csv):
     }
 
 
+def test_load_raw_accepts_gzip_without_decompression(raw_csv, tmp_path):
+    import gzip
+
+    compressed = tmp_path / "accepted.csv.gz"
+    with gzip.open(compressed, "wb") as destination:
+        destination.write(raw_csv.read_bytes())
+    pd.testing.assert_frame_equal(load_raw(raw_csv), load_raw(compressed))
+
+
 def test_make_sample_preserves_class_and_year_proportions(loan_pool):
     n = 113
     sample = make_sample(loan_pool, n)
@@ -105,7 +114,8 @@ def test_stratified_split_preserves_class_ratio(loan_pool):
     assert len(train) + len(test) == len(loan_pool)
 
 
-def test_cli_writes_parquets_notes_and_baseline(tmp_path, loan_pool):
+@pytest.mark.parametrize("skip_baseline", [False, True])
+def test_cli_writes_parquets_notes_and_baseline(tmp_path, loan_pool, skip_baseline):
     rng = np.random.RandomState(42)
     n = len(loan_pool)
     features = pd.DataFrame(
@@ -123,6 +133,7 @@ def test_cli_writes_parquets_notes_and_baseline(tmp_path, loan_pool):
         [
             sys.executable, "-m", "src.data", "--raw", "raw.csv",
             "--out", "processed/sample.parquet", "--sample-size", "200",
+            *(["--skip-baseline"] if skip_baseline else []),
         ],
         cwd=tmp_path,
         env={**os.environ, "PYTHONPATH": str(root)},
@@ -140,8 +151,18 @@ def test_cli_writes_parquets_notes_and_baseline(tmp_path, loan_pool):
     notes = (tmp_path / "docs" / "MISSINGNESS_NOTES.md").read_text()
     assert notes.count("| `") == 20
     assert f"| `grade` | {sample['grade'].isna().mean():.2%} |" in notes
-    metrics = pd.read_csv(tmp_path / "results" / "metrics.csv")
-    assert metrics.loc[0, "model"] == "checkpoint1_logistic"
-    assert 0 <= metrics.loc[0, "roc_auc"] <= 1
     assert "Remaining predictors: 51 | excluded columns remaining: 0" in result.stdout
-    assert "Logistic regression test ROC-AUC:" in result.stdout
+    if skip_baseline:
+        assert not (tmp_path / "results" / "metrics.csv").exists()
+        assert "Logistic regression test ROC-AUC:" not in result.stdout
+    else:
+        metrics = pd.read_csv(tmp_path / "results" / "metrics.csv")
+        assert metrics.loc[0, "model"] == "checkpoint1_logistic"
+        assert 0 <= metrics.loc[0, "roc_auc"] <= 1
+        assert "Logistic regression test ROC-AUC:" in result.stdout
+    import json
+
+    manifest = json.loads((tmp_path / "processed/dataset_manifest.json").read_text())
+    assert manifest["skip_checkpoint1_baseline"] == skip_baseline
+    assert manifest["partitions"]["sample"]["rows"] == 200
+    assert len(manifest["raw_sha256"]) == 64

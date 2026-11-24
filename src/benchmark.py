@@ -400,6 +400,9 @@ def run_benchmark(data_dir=ROOT / "data/processed", output_root=ROOT, *, full_da
         "models": list(model_names), "status": "running", "work_directory": str(work),
         "source_sha256": {f"src/{p.name}": _sha256(p) for p in (ROOT / "src").glob("*.py")},
     }
+    preparation = data_dir / "dataset_manifest.json"
+    if preparation.is_file():
+        manifest["dataset_preparation"] = json.loads(preparation.read_text(encoding="utf-8"))
     del train, early, validation
     manifest_path = work / "run.json"
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")

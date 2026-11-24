@@ -1,6 +1,8 @@
 """Build a reproducible, time-split sample of resolved LendingClub loans."""
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 from time import perf_counter
 
@@ -49,7 +51,7 @@ def _excluded(column: str) -> bool:
 
 
 def load_raw(path: str | Path) -> pd.DataFrame:
-    """Read accepted loans, retain resolved outcomes, and remove excluded fields."""
+    """Read accepted loans (CSV or CSV.GZ), resolve outcomes and remove excluded fields."""
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(
@@ -184,6 +186,8 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="Path for the sample parquet")
     parser.add_argument("--sample-size", type=int, default=DEFAULT_SAMPLE_SIZE)
     parser.add_argument("--missingness-notes", type=Path, default=Path("docs/MISSINGNESS_NOTES.md"))
+    parser.add_argument("--skip-baseline", action="store_true",
+                        help="Prepare data only; leave test prediction to the benchmark notebook")
     args = parser.parse_args()
     if args.out.name in {"train.parquet", "test.parquet"}:
         parser.error("--out must have a different filename from train.parquet and test.parquet")
@@ -216,7 +220,27 @@ def main() -> None:
     train.to_parquet(args.out.with_name("train.parquet"), index=False)
     test.to_parquet(args.out.with_name("test.parquet"), index=False)
     _write_missingness_notes(sample[features], args.missingness_notes)
-    _run_baseline(train, test)
+    digest = hashlib.sha256()
+    with args.raw.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    manifest = {
+        "raw_path": str(args.raw.resolve()), "raw_sha256": digest.hexdigest(),
+        "raw_bytes": args.raw.stat().st_size, "seed": SEED,
+        "requested_sample_rows": args.sample_size, "resolved_rows": full_rows,
+        "resolved_default_rate": float(full_rate), "predictors": len(features),
+        "excluded_columns_remaining": excluded,
+        "partitions": {
+            name: {"rows": len(frame), "default_rate": float(frame.target.mean()),
+                   "first_year": int(frame.issue_year.min()), "last_year": int(frame.issue_year.max())}
+            for name, frame in (("sample", sample), ("train", train), ("test", test))
+        },
+        "sample_counts_by_target_and_year": sample.groupby(METADATA_COLUMNS).size().rename("rows").reset_index().to_dict("records"),
+        "skip_checkpoint1_baseline": args.skip_baseline,
+    }
+    args.out.with_name("dataset_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    if not args.skip_baseline:
+        _run_baseline(train, test)
 
 
 if __name__ == "__main__":
