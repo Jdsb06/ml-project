@@ -133,6 +133,30 @@ def test_real_results_complete_when_data_has_been_benchmarked():
     assert_complete(pd.read_csv(path))
 
 
+def test_real_csv_matches_retained_test_predictions():
+    """Catch stale/misaligned summaries by recomputing scores from saved probabilities."""
+    root = Path(__file__).resolve().parents[1]
+    summary = root / "results/metrics.csv"
+    if not summary.exists() or not (root / "results/predictions").exists():
+        pytest.skip("Real benchmark probabilities are local artifacts; run the notebook first.")
+    metrics = pd.read_csv(summary)
+    assert_complete(metrics)
+    expected_labels = pd.read_parquet(root / "data/processed/test.parquet", columns=["target"]).target.to_numpy()
+    for r in metrics.itertuples():
+        with np.load(root / "results/predictions" / f"{r.model}.npz") as saved:
+            np.testing.assert_array_equal(saved["y_true"], expected_labels)
+            for suffix, threshold in (("default", 0.5), ("opt", r.threshold_opt)):
+                actual = threshold_report(saved["y_true"], saved["probabilities"], threshold)
+                for key in ("f1", "precision", "recall"):
+                    column = key if suffix == "default" else f"{key}_opt"
+                    assert getattr(r, column) == pytest.approx(actual[key], abs=1e-12)
+                for key in ("tn", "fp", "fn", "tp"):
+                    assert getattr(r, f"{key}_{suffix}") == actual[key]
+            for key in ("roc_auc", "pr_auc", "ks", "brier"):
+                assert getattr(r, key) == pytest.approx(actual[key], abs=1e-12)
+        assert (root / "models/benchmark" / f"{r.model}.joblib").stat().st_size == r.model_bytes
+
+
 def test_notebook_end_to_end_on_explicitly_synthetic_data(chronological_loans, tmp_path, monkeypatch):
     """Execute every notebook cell and all ten workers in a temporary output root."""
     import os
