@@ -41,7 +41,7 @@ python -m src.data --raw data/raw/accepted_2007_to_2018Q4.csv --out data/process
 
 The command writes `sample.parquet`, `train.parquet`, and `test.parquet` in `data/processed/`. It prints the resolved, sampled, and split row counts and default rates, counts the remaining predictors, checks the leakage exclusions, and runs a single logistic regression baseline. It also generates [missingness notes](docs/MISSINGNESS_NOTES.md) and appends the baseline metrics to `results/metrics.csv`.
 
-Use the same Kaggle file, pinned dependencies, and default command to reproduce the same row selections. Keep `target` and `issue_year` out of the predictor matrix. For each model, pass class-1 probabilities to `src.evaluate.evaluate` and record the result with `src.evaluate.append_metrics`. Time the full fit and test-set probability prediction, in seconds, on the same splits.
+Use the same Kaggle file, pinned dependencies, and default command to reproduce the same row selections. Keep `target` separate from predictors. The Checkpoint 1 baseline omits `issue_year`; the Checkpoint 2/3 pipelines receive it for credit-age engineering and remove it from the final matrix. For each model, pass class-1 probabilities to `src.evaluate.evaluate` and record the result with `src.evaluate.append_metrics`. Time the full fit and test-set probability prediction, in seconds, on the same splits.
 
 ## Checkpoint 1 results
 
@@ -68,6 +68,83 @@ python -m pytest -q
 The EDA notebook writes eight figures to `figures/eda/`. The preprocessing notebook regenerates the fitted unscaled transformer at `models/preprocessor.joblib` and writes the ordered [feature dictionary](docs/DATA_DICTIONARY.md). Both builders produce 155 features and finite matrices from the real split.
 
 For benchmarking, use `tree_preprocessor()` for trees and ensembles or `linear_preprocessor()` for scaled models and PCA. Fit on the training partition or each cross-validation training fold. Keep `issue_year` in the input for credit history age, pass the target separately, and use `get_feature_names(preprocessor)` to map encoded columns for SHAP and the UI. [Preprocessing decisions](docs/DECISIONS.md#checkpoint-2-preprocessing-decisions)
+
+## Checkpoint 3 benchmark
+
+Use the real Checkpoint 1 `train.parquet` and `test.parquet` in `data/processed/`.
+The GitHub ZIP excludes these local data files. No model benchmark can be reported
+until they are supplied or regenerated from the accepted-loans CSV.
+
+From the repository root on Windows:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-benchmark.txt
+.\.venv\Scripts\python -m pip check
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python scripts/run_benchmark_notebook.py
+```
+
+The last command executes and saves every cell of `notebooks/03_benchmarking.ipynb`
+with the current Python environment. It creates its Jupyter kernel configuration
+inside the project. Alternatively, run the training CLI without executing the notebook:
+
+```powershell
+.\.venv\Scripts\python -m src.benchmark
+```
+
+The registry in `src/models.py` contains Decision Tree, Random Forest, AdaBoost,
+classic sklearn Gradient Boosting, XGBoost, LightGBM, CatBoost, PCA→Logistic Regression,
+PCA→Random Forest, and a scaled Logistic Regression reference baseline. Both PCA
+pipelines retain at least 95% of training variance. The classic Gradient Boosting
+algorithm is retained; HistGradientBoosting is not substituted.
+
+Threshold selection fits through 2014 and validates on 2015–2016, then refits on
+all training loans through 2016 with the threshold frozen. Final reports use loans
+after 2016. Pass `issue_year` into the pipeline for credit-age engineering; the
+preprocessor removes it from the final model matrix. Never pass the target as a predictor.
+
+Outputs after a successful real-data run:
+
+| Path | Contents |
+| --- | --- |
+| `results/metrics.csv` | Exactly ten rows; all shared metrics at 0.5, validation thresholds, F1/precision/recall at those thresholds, both confusion matrices, timings, pipeline bytes and training counts |
+| `figures/benchmark/` | Comparison CSV/Markdown/table image/bar chart, combined ROC and PR curves, all confusion matrices |
+| `docs/BENCHMARK.md` | Family interpretations generated from the measured results, runtime exceptions and warnings |
+| `results/benchmark_run.json` | Data/source hashes, versions, split protocol, hardware, parameters and run metadata |
+| `results/benchmark_environment.txt` | Exact installed environment for the run |
+| `models/benchmark/` | Compressed fitted pipelines and their complete parameter records (local, ignored by Git) |
+| `results/predictions/` | Exact test labels/probabilities for later analyses (local, ignored by Git) |
+| `.benchmark_runs/` | Per-attempt logs, failed-run diagnostics, previous metrics and intermediate artifacts (local, ignored by Git) |
+
+Each full-data model attempt has a 900-second wall-clock budget, covering threshold
+fit, final refit, prediction and serialization. Only a timed-out model retries
+with a cap of 50,000 target-by-year stratified training rows; validation/test rows
+are never sampled. The summary records sample counts and wasted timeout cost.
+Any other exception stops the benchmark and leaves the prior summary intact.
+A test AUC above 0.85 stops immediately and writes a feature audit for investigation.
+
+For Checkpoint 4, disable fallback and allow a longer attempt when necessary:
+
+```powershell
+.\.venv\Scripts\python -m src.benchmark --full-data --max-seconds 7200
+```
+
+Or set `FULL_DATA=True` and `MAX_SECONDS=7200` in the notebook. A fresh run replaces
+the summary instead of accumulating duplicate model rows; the previous CSV is
+archived in the new local run directory. Avoid concurrent benchmark runs to the
+same output root. Pipeline sizes use joblib compression level 3 and timings use
+four threads by default; compare efficiency on the same hardware and environment.
+
+Tests use explicitly synthetic temporary data to verify every pipeline, chronological
+threshold selection, timeout fallback, serialization, and full notebook execution.
+Those smoke-test measurements are never copied into the project benchmark outputs.
+The real-results completeness check skips until a real `results/metrics.csv` exists.
+
+The downloaded ZIP has no Git history. This local checkout starts with a snapshot
+commit of the supplied source, followed by separate implementation commits. Nothing
+is pushed; reconcile these changes with the original repository history before a
+future push.
 
 ## Repository map
 
