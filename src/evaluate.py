@@ -7,8 +7,10 @@ import numpy as np
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
+    confusion_matrix,
     f1_score,
     precision_score,
+    precision_recall_curve,
     recall_score,
     roc_auc_score,
     roc_curve,
@@ -58,6 +60,8 @@ def append_metrics(
     train_seconds: float,
     inference_seconds: float,
     path: str | Path = "results/metrics.csv",
+    *,
+    extra: dict | None = None,
 ) -> None:
     """Append one result, with elapsed training and inference times in seconds."""
     row = {
@@ -66,10 +70,51 @@ def append_metrics(
         "inference_seconds": inference_seconds,
         **{name: metrics[name] for name in METRIC_NAMES},
     }
+    if extra:
+        if set(extra).intersection(row):
+            raise ValueError("Extra fields must not overwrite shared metric fields.")
+        row.update(extra)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and path.stat().st_size:
+        with path.open(newline="", encoding="utf-8") as file:
+            if next(csv.reader(file)) != list(row):
+                raise ValueError("Metric CSV schema differs; use a separate results file.")
     with path.open("a", newline="", encoding="utf-8") as file:
         writer = csv.DictWriter(file, fieldnames=list(row))
         if file.tell() == 0:
             writer.writeheader()
         writer.writerow(row)
+
+
+def f1_optimal_threshold(y_validation, probabilities) -> float:
+    """Maximize validation F1, breaking ties by choosing the largest threshold.
+
+    Call with a chronological validation partition, never with test outcomes.
+    The terminal PR point has no threshold and is omitted.
+    """
+    evaluate(y_validation, probabilities)  # Shared validation of labels/probabilities.
+    precision, recall, thresholds = precision_recall_curve(y_validation, probabilities)
+    denominator = precision[:-1] + recall[:-1]
+    scores = np.divide(
+        2 * precision[:-1] * recall[:-1], denominator,
+        out=np.zeros_like(denominator), where=denominator > 0,
+    )
+    return float(thresholds[np.flatnonzero(scores == scores.max())[-1]])
+
+
+def threshold_report(y_true, probabilities, threshold) -> dict:
+    """Shared classification metrics and confusion counts at a fixed threshold."""
+    metrics = evaluate(y_true, probabilities, threshold)
+    tn, fp, fn, tp = confusion_matrix(
+        y_true, np.asarray(probabilities) >= threshold, labels=[0, 1],
+    ).ravel()
+    return {**metrics, "tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)}
+
+
+def classification_curves(y_true, probabilities) -> dict:
+    """Return ROC and PR coordinates for plotting, keeping evaluation centralized."""
+    evaluate(y_true, probabilities)
+    fpr, tpr, _ = roc_curve(y_true, probabilities)
+    precision, recall, _ = precision_recall_curve(y_true, probabilities)
+    return {"fpr": fpr, "tpr": tpr, "precision": precision, "recall": recall}
