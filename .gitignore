@@ -6,3 +6,9 @@ __pycache__/
 *.csv
 *.parquet
 /models/*.joblib
+/.benchmark_runs/
+/models/benchmark/
+/results/predictions/
+# The reproducible benchmark tables must be versioned despite the general CSV rule.
+!/results/metrics.csv
+!/figures/benchmark/*.csv
