@@ -29,3 +29,12 @@ try:
 finally:
     nbformat.write(notebook, path)
 print(f"Executed {path}")
+from datetime import datetime, timezone
+from src.tune import atomic_json
+
+timing_path = root / "results/checkpoint4/experiment_timing.json"
+timing = json.loads(timing_path.read_text())
+finished = datetime.now(timezone.utc)
+timing.update(finished_utc=finished.isoformat(),
+              wall_seconds=(finished - datetime.fromisoformat(timing["started_utc"])).total_seconds())
+atomic_json(timing_path, timing)

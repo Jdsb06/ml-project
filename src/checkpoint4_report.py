@@ -28,6 +28,18 @@ def render(out=ROOT / "results/checkpoint4", data_dir=ROOT / "data/processed"):
     calibration = pd.read_csv(out / "calibration_metrics.csv")
     selection = json.loads((out / "model_selection.json").read_text())
     registry = json.loads((ROOT / "models/model_registry.json").read_text())
+    reference_protocol = "Base <=2015; no probability calibration; threshold frozen on Jul–Dec2016"
+    for frame in (final, calibration):
+        frame.loc[frame.experiment.eq("calibration_reference"), "fitting_protocol"] = reference_protocol
+    atomic_csv(out / "final_metrics.csv", final)
+    atomic_csv(out / "calibration_metrics.csv", calibration)
+    for entry in registry["models"]:
+        if entry["experiment"] == "calibration_reference":
+            entry["test_metrics"]["fitting_protocol"] = reference_protocol
+        pc = entry["pca_metadata"]
+        entry["model_feature_names"] = ([f"PC{i+1}" for i in range(pc["components"])]
+                                          if pc else entry["encoded_feature_names"])
+    atomic_json(ROOT / "models/model_registry.json", registry)
     import subprocess
     atomic_json(out / "source_manifest.json", {
         "source_commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
