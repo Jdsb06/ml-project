@@ -112,7 +112,7 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
         raise ValueError("Final-artifact inputs changed; archive prior .checkpoint4 and models/final before explicit retraining.")
     atomic_json(identity_path, identity)
     atomic_json(out / "final_params.json", final_params)
-    atomic_json(ROOT / "results/best_params.json", best)
+    atomic_json(ROOT / "results/best_params.json", final_params)
     summary = pd.read_csv(out / "tuning_summary.csv")
     ranking = [(r.model, float(r.roc_auc)) for r in summary.itertuples()]
     ranking.append(("pca_comparator", pca_summary["chosen"][extra_name]["validation_roc_auc"]))

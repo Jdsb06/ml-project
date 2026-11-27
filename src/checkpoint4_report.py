@@ -28,6 +28,14 @@ def render(out=ROOT / "results/checkpoint4"):
     calibration = pd.read_csv(out / "calibration_metrics.csv")
     selection = json.loads((out / "model_selection.json").read_text())
     registry = json.loads((ROOT / "models/model_registry.json").read_text())
+    import subprocess
+    atomic_json(out / "source_manifest.json", {
+        "source_commit": subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT,
+            capture_output=True, text=True, check=True).stdout.strip(),
+        "source_sha256": {f"src/{p.name}": _sha256(p) for p in sorted((ROOT / "src").glob("*.py"))},
+        "registry_sha256": _sha256(ROOT / "models/model_registry.json"),
+        "hardware_evidence": "docs/CHECKPOINT_4_PREFLIGHT.md",
+    })
     pca = json.loads((out / "pca_summary.json").read_text())
     checks = json.loads((out / "inference_verification.json").read_text())
     splits = json.loads((out / "split_summary.json").read_text())
