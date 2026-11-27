@@ -31,8 +31,17 @@ class RawPredictor:
                 raise ValueError(f"Required input {c} contains missing values.")
         for group in self.schema.get("require_one_of", []):
             available = [c for c in group if c in X]
-            if not available or not X[available].notna().any(axis=1).all():
+            observed = X[available].astype("string").apply(lambda s: s.str.strip()).replace("", pd.NA)
+            if not available or not observed.notna().any(axis=1).all():
                 raise ValueError(f"Supply at least one offer-stage field from {group}.")
+            if set(group).issubset({"grade", "sub_grade"}):
+                valid = pd.Series(False, index=X.index)
+                if "grade" in observed:
+                    valid |= observed.grade.str.upper().isin(list("ABCDEFG"))
+                if "sub_grade" in observed:
+                    valid |= observed.sub_grade.str.upper().str.fullmatch(r"[A-G][1-5]", na=False)
+                if not valid.all():
+                    raise ValueError("Supply a valid grade A–G or subgrade A1–G5.")
         for c, spec in self.schema["columns"].items():
             if c in X and spec["kind"] == "numeric":
                 try:

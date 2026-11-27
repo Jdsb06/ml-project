@@ -92,6 +92,29 @@ def test_raw_contract_rejects_absent_critical_and_bad_numeric_inputs():
         model.validate(pd.DataFrame({"loan_amnt": [1], "target": [1]}))
 
 
+def test_complete_raw_pipeline_handles_optional_missing_and_unseen_categories():
+    from src.checkpoint4 import input_schema
+    from src.model_loading import RawPredictor
+    from src.benchmark import _fit
+
+    frame = pd.DataFrame({"issue_year": [2014]*20, "target": [0, 1]*10,
+        "loan_amnt": np.arange(1000, 1020), "annual_inc": np.arange(50000, 50020),
+        "int_rate": np.arange(5, 25), "term": ["36 months", "60 months"]*10,
+        "earliest_cr_line": ["Jan-1990"]*20, "grade": ["A", "B"]*10,
+        "dti": np.arange(20, dtype=float), "home_ownership": ["OWN", "RENT"]*10})
+    pipeline = MODEL_REGISTRY["decision_tree"](frame.target, n_jobs=1)
+    _fit(pipeline, "decision_tree", frame)
+    model = RawPredictor(pipeline, input_schema(frame))
+    X = frame.drop(columns="target").iloc[:2].copy()
+    X["dti"] = pd.array([pd.NA, pd.NA], dtype="Float64")
+    X["home_ownership"] = "UNSEEN"
+    assert np.isfinite(model.predict_proba(X)).all()
+    with pytest.raises(ValueError, match="offer-stage"):
+        model.predict_proba(X.assign(grade=""))
+    with pytest.raises(ValueError, match="valid grade"):
+        model.predict_proba(X.assign(grade="Z"))
+
+
 def test_smoke_search_and_resume_do_not_touch_test_data(tmp_path, monkeypatch):
     from src.tune import run_search
 
