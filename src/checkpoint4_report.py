@@ -8,11 +8,11 @@ import pandas as pd
 
 from .benchmark import _markdown_table, _sha256
 from .evaluate import classification_curves, probability_diagnostics
-from .temporal import ROOT
+from .temporal import ROOT, row_hashes
 from .tune import atomic_json
 
 
-def render(out=ROOT / "results/checkpoint4"):
+def render(out=ROOT / "results/checkpoint4", data_dir=ROOT / "data/processed"):
     import matplotlib
 
     matplotlib.use("Agg")
@@ -39,6 +39,23 @@ def render(out=ROOT / "results/checkpoint4"):
     pca = json.loads((out / "pca_summary.json").read_text())
     checks = json.loads((out / "inference_verification.json").read_text())
     splits = json.loads((out / "split_summary.json").read_text())
+    # This is post-selection reporting. Verify the reporting rows against the
+    # persisted final predictions before adding the held-out partition summary.
+    test = pd.read_parquet(Path(data_dir) / "test.parquet")
+    with np.load(out / "predictions" / f"{final.iloc[0].model_id}.test.npz") as saved:
+        np.testing.assert_array_equal(saved["y_true"], test.target.to_numpy())
+        np.testing.assert_array_equal(saved["row_hash"], row_hashes(test))
+    import hashlib
+
+    splits["test"] = {"rows": len(test), "positive": int(test.target.sum()),
+        "negative": int((test.target == 0).sum()), "default_rate": float(test.target.mean()),
+        "first_year": int(test.issue_year.min()), "last_year": int(test.issue_year.max()),
+        "row_hash_sha256": hashlib.sha256(row_hashes(test).tobytes()).hexdigest()}
+    periods = {"fit": "2007–2014", "validation": "2015", "calibration": "2016 Jan–Jun",
+               "selection": "2016 Jul–Dec", "test": f"{test.issue_year.min()}–{test.issue_year.max()}"}
+    for name, values in splits.items():
+        values["period"] = periods[name]
+    atomic_json(out / "split_summary.json", splits)
     run = json.loads((out / "run.json").read_text())
     testing = json.loads((out / "testing_evidence.json").read_text())
     if testing["status"] != "passed" or testing["counts"]["failed"] or testing["counts"]["errors"]:
@@ -186,4 +203,6 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / "results/checkpoint4")
-    render(parser.parse_args().output)
+    parser.add_argument("--data-dir", type=Path, default=ROOT / "data/processed")
+    args = parser.parse_args()
+    render(args.output, args.data_dir)
