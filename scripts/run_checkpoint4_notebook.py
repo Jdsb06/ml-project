@@ -9,6 +9,7 @@ import nbformat
 from nbclient import NotebookClient
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root))
 if not (root / "results/checkpoint4/inference_verification.json").is_file():
     raise SystemExit("Finish python -m src.checkpoint4 and python -m src.checkpoint4_report first.")
 kernels = root / ".checkpoint4/jupyter"
