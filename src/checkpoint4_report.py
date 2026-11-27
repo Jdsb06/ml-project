@@ -32,6 +32,9 @@ def render(out=ROOT / "results/checkpoint4"):
     checks = json.loads((out / "inference_verification.json").read_text())
     splits = json.loads((out / "split_summary.json").read_text())
     run = json.loads((out / "run.json").read_text())
+    import re
+    preflight_text = (ROOT / "docs/CHECKPOINT_4_PREFLIGHT.md").read_text(encoding="utf-8")
+    preflight_commit = re.search(r"`([0-9a-f]{40})`", preflight_text).group(1)
     for metric, label in (("roc_auc", "ROC-AUC"), ("pr_auc", "Average precision"), ("f1", "Default-class F1 at 0.5")):
         fig, ax = plt.subplots(figsize=(12, 6))
         x = np.arange(len(comparison))
@@ -118,8 +121,24 @@ def render(out=ROOT / "results/checkpoint4"):
     params = tuning[["model", "attempted", "successful", "roc_auc", "pr_auc", "elapsed_seconds", "train_rows", "parameters"]]
     table = comparison[["model", "roc_auc_baseline", "roc_auc_tuned", "roc_auc_change", "pr_auc_baseline", "pr_auc_tuned", "f1_tuned", "recall_tuned", "brier_tuned", "fit_seconds", "model_bytes_tuned"]]
     failures = trials.loc[~trials.status.eq("complete")]
+    pca_frame = pd.read_csv(out / "pca_experiments.csv")
+    pca_findings = []
+    for name in pca_frame.model.unique():
+        group = pca_frame.loc[pca_frame.model.eq(name) & pca_frame.status.eq("complete")]
+        original = group.loc[group.setting.eq("original")].iloc[0]
+        reduced = group.loc[~group.setting.eq("original")].sort_values(["roc_auc", "pr_auc"], ascending=False).iloc[0]
+        delta = reduced.roc_auc - original.roc_auc
+        pca_findings.append(
+            f"- {name}: validation-selected setting {reduced.setting}, {int(reduced.components)} components, "
+            f"variance {reduced.variance:.2%}. Validation AUC {reduced.roc_auc:.4f} versus matched original-feature "
+            f"control {original.roc_auc:.4f} (change {delta:+.4f}); AP {reduced.pr_auc:.4f} versus "
+            f"{original.pr_auc:.4f}. Fit {reduced.fit_seconds:.2f}s versus {original.fit_seconds:.2f}s; "
+            f"prediction {reduced.inference_seconds:.3f}s versus {original.inference_seconds:.3f}s. "
+            f"This measured result {'supports an improvement' if delta > 0 else 'does not support an improvement'} "
+            "for this configuration on the development cohort, without establishing a causal or universal advantage."
+        )
     lines = ["# Checkpoint 4 experimental report", "", "Status: COMPLETE only after all checks below pass.", "",
-        "## Repository and baseline", "", f"Branch: checkpoint4. Preflight commit: {run['initial_commit']}. The original Checkpoint 3 CSV remains unchanged; its SHA-256 is {run['baseline_metrics_sha256']}.", "",
+        "## Repository and baseline", "", f"Branch: checkpoint4. Initial checkpoint commit: {preflight_commit}. Search provenance commit: {run['initial_commit']}. The original Checkpoint 3 CSV remains unchanged; its SHA-256 is {run['baseline_metrics_sha256']}.", "",
         "## Temporal partitions", "", _markdown_table(pd.DataFrame([{"partition": name, **value} for name, value in splits.items()])), "",
         "## Randomized search", "", _markdown_table(params), "",
         "Ten configurations per model is the standard computation budget, below the optional 20–30 full budget. Trial zero retains the baseline settings; the other nine are randomized. All fit rows are retained. See tuning_trials.csv for every attempted configuration and tuning_failures.json for exceptions.", "",
@@ -127,6 +146,7 @@ def render(out=ROOT / "results/checkpoint4"):
         "## Baseline versus tuned test reporting", "", _markdown_table(table), "",
         "Every uncalibrated model is refitted on the same complete original training split. Threshold development differs from Checkpoint 3 and is explicitly recorded. Worse test scores are retained; they do not trigger retuning on test.", "",
         "## PCA findings", "", json.dumps(pca, indent=2), "",
+        *pca_findings, "",
         _markdown_table(pd.read_csv(out / "pca_experiments.csv")[["model", "setting", "components", "variance", "roc_auc", "pr_auc", "fit_seconds", "inference_seconds"]]), "",
         "PCA optimizes retained input variance, not separation of default outcomes. Its validation-selected dimensions and original-feature controls are compared above. Rotations alter axis-aligned tree partitions, and components complicate feature-level interpretation. Training time includes scaling and centered PCA; timings depend on estimator complexity as well as dimensionality.", "",
         "## Calibration", "", _markdown_table(calibration[["model_id", "calibration", "brier", "log_loss", "ece", "roc_auc", "pr_auc", "fit_rows"]]), "",

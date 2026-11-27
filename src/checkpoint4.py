@@ -21,6 +21,7 @@ from .benchmark import _fit, _sha256
 from .calibration import CalibratedPipeline
 from .evaluate import evaluate, f1_optimal_threshold, probability_diagnostics, threshold_report
 from .features import linear_preprocessor
+from .feature_dictionary import MEANINGS
 from .model_loading import RawPredictor
 from .models import FAMILIES, MODEL_NAMES, MODEL_REGISTRY
 from .pca_experiments import run_pca
@@ -39,7 +40,17 @@ def input_schema(train):
             default = float(observed.median()) if len(observed) else None
         else:
             default = str(observed.mode().iloc[0]) if len(observed) else None
-        description = c.replace("_", " ")
+        description = MEANINGS.get(c, {
+            "annual_inc": "Reported primary applicant annual income in dollars",
+            "term": "Contract repayment term in months",
+            "emp_length": "Reported employment duration",
+            "earliest_cr_line": "Month and year of the earliest reported credit line",
+            "issue_year": "Origination calendar year, used for credit-history age only",
+            "grade": "Platform-assigned offer-stage letter grade",
+            "sub_grade": "Platform-assigned offer-stage grade and subgrade",
+            "fico_range_low": "Lower endpoint of application-time FICO range",
+            "fico_range_high": "Upper endpoint of application-time FICO range",
+        }.get(c, c.replace("_", " ")))
         for line in dictionary.splitlines():
             if f"__{c}`" in line:
                 fields = line.split("|")
@@ -241,6 +252,15 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
             "selected_deployment_model": model_id == selected_id}
         run_metadata = json.loads((out / "run.json").read_text())
         entry.update(experiment_run_id=run_metadata["run_id"], library_versions=run_metadata["versions"])
+        underlying = predictor.base_pipeline
+        if isinstance(underlying, CalibratedPipeline):
+            underlying = underlying.base_pipeline
+        entry["encoded_feature_names"] = underlying.named_steps["preprocessor"].get_feature_names_out().tolist()
+        entry["resolved_estimator_parameters"] = underlying.named_steps["estimator"].get_params()
+        pc = underlying.named_steps.get("pca")
+        entry["pca_metadata"] = {"components": int(pc.n_components_),
+            "explained_variance": float(pc.explained_variance_ratio_.sum())} if pc else None
+        entry["training_fingerprint"] = run_metadata.get("configuration", {}).get("train")
         registry_entries.append(entry)
         # Only five raw rows are persisted locally for independent inference verification.
         references[model_id] = p[:5].tolist()
