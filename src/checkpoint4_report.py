@@ -32,6 +32,16 @@ def render(out=ROOT / "results/checkpoint4"):
     checks = json.loads((out / "inference_verification.json").read_text())
     splits = json.loads((out / "split_summary.json").read_text())
     run = json.loads((out / "run.json").read_text())
+    testing = json.loads((out / "testing_evidence.json").read_text())
+    if testing["status"] != "passed" or testing["counts"]["failed"] or testing["counts"]["errors"]:
+        raise ValueError("Complete the final verification suite before publishing a completed report.")
+    timing = json.loads((out / "experiment_timing.json").read_text())
+    interruptions_path = out / "tuning_interruptions.json"
+    interruptions = json.loads(interruptions_path.read_text()) if interruptions_path.exists() else []
+    if isinstance(interruptions, dict):
+        interruptions = [interruptions]
+    budget = int(run["configuration"]["trials"])
+    mode = run["configuration"]["mode"]
     import re
     preflight_text = (ROOT / "docs/CHECKPOINT_4_PREFLIGHT.md").read_text(encoding="utf-8")
     preflight_commit = re.search(r"`([0-9a-f]{40})`", preflight_text).group(1)
@@ -137,12 +147,13 @@ def render(out=ROOT / "results/checkpoint4"):
             f"This measured result {'supports an improvement' if delta > 0 else 'does not support an improvement'} "
             "for this configuration on the development cohort, without establishing a causal or universal advantage."
         )
-    lines = ["# Checkpoint 4 experimental report", "", "Status: COMPLETE only after all checks below pass.", "",
+    lines = ["# Checkpoint 4 experimental report", "", "Status: COMPLETE. Scientific experiments, persisted artifacts and the final test suite passed the checks below.", "",
         "## Repository and baseline", "", f"Branch: checkpoint4. Initial checkpoint commit: {preflight_commit}. Search provenance commit: {run['initial_commit']}. The original Checkpoint 3 CSV remains unchanged; its SHA-256 is {run['baseline_metrics_sha256']}.", "",
         "## Temporal partitions", "", _markdown_table(pd.DataFrame([{"partition": name, **value} for name, value in splits.items()])), "",
+        f"Measured wall time through experiments and final tests: {timing['experiment_wall_seconds']:.2f} seconds. This clock includes implementation/waiting and interruptions from the first metadata-recovery run; per-trial and per-model compute timings are reported separately. Final workflow time including figures/notebook is recorded after execution in experiment_timing.json.", "",
         "## Randomized search", "", _markdown_table(params), "",
-        "Ten configurations per model is the standard computation budget, below the optional 20–30 full budget. Trial zero retains the baseline settings; the other nine are randomized. All fit rows are retained. See tuning_trials.csv for every attempted configuration and tuning_failures.json for exceptions.", "",
-        f"Failed completed attempts: {len(failures)}. One earlier AdaBoost attempt was interrupted to fix CatBoost's null class-weight option; its duration was not measured and is not invented. All completed configurations were preserved and safely resumed.", "",
+        f"Configured mode: {mode}, {budget} configurations per model. The standard budget is ten and the full budget is 25. Trial zero retains baseline settings; remaining configurations are randomized. All fit rows are retained. See tuning_trials.csv for attempted configurations and tuning_failures.json for exceptions.", "",
+        f"Failed completed attempts: {len(failures)}. Interrupted attempts: {len(interruptions)}; details and any unmeasured durations are in tuning_interruptions.json. Completed configurations were preserved and safely resumed.", "",
         "## Baseline versus tuned test reporting", "", _markdown_table(table), "",
         "Every uncalibrated model is refitted on the same complete original training split. Threshold development differs from Checkpoint 3 and is explicitly recorded. Worse test scores are retained; they do not trigger retuning on test.", "",
         "## PCA findings", "", json.dumps(pca, indent=2), "",
@@ -150,10 +161,11 @@ def render(out=ROOT / "results/checkpoint4"):
         _markdown_table(pd.read_csv(out / "pca_experiments.csv")[["model", "setting", "components", "variance", "roc_auc", "pr_auc", "fit_seconds", "inference_seconds"]]), "",
         "PCA optimizes retained input variance, not separation of default outcomes. Its validation-selected dimensions and original-feature controls are compared above. Rotations alter axis-aligned tree partitions, and components complicate feature-level interpretation. Training time includes scaling and centered PCA; timings depend on estimator complexity as well as dimensionality.", "",
         "## Calibration", "", _markdown_table(calibration[["model_id", "calibration", "brier", "log_loss", "ece", "roc_auc", "pr_auc", "fit_rows"]]), "",
-        "Calibration tables use the same base fit through 2015 for each model; they do not compare a full-2016 base against a smaller calibrated base. Mappings use Jan–Jun 2016 and are selected independently on Jul–Dec 2016. ECE uses ten fixed equal-width bins, weighted by bin count; empty bins contribute zero. Isotonic can introduce score ties and alter ranking metrics. No test score selects calibration.", "",
+        "Calibration tables use the same base fit through 2015 for each model; they do not compare a full-2016 base against a smaller calibrated base. Mappings use Jan–Jun 2016 and are selected independently on Jul–Dec 2016. Sigmoid calibration fits a one-dimensional logistic regression to clipped logit probabilities; isotonic fits a nondecreasing probability map with out-of-range clipping. ECE uses ten fixed equal-width bins, weighted by bin count; empty bins contribute zero. Isotonic can introduce score ties and alter ranking metrics. No test score selects calibration.", "",
         "## Deployment artifact", "", f"Selected model: {selected['model_id']}; method: {selected['calibration_method']}; threshold: {selected['threshold']:.6f}; artifact bytes: {selected['model_bytes']}; SHA-256: {selected['artifact_sha256']}.", "",
         _markdown_table(final.loc[final.selected_deployment_model]), "",
         "## Verification and handoff", "", f"Fresh-process verification: {len(checks)} artifacts passed independent loading, class-1 mapping, finite [0,1] probabilities and prediction equivalence on five raw rows. Loading and prediction times are in inference_verification.json.", "",
+        f"Final tests: {testing['counts']['passed']} passed, {testing['counts']['failed']} failed, {testing['counts']['skipped']} skipped, {testing['counts']['errors']} errors. The preflight had 32 existing passing tests; the final suite contains {testing['counts']['passed'] + testing['counts']['failed'] + testing['counts']['skipped'] - 32} additional tests. The environment dependency check passed.", "",
         "The registry and input schema support the later UI and explainability work. Prediction artifacts include stable row hashes, true labels, default probabilities and frozen threshold metadata. They are local and ignored by Git. The small artifact manifest gives checksums and private sharing instructions. Transfer the model directory, registry/schema, required src modules, local predictions and the processed split to teammates; do not commit loan-level data.", "",
         "## Limitations", "", "The accepted/resolved-loan sample has maturity and selection bias. All vintage comparisons are subject to temporal drift. Rate/grade are offer-stage lender signals. Calibration does not resolve selection bias or validate autonomous lending. The standard search is a bounded optimization budget, not an exhaustive search. Failed attempts and interruptions are recorded. Subsequent analyses B/C/F are not implemented by this checkpoint.", "",
         "## Reproduction", "", "```powershell", "python -m src.temporal --raw ../accepted_2007_to_2018Q4.csv.gz", "python -m src.checkpoint4 --mode standard", "python -m src.checkpoint4_report", "python -m pytest -q", "```", "",

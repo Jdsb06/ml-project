@@ -22,6 +22,8 @@ class CalibratedPipeline:
 
     def fit_calibrator(self, X, y):
         """Fit only the mapping; never refit the already trained base pipeline."""
+        if self.method == "uncalibrated":
+            return self
         p = positive_probability(self.base_pipeline, X)
         if self.method == "sigmoid":
             self.calibrator = LogisticRegression(C=1e6, max_iter=2000, random_state=42)

@@ -88,6 +88,17 @@ def test_invalid_search_budget_fails_before_data_loading(tmp_path):
         run_search(tmp_path / "missing-data", tmp_path / "output", jobs=0)
 
 
+@pytest.mark.parametrize("mode,trials", [("smoke", 3), ("standard", 2)])
+def test_smoke_or_undersized_search_cannot_publish_final_research(tmp_path, mode, trials):
+    from src.checkpoint4 import final_experiments
+
+    out = tmp_path / "results"
+    out.mkdir()
+    (out / "run.json").write_text(json.dumps({"configuration": {"mode": mode, "trials": trials}}))
+    with pytest.raises(ValueError, match="at least ten"):
+        final_experiments(tmp_path / "missing-data", out)
+
+
 def test_raw_contract_rejects_absent_critical_and_bad_numeric_inputs():
     from src.model_loading import RawPredictor
 

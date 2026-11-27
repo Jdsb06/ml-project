@@ -85,6 +85,10 @@ def build_pipeline(name, params, y, jobs, extra_name=None):
 
 def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4", jobs=4):
     data_dir, out = Path(data_dir), Path(out)
+    search_record = json.loads((out / "run.json").read_text())
+    configuration = search_record.get("configuration", {})
+    if configuration and (configuration.get("mode") == "smoke" or configuration.get("trials", 0) < 10):
+        raise ValueError("Final research artifacts require a completed standard/full search of at least ten configurations per model.")
     best = json.loads((out / "best_params.json").read_text())
     pca_summary = json.loads((out / "pca_summary.json").read_text())
     train = pd.read_parquet(data_dir / "train.parquet")
@@ -233,6 +237,7 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
         default = threshold_report(test.target, p, 0.5)
         optimized = threshold_report(test.target, p, threshold)
         diagnostics, bins = probability_diagnostics(test.target, p)
+        calibration_seconds = next(c["calibration_seconds"] for c in candidates if c["model_id"] == threshold_key) if method != "uncalibrated" else 0.0
         if default["roc_auc"] > 0.85:
             raise ValueError(f"Investigate test AUC >0.85 for {model_id}; reporting stopped.")
         np.savez_compressed(predictions / f"{model_id}.test.npz", row_hash=row_hashes(test),
@@ -242,7 +247,9 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
             "calibration": method, **diagnostics, "threshold": threshold,
             **{f"{k}_opt": optimized[k] for k in ("f1", "precision", "recall")},
             **{f"{k}_{suffix}": report[k] for suffix, report in (("default", default), ("opt", optimized)) for k in ("tn", "fp", "fn", "tp")},
-            "fit_seconds": info["fit_seconds"], "inference_seconds": inference,
+            "fit_seconds": info["fit_seconds"] + calibration_seconds,
+            "base_fit_seconds": info["fit_seconds"], "calibration_fit_seconds": calibration_seconds,
+            "inference_seconds": inference,
             "fit_rows": info["fit_rows"], "model_bytes": artifact.stat().st_size,
             "default_specificity": default["tn"] / (default["tn"] + default["fp"]),
             "selected_deployment_model": model_id == selected_id,
@@ -340,7 +347,7 @@ def verify_all(out=ROOT / "results/checkpoint4"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=["smoke", "standard", "full"], default="standard")
-    parser.add_argument("--stage", choices=["all", "tune", "pca", "final", "verify"], default="all")
+    parser.add_argument("--stage", choices=["all", "tune", "pca", "final", "verify", "audit"], default="all")
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--trials", type=int)
     parser.add_argument("--seed", type=int, default=42)
@@ -363,3 +370,7 @@ if __name__ == "__main__":
             final_experiments(args.data_dir, args.output, jobs=args.jobs)
         if args.stage in {"all", "verify"}:
             verify_all(args.output)
+        if args.stage in {"all", "audit"}:
+            from .checkpoint4_audit import run_audit
+
+            run_audit(args.output)

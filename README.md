@@ -199,7 +199,8 @@ sequentially with bounded estimator threads to avoid oversubscription. No traini
 rows are silently sampled. Failed trials are retained with their errors.
 
 Individual stages are available through `python -m src.checkpoint4 --stage tune`,
-`--stage pca`, `--stage final` and `--stage verify`. Search/PCA tables and final
+`--stage pca`, `--stage final`, `--stage verify` and `--stage audit`. The default
+all-stage workflow includes the final suite audit before report generation. Search/PCA tables and final
 metrics are in `results/checkpoint4/`, with figures in `figures/checkpoint4/`.
 The original ten-row `results/metrics.csv` is preserved; tuned and calibrated
 experiments use explicit labels in `final_metrics.csv` rather than breaking the

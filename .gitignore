@@ -17,3 +17,4 @@ __pycache__/
 /results/checkpoint4/predictions/
 /results/checkpoint4_smoke/
 !/results/checkpoint4/*.csv
+*.tmp

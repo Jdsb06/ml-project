@@ -140,6 +140,12 @@ def run_search(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4
     done = {(row["model"], int(row["trial"])) for row in existing}
     all_rows = existing
     out.mkdir(parents=True, exist_ok=True)
+    timing_path = out / "experiment_timing.json"
+    if not timing_path.exists():
+        from datetime import datetime, timezone
+
+        atomic_json(timing_path, {"started_utc": datetime.now(timezone.utc).isoformat(),
+            "basis": "First search invocation; wall time includes pauses/resume and verification.", "finished_utc": None})
     summary_path = out / "tuning_summary.csv"
     summaries = pd.read_csv(summary_path).to_dict("records") if summary_path.exists() else []
     best_path = out / "best_params.json"
