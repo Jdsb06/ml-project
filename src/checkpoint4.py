@@ -66,6 +66,7 @@ def input_schema(train):
             "missing_handling": "Training median or Unknown; fitted missingness indicators retained"}
     required = [c for c in ("loan_amnt", "annual_inc", "int_rate", "term", "issue_year", "earliest_cr_line") if c in columns]
     return {"version": "checkpoint4-v1", "required_columns": required,
+            "default_scope": "UI reference from base-training rows only; defaults do not override each pipeline's fitted imputation",
             "require_one_of": [[c for c in ("grade", "sub_grade") if c in columns]] if {"grade", "sub_grade"}.intersection(columns) else [],
             "optional_columns": sorted(set(columns) - set(required)), "columns": columns,
             "scoring_point": "Offer stage after platform rate/grade assignment; not an autonomous lending decision system",
@@ -90,7 +91,7 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
     parts = development_partitions(train, pd.read_parquet(data_dir / "issue_months.parquet"))
     base_fit = pd.concat([parts["fit"], parts["validation"]]).sort_index()
     calibration, selection = parts["calibration"], parts["selection"]
-    schema = input_schema(train)
+    schema = input_schema(base_fit)
     atomic_json(ROOT / "models/input_schema.json", schema)
     # Existing tuning parameters remain recorded unchanged; final PCA choices are explicit.
     final_params = dict(best)
@@ -287,7 +288,10 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
     for metric in ("roc_auc", "pr_auc", "f1", "recall", "brier"):
         merged[f"{metric}_change"] = merged[f"{metric}_tuned"] - merged[f"{metric}_baseline"]
     merged["fit_seconds_change"] = merged.fit_seconds - merged.train_seconds
-    merged["comparison_note"] = "Same final train/test rows; threshold development protocol differs from Checkpoint 3."
+    merged["comparison_note"] = (
+        "Same final train/test rows; threshold development protocol differs from Checkpoint 3. "
+        "Artifact bytes also include the new raw-input contract. Timing observations come from separate runs."
+    )
     atomic_csv(out / "baseline_vs_tuned.csv", merged)
     return final_rows
 
