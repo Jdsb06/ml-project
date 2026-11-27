@@ -34,7 +34,7 @@ class CalibratedPipeline:
     def predict_proba(self, X):
         p = positive_probability(self.base_pipeline, X)
         if self.method == "sigmoid":
-            p = self.calibrator.predict_proba(self.logits(p))[:, 1]
+            p = positive_probability(self.calibrator, self.logits(p))
         elif self.method == "isotonic":
             p = self.calibrator.predict(p)
         return np.column_stack([1 - p, p])

@@ -9,6 +9,7 @@ import pandas as pd
 
 from .temporal import ROOT
 from .tune import positive_probability
+from .data import _excluded
 
 
 class RawPredictor:
@@ -22,8 +23,9 @@ class RawPredictor:
         missing = set(self.schema["required_columns"]) - set(X.columns)
         if missing:
             raise ValueError(f"Missing required inputs: {sorted(missing)}")
-        if {"target", "loan_status"}.intersection(X.columns):
-            raise ValueError("Outcome fields must not be supplied to inference.")
+        prohibited = [c for c in X if _excluded(c) or c in {"target", "loan_status", "row_hash", "issue_month"}]
+        if prohibited:
+            raise ValueError(f"Outcome, leakage or split-only fields must not be supplied to inference: {prohibited}")
         for c in self.schema["required_columns"]:
             if X[c].isna().any() or X[c].astype("string").str.strip().eq("").any():
                 raise ValueError(f"Required input {c} contains missing values.")

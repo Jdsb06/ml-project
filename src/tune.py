@@ -19,7 +19,7 @@ from scipy.stats import loguniform
 from sklearn.model_selection import ParameterSampler
 from threadpoolctl import threadpool_limits
 
-from .benchmark import PACKAGES, _fit, _sha256
+from .benchmark import PACKAGES, _fit, _sha256, validate_frame
 from .evaluate import evaluate
 from .models import MODEL_NAMES, MODEL_REGISTRY
 from .temporal import ROOT, development_partitions
@@ -107,6 +107,10 @@ def run_search(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4
     data_dir, out = Path(data_dir), Path(out)
     count = trials or {"smoke": 3, "standard": 10, "full": 25}[mode]
     train = pd.read_parquet(data_dir / "train.parquet")
+    validate_frame(train, "development training")
+    split_only = {"row_hash", "issue_month"}.intersection(train.columns)
+    if split_only:
+        raise ValueError(f"Keep split-only metadata outside the predictor file: {sorted(split_only)}")
     parts = development_partitions(train, pd.read_parquet(data_dir / "issue_months.parquet"))
     fit, validation = parts["fit"], parts["validation"]
     baseline_hash = _sha256(ROOT / "results/metrics.csv")
