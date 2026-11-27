@@ -16,7 +16,7 @@ from threadpoolctl import threadpool_limits
 from .benchmark import _fit, _sha256
 from .evaluate import evaluate
 from .features import linear_preprocessor
-from .models import MODEL_REGISTRY
+from .models import MODEL_NAMES, MODEL_REGISTRY
 from .temporal import ROOT, development_partitions
 from .tune import atomic_csv, atomic_json, positive_probability
 
@@ -38,9 +38,11 @@ def run_pca(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4", 
     if identity_path.exists() and json.loads(identity_path.read_text()) != identity:
         raise ValueError("Incompatible PCA cache; archive the prior PCA experiment before explicit retraining.")
     atomic_json(identity_path, identity)
-    major = pd.read_csv(out / "tuning_summary.csv").sort_values(["roc_auc", "pr_auc"], ascending=False).iloc[0].model
-    if major.startswith("pca_"):
-        major = "xgboost"  # Additional non-PCA comparator only; never changes deployment selection.
+    tuning = pd.read_csv(out / "tuning_summary.csv")
+    eligible = tuning.loc[tuning.model.isin(MODEL_NAMES[:7])]
+    if eligible.empty:
+        raise ValueError("Finish at least one tree/boosting search before the additional PCA comparison.")
+    major = eligible.sort_values(["roc_auc", "pr_auc"], ascending=False).iloc[0].model
     names = list(dict.fromkeys(["pca_logistic", "pca_random_forest", major]))
     figures = ROOT / "figures/checkpoint4/pca"
     figures.mkdir(parents=True, exist_ok=True)
