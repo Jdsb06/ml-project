@@ -12,3 +12,8 @@ __pycache__/
 # The reproducible benchmark tables must be versioned despite the general CSV rule.
 !/results/metrics.csv
 !/figures/benchmark/*.csv
+/.checkpoint4/
+/models/final/
+/results/checkpoint4/predictions/
+/results/checkpoint4_smoke/
+!/results/checkpoint4/*.csv

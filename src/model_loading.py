@@ -1,0 +1,65 @@
+"""Portable model loading and raw-input validation for subsequent analyses/UI."""
+
+import json
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+
+from .temporal import ROOT
+from .tune import positive_probability
+
+
+class RawPredictor:
+    def __init__(self, base_pipeline, schema):
+        self.base_pipeline = base_pipeline
+        self.schema = schema
+        self.classes_ = np.array([0, 1])
+
+    def validate(self, X):
+        X = pd.DataFrame(X).copy()
+        missing = set(self.schema["required_columns"]) - set(X.columns)
+        if missing:
+            raise ValueError(f"Missing required inputs: {sorted(missing)}")
+        if {"target", "loan_status"}.intersection(X.columns):
+            raise ValueError("Outcome fields must not be supplied to inference.")
+        for c in self.schema["required_columns"]:
+            if X[c].isna().any():
+                raise ValueError(f"Required input {c} contains missing values.")
+        for c, spec in self.schema["columns"].items():
+            if c in X and spec["kind"] == "numeric":
+                try:
+                    values = pd.to_numeric(X[c], errors="raise")
+                except (ValueError, TypeError) as error:
+                    raise ValueError(f"Input {c} must be numeric.") from error
+                if np.isinf(values.to_numpy(dtype=float)).any():
+                    raise ValueError(f"Input {c} must be finite or missing.")
+                X[c] = values
+        if "loan_amnt" in X and (X.loan_amnt <= 0).any():
+            raise ValueError("loan_amnt must be positive.")
+        if "annual_inc" in X and (X.annual_inc < 0).any():
+            raise ValueError("annual_inc must be nonnegative.")
+        if "int_rate" in X and (~X.int_rate.between(0, 100)).any():
+            raise ValueError("int_rate must be between 0 and 100.")
+        return X
+
+    def predict_proba(self, X):
+        p = positive_probability(self.base_pipeline, self.validate(X))
+        return np.column_stack([1 - p, p])
+
+    def predict(self, X):
+        return (self.predict_proba(X)[:, 1] >= 0.5).astype(int)
+
+
+def load_model(model_id=None, *, root=ROOT):
+    from .benchmark import _sha256
+
+    root = Path(root)
+    registry = json.loads((root / "models/model_registry.json").read_text(encoding="utf-8"))
+    model_id = model_id or registry["selected_model"]
+    entry = next(e for e in registry["models"] if e["model_id"] == model_id)
+    path = root / entry["artifact_path"]
+    if _sha256(path) != entry["artifact_sha256"]:
+        raise ValueError(f"Artifact checksum mismatch: {model_id}")
+    return joblib.load(path)

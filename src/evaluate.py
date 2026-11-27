@@ -12,6 +12,7 @@ from sklearn.metrics import (
     precision_score,
     precision_recall_curve,
     recall_score,
+    log_loss,
     roc_auc_score,
     roc_curve,
 )
@@ -118,3 +119,22 @@ def classification_curves(y_true, probabilities) -> dict:
     fpr, tpr, _ = roc_curve(y_true, probabilities)
     precision, recall, _ = precision_recall_curve(y_true, probabilities)
     return {"fpr": fpr, "tpr": tpr, "precision": precision, "recall": recall}
+
+
+def probability_diagnostics(y_true, probabilities, bins=10):
+    """Equal-width ECE on [0,1], weighted by bin counts; empty bins contribute zero."""
+    result = evaluate(y_true, probabilities)
+    y = np.asarray(y_true)
+    p = np.asarray(probabilities)
+    index = np.minimum((p * bins).astype(int), bins - 1)
+    reliability = []
+    ece = 0.0
+    for i in range(bins):
+        mask = index == i
+        if not mask.any():
+            continue
+        predicted, observed = float(p[mask].mean()), float(y[mask].mean())
+        ece += mask.mean() * abs(predicted - observed)
+        reliability.append({"bin": i, "count": int(mask.sum()), "mean_probability": predicted,
+                            "default_frequency": observed})
+    return {**result, "log_loss": float(log_loss(y, p, labels=[0, 1])), "ece": float(ece)}, reliability

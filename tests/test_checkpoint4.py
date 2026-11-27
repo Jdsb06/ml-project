@@ -1,0 +1,118 @@
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src.models import MODEL_NAMES, MODEL_REGISTRY
+from src.temporal import development_partitions, row_hashes
+from src.tune import configurations, positive_probability, search_space
+
+
+def test_temporal_partitions_separate_calibration_and_selection():
+    frame = pd.DataFrame({"issue_year": np.repeat([2014, 2015, 2016], 8),
+                          "target": np.tile([0, 1], 12), "loan_amnt": np.arange(24)})
+    months = pd.DataFrame({"row_hash": row_hashes(frame.iloc[16:]), "issue_month": [1]*4 + [8]*4})
+    parts = development_partitions(frame, months)
+    assert [len(p) for p in parts.values()] == [8, 8, 4, 4]
+    assert len(set().union(*(set(p.index) for p in parts.values()))) == len(frame)
+    with pytest.raises(ValueError, match="Missing 2016"):
+        development_partitions(frame, months.iloc[:1])
+
+
+@pytest.mark.parametrize("name", MODEL_NAMES)
+def test_randomized_spaces_are_valid_and_reproducible(name):
+    labels = [0, 0, 0, 1]
+    assert configurations(name, labels, 3) == configurations(name, labels, 3)
+    pipeline = MODEL_REGISTRY[name](labels, n_jobs=1)
+    import inspect
+
+    allowed = set(pipeline.get_params(deep=True))
+    # CatBoost exposes only explicitly supplied parameters in get_params;
+    # its constructor signature also declares the supported default parameters.
+    allowed.update("estimator__" + p for p in inspect.signature(type(pipeline.named_steps["estimator"]).__init__).parameters)
+    assert set(search_space(name, 3)).issubset(allowed)
+    for params in configurations(name, labels, 3):
+        pipeline.set_params(**params)
+        json.dumps(params)
+
+
+def test_positive_probability_uses_class_order():
+    class Reverse:
+        classes_ = np.array([1, 0])
+
+        def predict_proba(self, X):
+            return np.array([[0.7, 0.3]])
+
+    np.testing.assert_array_equal(positive_probability(Reverse(), [1]), [0.7])
+
+
+@pytest.mark.parametrize("method", ["uncalibrated", "sigmoid", "isotonic"])
+def test_calibration_maps_do_not_refit_base_and_round_trip(method, tmp_path):
+    import joblib
+    from sklearn.linear_model import LogisticRegression
+    from src.calibration import CalibratedPipeline
+
+    rng = np.random.RandomState(42)
+    X = rng.normal(size=(120, 3))
+    y = (X[:, 0] + rng.normal(size=120) > 0).astype(int)
+    base = LogisticRegression(random_state=42).fit(X[:40], y[:40])
+    coefficients = base.coef_.copy()
+    calibrated = CalibratedPipeline(base, method).fit_calibrator(X[40:80], y[40:80])
+    np.testing.assert_array_equal(base.coef_, coefficients)
+    p = calibrated.predict_proba(X[80:])
+    assert p.shape == (40, 2) and np.isfinite(p).all()
+    assert ((p >= 0) & (p <= 1)).all()
+    path = tmp_path / "calibrated.joblib"
+    joblib.dump(calibrated, path)
+    np.testing.assert_allclose(joblib.load(path).predict_proba(X[80:]), p)
+
+
+def test_equal_width_ece_handles_extreme_probabilities():
+    from src.evaluate import probability_diagnostics
+
+    metrics, bins = probability_diagnostics([0, 1], [0, 1])
+    assert metrics["ece"] == 0
+    assert sum(b["count"] for b in bins) == 2
+    assert bins[-1]["bin"] == 9
+
+
+def test_raw_contract_rejects_absent_critical_and_bad_numeric_inputs():
+    from src.model_loading import RawPredictor
+
+    schema = {"required_columns": ["loan_amnt"], "columns": {"loan_amnt": {"kind": "numeric"}}}
+    model = RawPredictor(None, schema)
+    with pytest.raises(ValueError, match="Missing required"):
+        model.validate(pd.DataFrame({"unrelated": [1]}))
+    with pytest.raises(ValueError, match="numeric"):
+        model.validate(pd.DataFrame({"loan_amnt": ["bad"]}))
+    with pytest.raises(ValueError, match="positive"):
+        model.validate(pd.DataFrame({"loan_amnt": [-1]}))
+    with pytest.raises(ValueError, match="Outcome"):
+        model.validate(pd.DataFrame({"loan_amnt": [1], "target": [1]}))
+
+
+def test_smoke_search_and_resume_do_not_touch_test_data(tmp_path, monkeypatch):
+    from src.tune import run_search
+
+    rng = np.random.RandomState(42)
+    n = 600
+    frame = pd.DataFrame({"issue_year": np.repeat([2014, 2015, 2016], 200),
+        "target": np.tile([0, 0, 0, 1], 150), "loan_amnt": rng.uniform(1000, 20000, n),
+        "annual_inc": rng.lognormal(11, .5, n), "dti": rng.uniform(1, 40, n)})
+    data, out = tmp_path / "data", tmp_path / "synthetic_results"
+    data.mkdir()
+    frame.to_parquet(data / "train.parquet", index=False)
+    pd.DataFrame({"row_hash": row_hashes(frame.iloc[400:]), "issue_month": [1]*100 + [8]*100}).to_parquet(data / "issue_months.parquet", index=False)
+    read = pd.read_parquet
+    def guarded(path, *args, **kwargs):
+        assert "test.parquet" not in str(path)
+        return read(path, *args, **kwargs)
+    monkeypatch.setattr(pd, "read_parquet", guarded)
+    best = run_search(data, out, mode="smoke", trials=2, jobs=1)
+    assert set(best) == set(MODEL_NAMES)
+    before = (out / "tuning_trials.csv").read_bytes()
+    run_search(data, out, mode="smoke", trials=2, jobs=1)
+    assert (out / "tuning_trials.csv").read_bytes() == before
+    trials = pd.read_csv(out / "tuning_trials.csv")
+    assert len(trials) == 20 and trials.status.eq("complete").all()
