@@ -202,13 +202,13 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
         artifact = artifact_dir / f"{model_id}.joblib"
         frozen = method != "uncalibrated" or reference
         sidecar = artifact.with_suffix(".json")
+        needs_save = not (artifact.exists() and sidecar.exists())
         if artifact.exists() and sidecar.exists():
             predictor = joblib.load(artifact)
             info = json.loads(sidecar.read_text())
         elif frozen:
             predictor = joblib.load(cache / f"{threshold_key}.candidate.joblib")
             info = {"fit_seconds": json.loads((cache / f"{source}.json").read_text())["fit_seconds"], "fit_rows": len(base_fit)}
-            joblib.dump(predictor, artifact, compress=3)
         else:
             params = {k: v for k, v in final_params[source].items() if source != "pca_comparator" or k != "pca__n_components"}
             pipeline = build_pipeline(source, params, train.target, jobs, extra_name)
@@ -219,6 +219,12 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
                 seconds = _fit(pipeline, extra_name if source == "pca_comparator" else source, train)
             predictor = RawPredictor(pipeline, schema)
             info = {"fit_seconds": seconds, "fit_rows": len(train)}
+        if needs_save:
+            # Use the same five-row batch before and after serialization. Taking
+            # p[:5] from a large GEMM can differ slightly for float32 PCA transforms.
+            info["reference_probabilities"] = positive_probability(
+                predictor, test.drop(columns="target").iloc[:5],
+            ).tolist()
             joblib.dump(predictor, artifact, compress=3)
         atomic_json(sidecar, info)
         start = perf_counter()
@@ -268,7 +274,7 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
         entry["training_fingerprint"] = run_metadata.get("configuration", {}).get("train")
         registry_entries.append(entry)
         # Only five raw rows are persisted locally for independent inference verification.
-        references[model_id] = p[:5].tolist()
+        references[model_id] = info["reference_probabilities"]
         atomic_csv(out / "final_metrics.csv", pd.DataFrame(final_rows))
         atomic_json(ROOT / "models/model_registry.json", {"selected_model": selected_id, "models": registry_entries})
         del predictor, p

@@ -123,6 +123,8 @@ def classification_curves(y_true, probabilities) -> dict:
 
 def probability_diagnostics(y_true, probabilities, bins=10):
     """Equal-width ECE on [0,1], weighted by bin counts; empty bins contribute zero."""
+    if not isinstance(bins, (int, np.integer)) or bins < 1:
+        raise ValueError("Calibration bin count must be a positive integer.")
     result = evaluate(y_true, probabilities)
     y = np.asarray(y_true)
     p = np.asarray(probabilities)

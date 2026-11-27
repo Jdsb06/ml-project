@@ -75,6 +75,17 @@ def test_equal_width_ece_handles_extreme_probabilities():
     assert metrics["ece"] == 0
     assert sum(b["count"] for b in bins) == 2
     assert bins[-1]["bin"] == 9
+    with pytest.raises(ValueError, match="positive integer"):
+        probability_diagnostics([0, 1], [0, 1], bins=0)
+
+
+def test_invalid_search_budget_fails_before_data_loading(tmp_path):
+    from src.tune import run_search
+
+    with pytest.raises(ValueError, match="at least two"):
+        run_search(tmp_path / "missing-data", tmp_path / "output", trials=0)
+    with pytest.raises(ValueError, match="one estimator"):
+        run_search(tmp_path / "missing-data", tmp_path / "output", jobs=0)
 
 
 def test_raw_contract_rejects_absent_critical_and_bad_numeric_inputs():

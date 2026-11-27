@@ -105,7 +105,9 @@ def run_search(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4
     import importlib.metadata
 
     data_dir, out = Path(data_dir), Path(out)
-    count = trials or {"smoke": 3, "standard": 10, "full": 25}[mode]
+    count = {"smoke": 3, "standard": 10, "full": 25}[mode] if trials is None else trials
+    if count < 2 or jobs < 1:
+        raise ValueError("Use at least two configurations and at least one estimator thread.")
     train = pd.read_parquet(data_dir / "train.parquet")
     validate_frame(train, "development training")
     split_only = {"row_hash", "issue_month"}.intersection(train.columns)
