@@ -169,11 +169,14 @@ verifying that the snapshot exactly matched the upstream Checkpoint 2 tree.
 
 ## Checkpoint 4 workflow
 
-The active Checkpoint 4 work covers temporal hyperparameter search, deeper PCA
-experiments, probability calibration, development-based model selection and final
-inference artifacts. Experiment completion and final test evidence are recorded in
-`docs/CHECKPOINT_4_REPORT.md` after the real run finishes. Implementation alone does
-not establish experiment completion.
+Checkpoint 4 is complete: 100 successful tuning configurations across ten models,
+27 PCA comparisons, and held-out calibration of the three development leaders.
+The development-selected deployment artifact is sigmoid-calibrated LightGBM,
+with a frozen threshold of 0.2264343845435313. Its held-out ROC-AUC is 0.714856,
+AP 0.387894 and Brier 0.151938. The full-training uncalibrated LightGBM reaches
+ROC-AUC 0.726433; its additional training rows prevent treating that difference
+as a calibration effect. All 57 tests and 20 independent-process artifact checks
+passed. See the [measured experimental report](docs/CHECKPOINT_4_REPORT.md).
 
 The existing training partition is divided into through-2014 fit rows, 2015 tuning,
 Jan–Jun 2016 calibration, and Jul–Dec 2016 model/threshold selection. Month metadata

@@ -93,7 +93,9 @@ def render(out=ROOT / "results/checkpoint4", data_dir=ROOT / "data/processed"):
         ax.bar(x + .18, comparison[f"{metric}_tuned"], .36, label="Checkpoint 4 tuned")
         ax.set(xticks=x, xticklabels=comparison.model, ylabel=label, title=f"Baseline versus tuned · test {label}")
         plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
-        ax.legend(); fig.tight_layout(); fig.savefig(figures / f"baseline_tuned_{metric}.png", dpi=160); plt.close(fig)
+        ax.set_title(f"Baseline versus tuned · test {label}", pad=40)
+        ax.legend(loc="lower left", bbox_to_anchor=(0, 1.02), ncol=2)
+        fig.tight_layout(); fig.savefig(figures / f"baseline_tuned_{metric}.png", dpi=160); plt.close(fig)
     fig, ax = plt.subplots(figsize=(12, 6))
     x = np.arange(len(comparison))
     ax.bar(x - .18, comparison.train_seconds, .36, label="Baseline final fit")
@@ -172,6 +174,29 @@ def render(out=ROOT / "results/checkpoint4", data_dir=ROOT / "data/processed"):
     params = tuning[["model", "attempted", "interrupted_attempts", "total_attempts", "successful", "roc_auc", "pr_auc", "elapsed_seconds", "train_rows", "parameters"]]
     table = comparison[["model", "roc_auc_baseline", "roc_auc_tuned", "roc_auc_change", "pr_auc_baseline", "pr_auc_tuned", "f1_tuned", "recall_tuned", "brier_tuned", "fit_seconds", "model_bytes_tuned"]]
     failures = trials.loc[~trials.status.eq("complete")]
+    improved = comparison.loc[comparison.roc_auc_change.gt(0), "model"].tolist()
+    declined = comparison.loc[comparison.roc_auc_change.le(0), "model"].tolist()
+    full_models = final.loc[final.model_id.isin(tuning.model)]
+    best_full = full_models.sort_values("roc_auc", ascending=False).iloc[0]
+    findings = (
+        f"Test ROC-AUC improved for {len(improved)} models ({', '.join(improved)}) and did not improve "
+        f"for {len(declined)} ({', '.join(declined)}). The highest full-training uncalibrated test AUC is "
+        f"{best_full.model_id}: {best_full.roc_auc:.4f}, with AP {best_full.pr_auc:.4f} and Brier "
+        f"{best_full.brier:.4f}. The deployment choice remains {selection['selected_model']}, chosen "
+        "from independent development evidence before these test scores were calculated. Its calibrated "
+        "base uses fewer fit rows, so it is not a direct calibration comparison against the full-training artifact."
+    )
+    cal_findings = []
+    for name in calibration.model.unique():
+        group = calibration.loc[calibration.model.eq(name)].set_index("calibration")
+        raw, sigmoid, isotonic = group.loc["uncalibrated"], group.loc["sigmoid"], group.loc["isotonic"]
+        cal_findings.append(
+            f"- {name}, matched base: uncalibrated/sigmoid/isotonic test Brier "
+            f"{raw.brier:.6f}/{sigmoid.brier:.6f}/{isotonic.brier:.6f}; ECE "
+            f"{raw.ece:.6f}/{sigmoid.ece:.6f}/{isotonic.ece:.6f}. Sigmoid changes AUC by "
+            f"{sigmoid.roc_auc-raw.roc_auc:+.6f}; isotonic changes it by "
+            f"{isotonic.roc_auc-raw.roc_auc:+.6f}. These are reporting results, not a new test-based selection."
+        )
     pca_frame = pd.read_csv(out / "pca_experiments.csv")
     pca_findings = []
     for name in pca_frame.model.unique():
@@ -197,11 +222,13 @@ def render(out=ROOT / "results/checkpoint4", data_dir=ROOT / "data/processed"):
         f"Failed completed attempts: {len(failures)}. Interrupted attempts: {len(interruptions)}; details and any unmeasured durations are in tuning_interruptions.json. Completed configurations were preserved and safely resumed.", "",
         "## Baseline versus tuned test reporting", "", _markdown_table(table), "",
         "Every uncalibrated model is refitted on the same complete original training split. Threshold development differs from Checkpoint 3 and is explicitly recorded. Worse test scores are retained; they do not trigger retuning on test.", "",
+        findings, "",
         "## PCA findings", "", json.dumps(pca, indent=2), "",
         *pca_findings, "",
         _markdown_table(pd.read_csv(out / "pca_experiments.csv")[["model", "setting", "components", "variance", "roc_auc", "pr_auc", "fit_seconds", "inference_seconds"]]), "",
         "PCA optimizes retained input variance, not separation of default outcomes. Its validation-selected dimensions and original-feature controls are compared above. Rotations alter axis-aligned tree partitions, and components complicate feature-level interpretation. Training time includes scaling and centered PCA; timings depend on estimator complexity as well as dimensionality.", "",
         "## Calibration", "", _markdown_table(calibration[["model_id", "calibration", "brier", "log_loss", "ece", "roc_auc", "pr_auc", "fit_rows"]]), "",
+        *cal_findings, "",
         "Calibration tables use the same base fit through 2015 for each model; they do not compare a full-2016 base against a smaller calibrated base. Mappings use Jan–Jun 2016 and are selected independently on Jul–Dec 2016. Sigmoid calibration fits a one-dimensional logistic regression to clipped logit probabilities; isotonic fits a nondecreasing probability map with out-of-range clipping. ECE uses ten fixed equal-width bins, weighted by bin count; empty bins contribute zero. Isotonic can introduce score ties and alter ranking metrics. No test score selects calibration.", "",
         "## Deployment artifact", "", f"Selected model: {selected['model_id']}; method: {selected['calibration_method']}; threshold: {selected['threshold']:.6f}; artifact bytes: {selected['model_bytes']}; SHA-256: {selected['artifact_sha256']}.", "",
         _markdown_table(final.loc[final.selected_deployment_model]), "",
