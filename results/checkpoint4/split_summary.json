@@ -1,0 +1,52 @@
+{
+  "fit": {
+    "rows": 83818,
+    "positive": 14216,
+    "negative": 69602,
+    "default_rate": 0.1696055739817223,
+    "first_year": 2007,
+    "last_year": 2014,
+    "row_hash_sha256": "f02e735c700c13964de8aed65632ea0cee5b0a3f80ac229a839a7dd68cc968cc",
+    "period": "2007\u20132014"
+  },
+  "validation": {
+    "rows": 69786,
+    "positive": 14086,
+    "negative": 55700,
+    "default_rate": 0.20184564239245695,
+    "first_year": 2015,
+    "last_year": 2015,
+    "row_hash_sha256": "a0ee58b9e03bfc0bdc00efb9d02da13728f06acac7678ecb2a64fba9c314d96c",
+    "period": "2015"
+  },
+  "calibration": {
+    "rows": 32529,
+    "positive": 7244,
+    "negative": 25285,
+    "default_rate": 0.22269359648313813,
+    "first_year": 2016,
+    "last_year": 2016,
+    "row_hash_sha256": "a6899e46f96e97359032d5137cffd13c43386ebc124d58505a86b9762ce70e82",
+    "period": "2016 Jan\u2013Jun"
+  },
+  "selection": {
+    "rows": 21937,
+    "positive": 5439,
+    "negative": 16498,
+    "default_rate": 0.24793727492364498,
+    "first_year": 2016,
+    "last_year": 2016,
+    "row_hash_sha256": "f246635592fcb973575d761b439eedd05da861ef6456e3def5dd8207edd28e41",
+    "period": "2016 Jul\u2013Dec"
+  },
+  "test": {
+    "rows": 41930,
+    "positive": 8928,
+    "negative": 33002,
+    "default_rate": 0.21292630574767468,
+    "first_year": 2017,
+    "last_year": 2018,
+    "row_hash_sha256": "ffe960ab7c79ff8fc632ecded963df52efa9907f3b373c0295ceeaebc743e881",
+    "period": "2017\u20132018"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "status": "passed",
+  "counts": {
+    "passed": 57,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0
+  },
+  "existing_preflight_tests": 32,
+  "command": "python -m pytest -q",
+  "log": ".benchmark_runs/checkpoint4-final-tests.log",
+  "timestamp_utc": "2026-11-27T14:46:57.796688+00:00"
+}

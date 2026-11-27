@@ -1,0 +1,23 @@
+{
+  "source_commit": "746df6ecc56b1dc82c4cda172cec367227c025e7",
+  "source_sha256": {
+    "src/__init__.py": "86047d0365f3535e205b17f885134d34679a9d556a72e342555a523f394ec3a6",
+    "src/audit.py": "11bdc821efb698a41dbdbd09cc3134085a947d9cdddd238db067ee3339dedde6",
+    "src/benchmark.py": "0e2056e524803e22cb7c6d7582368ca61a2052eac1d851d8ef85fad8b3808f97",
+    "src/calibration.py": "ecf950f6f2711b104e702801d26fb33c2c4aef4b9fa9bfc53da2fa2f0547f2e2",
+    "src/checkpoint4.py": "efba4d651a829e2d98d5eb08c5ec9edd026f9d7b14c45756934928607ae52c76",
+    "src/checkpoint4_audit.py": "49f2e286d76d74460eb75b8c0d3158178cd00da6f28dbfa8000257b07de7c0dc",
+    "src/checkpoint4_report.py": "180dfe8acf2fc0b822b925036e7c868ec703445c127457519dfc0a2706a5ca19",
+    "src/data.py": "979ac70009662cfe17d2d955504bdcea95fd7752f8f68d0046893148d9ed121c",
+    "src/evaluate.py": "245b594759a9ff9610b61c07f4c5fb82656920c85eacd4d427d8d75518269724",
+    "src/feature_dictionary.py": "c9c01c425a8fbbd1ac770cc09e5c7dbf06bdee40888745be83b14c25e74431af",
+    "src/features.py": "b5779ef2c818eccaf96b0c9e5c9c5699f63b39fd291e0870fb578875302a142e",
+    "src/model_loading.py": "01363fac9bf51d610bc0b0c5c1cabdd122450b40fccc2491a55ff7a23b7be839",
+    "src/models.py": "66af665570257d9053c81b520aa860e25514454ec45b7e77d1df09990db896fe",
+    "src/pca_experiments.py": "0b0943973f982fbbf71525817e6aa0bfba17157657797098f2cf1467ca45af36",
+    "src/temporal.py": "36675872a092bf5dac6265ff1d4fa353bcecaa01b1b4c5842724db65456dfbfe",
+    "src/tune.py": "727766203a54e2a4b8c2ad2f01296e5c5bd12dbcab4b26d80333c5bcdead7a10"
+  },
+  "registry_sha256": "d4ef93648d007d09e37627131197ef3baf3da24341c1ec63220d4e76f2af324a",
+  "hardware_evidence": "docs/CHECKPOINT_4_PREFLIGHT.md"
+}

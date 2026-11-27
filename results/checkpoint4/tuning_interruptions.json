@@ -1,0 +1,14 @@
+{
+  "model": "adaboost",
+  "trial": 1,
+  "status": "interrupted",
+  "elapsed_seconds": null,
+  "reason": "Stopped to fix CatBoost class-weight null handling discovered by synthetic workflow test. Completed trial CSV retained; incomplete trial will be retried.",
+  "run_id": "133f9da6301df0eb",
+  "parameters": {
+    "estimator__n_estimators": 50,
+    "estimator__learning_rate": 0.5,
+    "estimator__estimator__max_depth": 3
+  },
+  "attempt_id": "133f9da6301df0eb_adaboost_1_interrupted"
+}

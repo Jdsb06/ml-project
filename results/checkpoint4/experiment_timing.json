@@ -1,0 +1,8 @@
+{
+  "started_utc": "2026-11-27T12:48:42.478632+00:00",
+  "basis": "Creation time of the real month-recovery execution log; wall-clock includes implementation, interrupted attempt, waiting and verification. Phase fit times are recorded separately.",
+  "finished_utc": "2026-11-27T18:19:31.869675+00:00",
+  "experiments_finished_utc": "2026-11-27T14:46:58.489633+00:00",
+  "experiment_wall_seconds": 7096.011001,
+  "wall_seconds": 19849.391043
+}

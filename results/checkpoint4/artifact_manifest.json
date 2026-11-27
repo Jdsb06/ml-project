@@ -1,0 +1,162 @@
+[
+  {
+    "path": "models/final/decision_tree.joblib",
+    "bytes": 23088,
+    "sha256": "acb9286a64f33def492180a43f781508fcae2caeb798f50d911e3a6fb8ee5fd9",
+    "purpose": "decision tree",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/random_forest.joblib",
+    "bytes": 25229604,
+    "sha256": "6378b8e979852cf273d86f2010a4ea491ba499c336a22cad663878597c15b548",
+    "purpose": "random forest",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/adaboost.joblib",
+    "bytes": 63731,
+    "sha256": "43773fc302dd537cac5ea5e1ec9fde440a0594b17e2aa911178557018db474d7",
+    "purpose": "adaboost",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/gradient_boosting.joblib",
+    "bytes": 222129,
+    "sha256": "6e54f6e5eebeefc3dd455dbeb0008ee571245ff1c236687ae8713487c9a518fd",
+    "purpose": "gradient boosting",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/xgboost.joblib",
+    "bytes": 145639,
+    "sha256": "b0edd29ca2462f4c3b1b9ee7f98366b23ff51565514e6221887632821c490f64",
+    "purpose": "xgboost",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/lightgbm.joblib",
+    "bytes": 458891,
+    "sha256": "341d44d990e3972fc6c13519b93b9f61d2e67416bfd4143e0097380c35749fe3",
+    "purpose": "lightgbm",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/catboost.joblib",
+    "bytes": 406427,
+    "sha256": "d68bab7d82e4d96e671437f15bb417b935082315f98701b39f6f57b0a431399d",
+    "purpose": "catboost",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/pca_logistic.joblib",
+    "bytes": 67313,
+    "sha256": "b70bd2c961f286cb9882cdda66ce60b6d19d28bc4b809f60ae81319272b64176",
+    "purpose": "pca logistic",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/pca_random_forest.joblib",
+    "bytes": 50516387,
+    "sha256": "e7c5d935c4e28ca2ca5bfff10e8a63e76b437548e90996578e8efa18ceb215cb",
+    "purpose": "pca random forest",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/logistic_baseline.joblib",
+    "bytes": 23241,
+    "sha256": "28057501040e07d430937bbc75cf2a161cdac410a2545a13a035d1d93c5c2f8c",
+    "purpose": "logistic baseline",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/pca_comparator.joblib",
+    "bytes": 491285,
+    "sha256": "e4e9a960a050ac754bf24aba432280cc18617ab6df8ec95f5d2ce726f3e31981",
+    "purpose": "PCA + catboost (uncalibrated)",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/xgboost__sigmoid.joblib",
+    "bytes": 145491,
+    "sha256": "417afc891212513e24618e3e9d7614163765d9715106887549ce793384052649",
+    "purpose": "xgboost  sigmoid",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/xgboost__isotonic.joblib",
+    "bytes": 146154,
+    "sha256": "63f5f12886b0bb3a7e23900aaa6cde8ea89cc02c320049d00cce1efc3929a95e",
+    "purpose": "xgboost  isotonic",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/lightgbm__sigmoid.joblib",
+    "bytes": 455554,
+    "sha256": "c870f55cfee3557edcd389f4df1bded1cb8e8aaf4fb7a80bc85de378fb4004c3",
+    "purpose": "lightgbm  sigmoid",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/lightgbm__isotonic.joblib",
+    "bytes": 456981,
+    "sha256": "bc21e05f9c094f4d33e81a438434081241e9e06dc8196efed62affaf2b2ecef4",
+    "purpose": "lightgbm  isotonic",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/catboost__sigmoid.joblib",
+    "bytes": 391596,
+    "sha256": "56cf468b3bf08699f10fee66d1cd691b5bb724f6f83c99fcbed5e15a753a4b80",
+    "purpose": "catboost  sigmoid",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/catboost__isotonic.joblib",
+    "bytes": 393094,
+    "sha256": "cef0bdff55af9ac03d33a73c101cf9aca7f07c74de9204de475385626cc4a3ed",
+    "purpose": "catboost  isotonic",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/catboost__calibration_reference.joblib",
+    "bytes": 391275,
+    "sha256": "774f95cbb6ef6faa588235e4d7794d7664a5084dfaf639e01239fb3eb54dfc81",
+    "purpose": "catboost  calibration reference",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/lightgbm__calibration_reference.joblib",
+    "bytes": 455264,
+    "sha256": "c53a247ca0202910e4c5245578b90d5fe95a55f65f69ae566840c67028b35038",
+    "purpose": "lightgbm  calibration reference",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  },
+  {
+    "path": "models/final/xgboost__calibration_reference.joblib",
+    "bytes": 145162,
+    "sha256": "2be8fde50d4242efd6ab28ee22cb0dda7ea727b9c345c9925dd1b828c7259377",
+    "purpose": "xgboost  calibration reference",
+    "reproduce": "python -m src.checkpoint4 --mode standard",
+    "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."
+  }
+]

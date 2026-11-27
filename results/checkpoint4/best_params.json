@@ -1,0 +1,82 @@
+{
+  "decision_tree": {
+    "estimator__class_weight": "balanced",
+    "estimator__criterion": "gini",
+    "estimator__max_depth": 5,
+    "estimator__max_features": null,
+    "estimator__min_samples_leaf": 10,
+    "estimator__min_samples_split": 10
+  },
+  "random_forest": {
+    "estimator__class_weight": "balanced_subsample",
+    "estimator__max_depth": 24,
+    "estimator__max_features": "sqrt",
+    "estimator__min_samples_leaf": 25,
+    "estimator__min_samples_split": 10,
+    "estimator__n_estimators": 100
+  },
+  "adaboost": {
+    "estimator__estimator__max_depth": 2,
+    "estimator__learning_rate": 0.5,
+    "estimator__n_estimators": 150
+  },
+  "gradient_boosting": {
+    "estimator__learning_rate": 0.1,
+    "estimator__max_depth": 4,
+    "estimator__max_features": "sqrt",
+    "estimator__min_samples_leaf": 100,
+    "estimator__n_estimators": 150,
+    "estimator__subsample": 0.8
+  },
+  "xgboost": {
+    "estimator__colsample_bytree": 0.6,
+    "estimator__gamma": 0,
+    "estimator__learning_rate": 0.03,
+    "estimator__max_depth": 3,
+    "estimator__min_child_weight": 15,
+    "estimator__n_estimators": 600,
+    "estimator__reg_alpha": 3,
+    "estimator__reg_lambda": 10,
+    "estimator__scale_pos_weight": 1,
+    "estimator__subsample": 1.0
+  },
+  "lightgbm": {
+    "estimator__colsample_bytree": 0.6,
+    "estimator__learning_rate": 0.03,
+    "estimator__max_depth": -1,
+    "estimator__min_child_samples": 50,
+    "estimator__n_estimators": 600,
+    "estimator__num_leaves": 15,
+    "estimator__reg_alpha": 3,
+    "estimator__reg_lambda": 5,
+    "estimator__scale_pos_weight": 1,
+    "estimator__subsample": 1.0,
+    "estimator__subsample_freq": 1
+  },
+  "catboost": {
+    "estimator__auto_class_weights": "None",
+    "estimator__depth": 6,
+    "estimator__iterations": 600,
+    "estimator__l2_leaf_reg": 1,
+    "estimator__learning_rate": 0.03,
+    "estimator__random_strength": 1
+  },
+  "pca_logistic": {
+    "estimator__C": 0.001267425589893723,
+    "estimator__class_weight": "balanced",
+    "pca__n_components": 0.95
+  },
+  "pca_random_forest": {
+    "estimator__class_weight": "balanced_subsample",
+    "estimator__max_depth": 24,
+    "estimator__max_features": 0.3,
+    "estimator__min_samples_leaf": 25,
+    "estimator__min_samples_split": 25,
+    "estimator__n_estimators": 200,
+    "pca__n_components": 0.95
+  },
+  "logistic_baseline": {
+    "estimator__C": 0.0019145111285710716,
+    "estimator__class_weight": "balanced"
+  }
+}

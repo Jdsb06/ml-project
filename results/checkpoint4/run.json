@@ -1,0 +1,36 @@
+{
+  "run_id": "133f9da6301df0eb",
+  "configuration": {
+    "train": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603",
+    "months": "f15618f3f03ee222a427f5a31a76d9a62ed62944ea0c805ec613362214b5f086",
+    "seed": 42,
+    "mode": "standard",
+    "trials": 10,
+    "sources": {
+      "src/models.py": "66af665570257d9053c81b520aa860e25514454ec45b7e77d1df09990db896fe",
+      "src/features.py": "b5779ef2c818eccaf96b0c9e5c9c5699f63b39fd291e0870fb578875302a142e",
+      "src/tune.py": "2f0bf26fe2888bed498fb2a145b25ec4c78e7fde62d1b3fe9d8c589e4c5ba4c8",
+      "src/temporal.py": "36675872a092bf5dac6265ff1d4fa353bcecaa01b1b4c5842724db65456dfbfe"
+    }
+  },
+  "initial_commit": "814971648e4693c9ddf4b1e7ec66fde620b8894f",
+  "versions": {
+    "numpy": "1.26.4",
+    "scipy": "1.15.3",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "xgboost": "2.1.4",
+    "lightgbm": "4.6.0",
+    "catboost": "1.2.8",
+    "joblib": "1.4.2",
+    "pyarrow": "19.0.1",
+    "matplotlib": "3.10.1",
+    "nbclient": "0.10.2",
+    "nbformat": "5.10.4",
+    "ipykernel": "6.29.5"
+  },
+  "python": "3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "jobs": 4,
+  "baseline_metrics_sha256": "174b3ed6a7781e6cac11b1e3f437df7a8069dcaf3ee1faea1a15f4c50729bc2d"
+}

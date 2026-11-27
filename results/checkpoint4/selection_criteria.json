@@ -1,0 +1,16 @@
+{
+  "primary": "2016 July\u2013December ROC-AUC within 0.005 of best candidate",
+  "then": [
+    "lowest selection Brier",
+    "highest selection PR-AUC",
+    "lowest latency",
+    "smallest bytes"
+  ],
+  "threshold": "Maximize F1 on 2016 July\u2013December; larger threshold breaks exact ties",
+  "top_three_for_calibration": [
+    "catboost",
+    "lightgbm",
+    "xgboost"
+  ],
+  "test_used_for_selection": false
+}

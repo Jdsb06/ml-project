@@ -1,0 +1,29 @@
+{
+  "chosen": {
+    "pca_logistic": {
+      "setting": "0.99",
+      "validation_roc_auc": 0.7345834921211098,
+      "validation_pr_auc": 0.41208596858089025
+    },
+    "pca_random_forest": {
+      "setting": "0.95",
+      "validation_roc_auc": 0.7288441940773668,
+      "validation_pr_auc": 0.40270048082479326
+    },
+    "catboost": {
+      "setting": "0.99",
+      "validation_roc_auc": 0.7342099060120811,
+      "validation_pr_auc": 0.41232362122072824
+    }
+  },
+  "variance_components": {
+    "0.9": 35,
+    "0.95": 45,
+    "0.99": 61
+  },
+  "original_fit_features": 120,
+  "visualization_rows": 4000,
+  "selection_partition": "2015",
+  "additional_model": "catboost",
+  "train_sha256": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603"
+}

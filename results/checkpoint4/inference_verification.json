@@ -1,0 +1,162 @@
+[
+  {
+    "model_id": "decision_tree",
+    "status": "passed",
+    "load_seconds": 0.009075700072571635,
+    "predict_seconds": 0.029711199924349785,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "random_forest",
+    "status": "passed",
+    "load_seconds": 0.27121729985810816,
+    "predict_seconds": 0.04709249990992248,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "adaboost",
+    "status": "passed",
+    "load_seconds": 0.02188779995776713,
+    "predict_seconds": 0.040461599826812744,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "gradient_boosting",
+    "status": "passed",
+    "load_seconds": 0.014215799979865551,
+    "predict_seconds": 0.03046180005185306,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "xgboost",
+    "status": "passed",
+    "load_seconds": 0.1008699000813067,
+    "predict_seconds": 0.04286740021780133,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "lightgbm",
+    "status": "passed",
+    "load_seconds": 0.021497099893167615,
+    "predict_seconds": 0.04943159990943968,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "catboost",
+    "status": "passed",
+    "load_seconds": 0.012670099968090653,
+    "predict_seconds": 0.030602300073951483,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "pca_logistic",
+    "status": "passed",
+    "load_seconds": 0.008518100017681718,
+    "predict_seconds": 0.030187799828127027,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "pca_random_forest",
+    "status": "passed",
+    "load_seconds": 0.5290878000669181,
+    "predict_seconds": 0.05764060001820326,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "logistic_baseline",
+    "status": "passed",
+    "load_seconds": 0.0059726000763475895,
+    "predict_seconds": 0.030137999914586544,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "pca_comparator",
+    "status": "passed",
+    "load_seconds": 0.01181030017323792,
+    "predict_seconds": 0.03235240001231432,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "xgboost__sigmoid",
+    "status": "passed",
+    "load_seconds": 0.09765539993532002,
+    "predict_seconds": 0.04367699986323714,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "xgboost__isotonic",
+    "status": "passed",
+    "load_seconds": 0.08461489994078875,
+    "predict_seconds": 0.04881359986029565,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "lightgbm__sigmoid",
+    "status": "passed",
+    "load_seconds": 0.023974699899554253,
+    "predict_seconds": 0.044487399980425835,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "lightgbm__isotonic",
+    "status": "passed",
+    "load_seconds": 0.021398700075224042,
+    "predict_seconds": 0.04466879996471107,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "catboost__sigmoid",
+    "status": "passed",
+    "load_seconds": 0.011154900072142482,
+    "predict_seconds": 0.030619199853390455,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "catboost__isotonic",
+    "status": "passed",
+    "load_seconds": 0.011873099952936172,
+    "predict_seconds": 0.032247599912807345,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "catboost__calibration_reference",
+    "status": "passed",
+    "load_seconds": 0.010688900016248226,
+    "predict_seconds": 0.029851800063624978,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "lightgbm__calibration_reference",
+    "status": "passed",
+    "load_seconds": 0.022042799973860383,
+    "predict_seconds": 0.045797500060871243,
+    "rows": 5,
+    "positive_class": 1
+  },
+  {
+    "model_id": "xgboost__calibration_reference",
+    "status": "passed",
+    "load_seconds": 0.09151310008019209,
+    "predict_seconds": 0.04482490010559559,
+    "rows": 5,
+    "positive_class": 1
+  }
+]
