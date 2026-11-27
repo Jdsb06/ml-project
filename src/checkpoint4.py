@@ -90,7 +90,7 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
     extra_setting = pca_summary["chosen"][extra_name]["setting"]
     final_params["pca_comparator"] = {**best[extra_name], "pca__n_components": float(extra_setting) if "." in extra_setting else int(extra_setting)}
     identity = {"train_sha256": _sha256(data_dir / "train.parquet"), "parameters": final_params,
-                "sources": {name: _sha256(ROOT / f"src/{name}.py") for name in ("checkpoint4", "calibration", "model_loading")}}
+                "sources": {name: _sha256(Path(__file__).resolve().parent / f"{name}.py") for name in ("checkpoint4", "calibration", "model_loading")}}
     identity_path = ROOT / ".checkpoint4/final_identity.json"
     if identity_path.exists() and json.loads(identity_path.read_text()) != identity:
         raise ValueError("Final-artifact inputs changed; archive prior .checkpoint4 and models/final before explicit retraining.")
@@ -272,17 +272,18 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
     return final_rows
 
 
-def verify_fresh_process(model_id, output):
+def verify_fresh_process(model_id, output, root=ROOT):
     from .model_loading import load_model
 
     start = perf_counter()
-    model = load_model(model_id)
+    root = Path(root)
+    model = load_model(model_id, root=root)
     load_seconds = perf_counter() - start
-    X = pd.read_parquet(ROOT / ".checkpoint4/inference_rows.parquet")
+    X = pd.read_parquet(root / ".checkpoint4/inference_rows.parquet")
     start = perf_counter()
     p = positive_probability(model, X)
     seconds = perf_counter() - start
-    expected = json.loads((ROOT / ".checkpoint4/inference_reference.json").read_text())[model_id]
+    expected = json.loads((root / ".checkpoint4/inference_reference.json").read_text())[model_id]
     np.testing.assert_allclose(p, expected, atol=1e-10, rtol=1e-10)
     if model.predict_proba(X).shape != (5, 2):
         raise ValueError("Unexpected inference dimensions.")
@@ -296,7 +297,8 @@ def verify_all(out=ROOT / "results/checkpoint4"):
     for entry in registry["models"]:
         output = ROOT / ".checkpoint4" / f"verify_{entry['model_id']}.json"
         subprocess.run([sys.executable, "-m", "src.checkpoint4", "--verify", entry["model_id"],
-                        "--verify-output", str(output)], cwd=ROOT, check=True)
+                        "--verify-output", str(output), "--artifact-root", str(ROOT)], cwd=ROOT,
+                        env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}, check=True)
         checks.append(json.loads(output.read_text()))
     atomic_json(Path(out) / "inference_verification.json", checks)
 
@@ -312,9 +314,10 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, default=ROOT / "results/checkpoint4")
     parser.add_argument("--verify")
     parser.add_argument("--verify-output", type=Path)
+    parser.add_argument("--artifact-root", type=Path, default=ROOT)
     args = parser.parse_args()
     if args.verify:
-        verify_fresh_process(args.verify, args.verify_output)
+        verify_fresh_process(args.verify, args.verify_output, args.artifact_root)
     else:
         if args.mode == "smoke":
             raise SystemExit("Use src.tune --mode smoke for workflow checks; final experiments require standard/full.")

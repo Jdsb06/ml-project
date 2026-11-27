@@ -37,7 +37,7 @@ class RawPredictor:
                     values = pd.to_numeric(X[c], errors="raise")
                 except (ValueError, TypeError) as error:
                     raise ValueError(f"Input {c} must be numeric.") from error
-                if np.isinf(values.to_numpy(dtype=float)).any():
+                if np.isinf(values.to_numpy(dtype=float, na_value=np.nan)).any():
                     raise ValueError(f"Input {c} must be finite or missing.")
                 X[c] = values
         if "loan_amnt" in X and (X.loan_amnt <= 0).any():

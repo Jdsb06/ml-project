@@ -164,3 +164,47 @@ def test_final_registry_checksums_and_independent_inference_when_available():
     assert all(c["status"] == "passed" and c["rows"] >= 5 for c in checks)
     for entry in registry["models"]:
         assert _sha256(ROOT / entry["artifact_path"]) == entry["artifact_sha256"]
+
+
+def test_synthetic_final_selection_persistence_and_fresh_processes(tmp_path, monkeypatch):
+    import src.checkpoint4 as module
+    from src.evaluate import evaluate
+    from src.tune import atomic_json
+
+    rng = np.random.RandomState(42)
+    frame = pd.DataFrame({"issue_year": np.repeat([2014, 2015, 2016, 2017], 100),
+        "target": np.tile([0, 0, 0, 1], 100), "loan_amnt": rng.uniform(1000, 20000, 400),
+        "annual_inc": rng.lognormal(11, .5, 400), "dti": rng.uniform(1, 40, 400)})
+    data, out = tmp_path / "data", tmp_path / "results/checkpoint4"
+    data.mkdir(); out.mkdir(parents=True)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/DATA_DICTIONARY.md").write_text("Synthetic fixture fields only.")
+    train, test = frame.query("issue_year <= 2016"), frame.query("issue_year > 2016")
+    train.to_parquet(data / "train.parquet", index=False)
+    test.to_parquet(data / "test.parquet", index=False)
+    pd.DataFrame({"row_hash": row_hashes(train.iloc[200:]), "issue_month": [1]*50 + [8]*50}).to_parquet(data / "issue_months.parquet", index=False)
+    atomic_json(out / "best_params.json", {name: {} for name in MODEL_NAMES})
+    # This is a controlled unit-test selection fixture, never a research result.
+    pd.DataFrame([{"model": name, "roc_auc": .65, "pr_auc": .3} for name in MODEL_NAMES]).to_csv(out / "tuning_summary.csv", index=False)
+    atomic_json(out / "pca_summary.json", {"additional_model": "decision_tree", "chosen": {
+        name: {"setting": "0.95", "validation_roc_auc": .6, "validation_pr_auc": .3}
+        for name in ("pca_logistic", "pca_random_forest", "decision_tree")}})
+    atomic_json(out / "run.json", {"run_id": "synthetic-unit-fixture", "versions": {}})
+    metrics = evaluate(test.target, np.repeat(.25, len(test)))
+    baseline = pd.DataFrame([{"model": name, **metrics, "train_seconds": 0., "inference_seconds": 0.,
+                             "model_bytes": 0, "train_rows": len(train)} for name in MODEL_NAMES])
+    baseline.to_csv(tmp_path / "results/metrics.csv", index=False)
+    before = (tmp_path / "results/metrics.csv").read_bytes()
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    rows = module.final_experiments(data, out, jobs=1)
+    assert len(rows) == 20
+    assert sum(r["selected_deployment_model"] for r in rows) == 1
+    module.verify_all(out)
+    checks = json.loads((out / "inference_verification.json").read_text())
+    assert len(checks) == 20 and all(c["status"] == "passed" for c in checks)
+    assert (tmp_path / "results/metrics.csv").read_bytes() == before
+    for row in rows:
+        if row["calibration"] != "uncalibrated" or row["experiment"] == "calibration_reference":
+            assert row["fit_rows"] == 200
+        else:
+            assert row["fit_rows"] == 300

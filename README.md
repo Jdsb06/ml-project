@@ -162,10 +162,76 @@ threshold selection, timeout fallback, serialization, and full notebook executio
 Those smoke-test measurements are never copied into the project benchmark outputs.
 The real-results completeness check skips until a real `results/metrics.csv` exists.
 
-The downloaded ZIP has no Git history. This local checkout starts with a snapshot
-commit of the supplied source, followed by separate implementation commits. Nothing
-is pushed; reconcile these changes with the original repository history before a
-future push.
+The downloaded ZIP had no Git history. This checkout started with a source snapshot.
+The user subsequently pushed Checkpoint 3 to `checkpoint3-benchmark`. On 27 November
+the original upstream history was joined on the local `checkpoint4` branch after
+verifying that the snapshot exactly matched the upstream Checkpoint 2 tree.
+
+## Checkpoint 4 workflow
+
+The active Checkpoint 4 work covers temporal hyperparameter search, deeper PCA
+experiments, probability calibration, development-based model selection and final
+inference artifacts. Experiment completion and final test evidence are recorded in
+`docs/CHECKPOINT_4_REPORT.md` after the real run finishes. Implementation alone does
+not establish experiment completion.
+
+The existing training partition is divided into through-2014 fit rows, 2015 tuning,
+Jan–Jun 2016 calibration, and Jul–Dec 2016 model/threshold selection. Month metadata
+is recovered from the existing raw source without changing the sample or adding
+date metadata to model inputs. See [validation protocol](docs/VALIDATION_PROTOCOL.md)
+and [preflight](docs/CHECKPOINT_4_PREFLIGHT.md).
+
+```powershell
+.\.venv\Scripts\python -m src.temporal --raw ..\accepted_2007_to_2018Q4.csv.gz
+.\.venv\Scripts\python -m src.checkpoint4 --mode standard --jobs 4
+.\.venv\Scripts\python -m src.checkpoint4_report
+.\.venv\Scripts\python scripts/run_checkpoint4_notebook.py
+.\.venv\Scripts\python -m pytest -q
+```
+
+Standard mode uses ten configurations per model; full mode uses 25. The separate
+`python -m src.tune --mode smoke` command uses three and stores its outputs under
+`results/checkpoint4_smoke/`; these are software checks, not final optimization.
+The tuning CLI accepts `--models`, `--trials`, `--seed`, `--jobs`, `--output` and
+`--data-dir`. Its completed records are reused only when data, estimator/split
+sources and every previously attempted configuration agree. CPU models run
+sequentially with bounded estimator threads to avoid oversubscription. No training
+rows are silently sampled. Failed trials are retained with their errors.
+
+Individual stages are available through `python -m src.checkpoint4 --stage tune`,
+`--stage pca`, `--stage final` and `--stage verify`. Search/PCA tables and final
+metrics are in `results/checkpoint4/`, with figures in `figures/checkpoint4/`.
+The original ten-row `results/metrics.csv` is preserved; tuned and calibrated
+experiments use explicit labels in `final_metrics.csv` rather than breaking the
+existing baseline schema.
+
+The final artifact contract uses `models/model_registry.json` and
+`models/input_schema.json`; binary pipelines remain local in `models/final/`.
+After completing final training and verification:
+
+```python
+from src.model_loading import load_model
+model = load_model()  # Development-selected deployment model; checksum verified.
+probabilities = model.predict_proba(raw_input_dataframe)
+```
+
+Critical inputs are required explicitly; training-derived defaults apply to
+optional values. At least one offer-stage grade/subgrade is required. Rate/grade
+availability defines the offer-stage scoring point. Unknown optional categories
+follow the fitted preprocessing behavior. Model wrappers retain the underlying
+pipeline for later explainability, including the original base below calibration.
+
+The local `results/checkpoint4/predictions/` files contain aligned row hashes,
+labels and probabilities and are ignored by Git. `artifact_manifest.json` records
+model bytes, checksums and private sharing instructions. Share those artifacts,
+the registry/schema, compatible source and pinned environment with teammates;
+do not commit borrower-level rows or model binaries. Archive an incompatible
+previous search/cache before an explicit retraining run with a different budget or
+configuration; the workflow rejects incompatible cache reuse.
+
+Checkpoint 4 does not implement the full Checkpoint 5 analyses or UI. The maturity,
+selection and temporal-drift limitations documented in the validation protocol
+continue to apply.
 
 ## Repository map
 
