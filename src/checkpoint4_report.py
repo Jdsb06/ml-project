@@ -9,7 +9,7 @@ import pandas as pd
 from .benchmark import _markdown_table, _sha256
 from .evaluate import classification_curves, probability_diagnostics
 from .temporal import ROOT, row_hashes
-from .tune import atomic_json
+from .tune import atomic_csv, atomic_json
 
 
 def render(out=ROOT / "results/checkpoint4", data_dir=ROOT / "data/processed"):
@@ -65,6 +65,10 @@ def render(out=ROOT / "results/checkpoint4", data_dir=ROOT / "data/processed"):
     interruptions = json.loads(interruptions_path.read_text()) if interruptions_path.exists() else []
     if isinstance(interruptions, dict):
         interruptions = [interruptions]
+    interrupted_counts = pd.Series([record["model"] for record in interruptions], dtype="object").value_counts()
+    tuning["interrupted_attempts"] = tuning.model.map(interrupted_counts).fillna(0).astype(int)
+    tuning["total_attempts"] = tuning.attempted + tuning.interrupted_attempts
+    atomic_csv(out / "tuning_summary.csv", tuning)
     budget = int(run["configuration"]["trials"])
     mode = run["configuration"]["mode"]
     import re
@@ -153,7 +157,7 @@ def render(out=ROOT / "results/checkpoint4", data_dir=ROOT / "data/processed"):
         "## Locked parameters and artifact", "", "```json", json.dumps(selected, indent=2), "```", "",
         "Base model explanations must access RawPredictor.base_pipeline. For calibrated candidates the next object is CalibratedPipeline, whose base_pipeline is the original sklearn pipeline. SHAP on its estimator explains base scores, not the complete calibrated probability function."]
     (ROOT / "docs/MODEL_SELECTION.md").write_text("\n".join(protocol) + "\n", encoding="utf-8")
-    params = tuning[["model", "attempted", "successful", "roc_auc", "pr_auc", "elapsed_seconds", "train_rows", "parameters"]]
+    params = tuning[["model", "attempted", "interrupted_attempts", "total_attempts", "successful", "roc_auc", "pr_auc", "elapsed_seconds", "train_rows", "parameters"]]
     table = comparison[["model", "roc_auc_baseline", "roc_auc_tuned", "roc_auc_change", "pr_auc_baseline", "pr_auc_tuned", "f1_tuned", "recall_tuned", "brier_tuned", "fit_seconds", "model_bytes_tuned"]]
     failures = trials.loc[~trials.status.eq("complete")]
     pca_frame = pd.read_csv(out / "pca_experiments.csv")
