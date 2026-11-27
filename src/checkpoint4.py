@@ -231,7 +231,8 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
             raise ValueError(f"Investigate test AUC >0.85 for {model_id}; reporting stopped.")
         np.savez_compressed(predictions / f"{model_id}.test.npz", row_hash=row_hashes(test),
                             y_true=test.target.to_numpy(), probabilities=p)
-        row = {"model_id": model_id, "model": source, "experiment": "calibration_reference" if reference else "tuned_calibrated" if frozen else "tuned",
+        row = {"model_id": model_id, "model": source, "base_model": extra_name if source == "pca_comparator" else source,
+            "experiment": "calibration_reference" if reference else "tuned_calibrated" if frozen else "tuned",
             "calibration": method, **diagnostics, "threshold": threshold,
             **{f"{k}_opt": optimized[k] for k in ("f1", "precision", "recall")},
             **{f"{k}_{suffix}": report[k] for suffix, report in (("default", default), ("opt", optimized)) for k in ("tn", "fp", "fn", "tp")},
@@ -244,6 +245,7 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
         if frozen:
             calibration_rows.append(row)
         entry = {"model_id": model_id, "display_name": model_id.replace("_", " "),
+            "source_model": extra_name if source == "pca_comparator" else source,
             "family": FAMILIES.get(source, "PCA comparator"), "artifact_path": artifact.relative_to(ROOT).as_posix(),
             "artifact_sha256": _sha256(artifact), "model_bytes": artifact.stat().st_size,
             "parameters": final_params[source], "calibration_method": method, "threshold": threshold,
@@ -251,6 +253,8 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
             "experiment": row["experiment"], "test_metrics": row,
             "validation_metrics": next(c for c in candidates if c["model_id"] == threshold_key),
             "selected_deployment_model": model_id == selected_id}
+        if source == "pca_comparator":
+            entry["display_name"] = f"PCA + {extra_name} ({method})"
         run_metadata = json.loads((out / "run.json").read_text())
         entry.update(experiment_run_id=run_metadata["run_id"], library_versions=run_metadata["versions"])
         underlying = predictor.base_pipeline
