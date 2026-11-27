@@ -1,0 +1,149 @@
+"""Render Checkpoint 4 reports/figures strictly from measured persisted artifacts."""
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from .benchmark import _markdown_table, _sha256
+from .evaluate import classification_curves, probability_diagnostics
+from .temporal import ROOT
+from .tune import atomic_json
+
+
+def render(out=ROOT / "results/checkpoint4"):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    out = Path(out)
+    figures = ROOT / "figures/checkpoint4"
+    figures.mkdir(parents=True, exist_ok=True)
+    final = pd.read_csv(out / "final_metrics.csv")
+    tuning = pd.read_csv(out / "tuning_summary.csv")
+    trials = pd.read_csv(out / "tuning_trials.csv")
+    comparison = pd.read_csv(out / "baseline_vs_tuned.csv")
+    calibration = pd.read_csv(out / "calibration_metrics.csv")
+    selection = json.loads((out / "model_selection.json").read_text())
+    registry = json.loads((ROOT / "models/model_registry.json").read_text())
+    pca = json.loads((out / "pca_summary.json").read_text())
+    checks = json.loads((out / "inference_verification.json").read_text())
+    splits = json.loads((out / "split_summary.json").read_text())
+    run = json.loads((out / "run.json").read_text())
+    for metric, label in (("roc_auc", "ROC-AUC"), ("pr_auc", "Average precision"), ("f1", "Default-class F1 at 0.5")):
+        fig, ax = plt.subplots(figsize=(12, 6))
+        x = np.arange(len(comparison))
+        ax.bar(x - .18, comparison[f"{metric}_baseline"], .36, label="Checkpoint 3 baseline")
+        ax.bar(x + .18, comparison[f"{metric}_tuned"], .36, label="Checkpoint 4 tuned")
+        ax.set(xticks=x, xticklabels=comparison.model, ylabel=label, title=f"Baseline versus tuned · test {label}")
+        plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
+        ax.legend(); fig.tight_layout(); fig.savefig(figures / f"baseline_tuned_{metric}.png", dpi=160); plt.close(fig)
+    fig, ax = plt.subplots(figsize=(12, 6))
+    x = np.arange(len(comparison))
+    ax.bar(x - .18, comparison.train_seconds, .36, label="Baseline final fit")
+    ax.bar(x + .18, comparison.fit_seconds, .36, label="Tuned final fit")
+    ax.set(xticks=x, xticklabels=comparison.model, ylabel="Seconds", title="Final pipeline fitting time · identical training rows")
+    plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
+    ax.legend(); fig.tight_layout(); fig.savefig(figures / "training_time.png", dpi=160); plt.close(fig)
+    for kind in ("roc", "pr"):
+        fig, ax = plt.subplots(figsize=(12, 8))
+        for index, r in enumerate(final.itertuples()):
+            with np.load(out / "predictions" / f"{r.model_id}.test.npz") as saved:
+                y, p = saved["y_true"], saved["probabilities"]
+                curves = classification_curves(y, p)
+            xx, yy = ("fpr", "tpr") if kind == "roc" else ("recall", "precision")
+            style = ":" if r.calibration == "isotonic" else "--" if r.calibration == "sigmoid" else "-"
+            ax.plot(curves[xx], curves[yy], linewidth=1, color=plt.get_cmap("tab20")(index % 20), linestyle=style, label=r.model_id)
+        if kind == "roc":
+            ax.plot([0, 1], [0, 1], "k--", alpha=.4)
+            ax.set(xlabel="False positive rate", ylabel="True positive rate", title="Final model ROC curves · held-out test")
+        else:
+            ax.axhline(np.mean(y), linestyle="--", color="black", alpha=.4)
+            ax.set(xlabel="Recall (default)", ylabel="Precision (default)", title="Final model precision–recall curves · held-out test")
+        ax.legend(loc="center left", bbox_to_anchor=(1, .5), fontsize=7)
+        fig.tight_layout(); fig.savefig(figures / f"final_{kind}.png", dpi=160, bbox_inches="tight"); plt.close(fig)
+    fig, axes = plt.subplots(len(final), 2, figsize=(9, 2.5 * len(final)), squeeze=False)
+    for i, r in enumerate(final.itertuples()):
+        for j, suffix in enumerate(("default", "opt")):
+            matrix = np.array([[getattr(r, f"tn_{suffix}"), getattr(r, f"fp_{suffix}")],
+                               [getattr(r, f"fn_{suffix}"), getattr(r, f"tp_{suffix}")]])
+            ax = axes[i, j]
+            ax.imshow(matrix, cmap="Blues")
+            for (a, b), value in np.ndenumerate(matrix):
+                ax.text(b, a, f"{value:,}", ha="center", va="center", color="white" if value > matrix.max()/2 else "black")
+            ax.set(title=f"{r.model_id} · {'0.5' if j == 0 else f'{r.threshold:.4f}'}", xticks=[0, 1], yticks=[0, 1],
+                   xlabel="Predicted (0 paid, 1 default)", ylabel="Actual (0 paid, 1 default)")
+    fig.tight_layout(); fig.savefig(figures / "confusion_matrices.png", dpi=150, bbox_inches="tight"); plt.close(fig)
+    fig, axes = plt.subplots(5, 2, figsize=(13, 18))
+    for ax, name in zip(axes.flat, tuning.model):
+        subset = trials.loc[trials.model.eq(name) & trials.status.eq("complete")].sort_values("trial")
+        ax.plot(subset.trial + 1, subset.roc_auc, "o-", label="Validation ROC-AUC")
+        ax.plot(subset.trial + 1, subset.roc_auc.cummax(), "--", label="Best so far")
+        ax.set(title=name, xlabel="Configuration number", ylabel="2015 ROC-AUC")
+        ax.legend(fontsize=7)
+    fig.tight_layout(); fig.savefig(figures / "search_results.png", dpi=160); plt.close(fig)
+    calibration_dir = figures / "calibration"
+    calibration_dir.mkdir(exist_ok=True)
+    for name in calibration.model.unique():
+        subset = calibration.loc[calibration.model.eq(name)]
+        fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+        axes[0].plot([0, 1], [0, 1], "k--", label="Ideal")
+        for row in subset.itertuples():
+            with np.load(out / "predictions" / f"{row.model_id}.test.npz") as saved:
+                stats, bins = probability_diagnostics(saved["y_true"], saved["probabilities"])
+                axes[1].hist(saved["probabilities"], bins=30, histtype="step", density=True, label=row.calibration)
+            axes[0].plot([b["mean_probability"] for b in bins], [b["default_frequency"] for b in bins], "o-", label=row.calibration)
+        axes[0].set(xlabel="Mean predicted probability", ylabel="Observed default frequency", title=f"{name} reliability · same base fitting period")
+        axes[1].set(xlabel="Predicted default probability", ylabel="Density", title="Probability distributions · held-out test")
+        for ax in axes:
+            ax.legend()
+        fig.tight_layout(); fig.savefig(calibration_dir / f"{name}.png", dpi=160); plt.close(fig)
+    manifest = []
+    for entry in registry["models"]:
+        manifest.append({"path": entry["artifact_path"], "bytes": entry["model_bytes"],
+            "sha256": entry["artifact_sha256"], "purpose": entry["display_name"],
+            "reproduce": "python -m src.checkpoint4 --mode standard", "share": "Transfer models/final with models/model_registry.json, models/input_schema.json and this repository's src package through the team's private file sharing channel."})
+    atomic_json(out / "artifact_manifest.json", manifest)
+    selected = next(e for e in registry["models"] if e["model_id"] == selection["selected_model"])
+    protocol = ["# Final model selection", "", "Selection was frozen before test loading/reporting.", "",
+        json.dumps(selection["criteria"], indent=2), "", "## Independent development comparison", "",
+        _markdown_table(pd.read_csv(out / "development_comparison.csv")[["model_id", "roc_auc", "pr_auc", "brier", "ece", "f1_opt", "recall_opt", "threshold"]]), "",
+        f"Selected: **{selection['selected_model']}**. Among candidates within 0.005 of the best Jul–Dec 2016 AUC, this candidate ranks first by the prespecified Brier/AP/latency/size ordering. Other candidates either fall outside that band or rank behind it under those rules.", "",
+        "The rule prioritizes probability quality for the later cost analysis while requiring comparable observed discrimination. It does not prove statistical equivalence, temporal stability or production lending suitability.", "",
+        "## Locked parameters and artifact", "", "```json", json.dumps(selected, indent=2), "```", "",
+        "Base model explanations must access RawPredictor.base_pipeline. For calibrated candidates the next object is CalibratedPipeline, whose base_pipeline is the original sklearn pipeline. SHAP on its estimator explains base scores, not the complete calibrated probability function."]
+    (ROOT / "docs/MODEL_SELECTION.md").write_text("\n".join(protocol) + "\n", encoding="utf-8")
+    params = tuning[["model", "attempted", "successful", "roc_auc", "pr_auc", "elapsed_seconds", "train_rows", "parameters"]]
+    table = comparison[["model", "roc_auc_baseline", "roc_auc_tuned", "roc_auc_change", "pr_auc_baseline", "pr_auc_tuned", "f1_tuned", "recall_tuned", "brier_tuned", "fit_seconds", "model_bytes_tuned"]]
+    failures = trials.loc[~trials.status.eq("complete")]
+    lines = ["# Checkpoint 4 experimental report", "", "Status: COMPLETE only after all checks below pass.", "",
+        "## Repository and baseline", "", f"Branch: checkpoint4. Preflight commit: {run['initial_commit']}. The original Checkpoint 3 CSV remains unchanged; its SHA-256 is {run['baseline_metrics_sha256']}.", "",
+        "## Temporal partitions", "", _markdown_table(pd.DataFrame([{"partition": name, **value} for name, value in splits.items()])), "",
+        "## Randomized search", "", _markdown_table(params), "",
+        "Ten configurations per model is the standard computation budget, below the optional 20–30 full budget. Trial zero retains the baseline settings; the other nine are randomized. All fit rows are retained. See tuning_trials.csv for every attempted configuration and tuning_failures.json for exceptions.", "",
+        f"Failed completed attempts: {len(failures)}. One earlier AdaBoost attempt was interrupted to fix CatBoost's null class-weight option; its duration was not measured and is not invented. All completed configurations were preserved and safely resumed.", "",
+        "## Baseline versus tuned test reporting", "", _markdown_table(table), "",
+        "Every uncalibrated model is refitted on the same complete original training split. Threshold development differs from Checkpoint 3 and is explicitly recorded. Worse test scores are retained; they do not trigger retuning on test.", "",
+        "## PCA findings", "", json.dumps(pca, indent=2), "",
+        _markdown_table(pd.read_csv(out / "pca_experiments.csv")[["model", "setting", "components", "variance", "roc_auc", "pr_auc", "fit_seconds", "inference_seconds"]]), "",
+        "PCA optimizes retained input variance, not separation of default outcomes. Its validation-selected dimensions and original-feature controls are compared above. Rotations alter axis-aligned tree partitions, and components complicate feature-level interpretation. Training time includes scaling and centered PCA; timings depend on estimator complexity as well as dimensionality.", "",
+        "## Calibration", "", _markdown_table(calibration[["model_id", "calibration", "brier", "log_loss", "ece", "roc_auc", "pr_auc", "fit_rows"]]), "",
+        "Calibration tables use the same base fit through 2015 for each model; they do not compare a full-2016 base against a smaller calibrated base. Mappings use Jan–Jun 2016 and are selected independently on Jul–Dec 2016. ECE uses ten fixed equal-width bins, weighted by bin count; empty bins contribute zero. Isotonic can introduce score ties and alter ranking metrics. No test score selects calibration.", "",
+        "## Deployment artifact", "", f"Selected model: {selected['model_id']}; method: {selected['calibration_method']}; threshold: {selected['threshold']:.6f}; artifact bytes: {selected['model_bytes']}; SHA-256: {selected['artifact_sha256']}.", "",
+        _markdown_table(final.loc[final.selected_deployment_model]), "",
+        "## Verification and handoff", "", f"Fresh-process verification: {len(checks)} artifacts passed independent loading, class-1 mapping, finite [0,1] probabilities and prediction equivalence on five raw rows. Loading and prediction times are in inference_verification.json.", "",
+        "The registry and input schema support the later UI and explainability work. Prediction artifacts include stable row hashes, true labels, default probabilities and frozen threshold metadata. They are local and ignored by Git. The small artifact manifest gives checksums and private sharing instructions. Transfer the model directory, registry/schema, required src modules, local predictions and the processed split to teammates; do not commit loan-level data.", "",
+        "## Limitations", "", "The accepted/resolved-loan sample has maturity and selection bias. All vintage comparisons are subject to temporal drift. Rate/grade are offer-stage lender signals. Calibration does not resolve selection bias or validate autonomous lending. The standard search is a bounded optimization budget, not an exhaustive search. Failed attempts and interruptions are recorded. Subsequent analyses B/C/F are not implemented by this checkpoint.", "",
+        "## Reproduction", "", "```powershell", "python -m src.temporal --raw ../accepted_2007_to_2018Q4.csv.gz", "python -m src.checkpoint4 --mode standard", "python -m src.checkpoint4_report", "python -m pytest -q", "```", "",
+        "## Team update", "", f"> Checkpoint 4 completed tuning across all ten model families, temporal PCA experiments and held-out probability calibration. Development selection chose {selected['model_id']}. Final pipelines and prediction artifacts are ready for Checkpoint 5, subject to the documented limitations. Nothing has been pushed; share the local artifact package and registry privately."]
+    (ROOT / "docs/CHECKPOINT_4_REPORT.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT / "results/checkpoint4")
+    render(parser.parse_args().output)

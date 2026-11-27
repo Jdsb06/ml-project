@@ -25,8 +25,12 @@ class RawPredictor:
         if {"target", "loan_status"}.intersection(X.columns):
             raise ValueError("Outcome fields must not be supplied to inference.")
         for c in self.schema["required_columns"]:
-            if X[c].isna().any():
+            if X[c].isna().any() or X[c].astype("string").str.strip().eq("").any():
                 raise ValueError(f"Required input {c} contains missing values.")
+        for group in self.schema.get("require_one_of", []):
+            available = [c for c in group if c in X]
+            if not available or not X[available].notna().any(axis=1).all():
+                raise ValueError(f"Supply at least one offer-stage field from {group}.")
         for c, spec in self.schema["columns"].items():
             if c in X and spec["kind"] == "numeric":
                 try:
@@ -42,6 +46,14 @@ class RawPredictor:
             raise ValueError("annual_inc must be nonnegative.")
         if "int_rate" in X and (~X.int_rate.between(0, 100)).any():
             raise ValueError("int_rate must be between 0 and 100.")
+        if "term" in X:
+            term = X.term.astype("string").str.strip()
+            if not term.isin(["36 months", "60 months", "36", "60"]).all():
+                raise ValueError("term must represent 36 or 60 months.")
+        if "earliest_cr_line" in X:
+            dates = pd.to_datetime(X.earliest_cr_line, format="%b-%Y", errors="coerce")
+            if dates.isna().any():
+                raise ValueError("earliest_cr_line must use Mon-YYYY.")
         return X
 
     def predict_proba(self, X):

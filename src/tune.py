@@ -174,6 +174,7 @@ def run_search(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4
                     p = positive_probability(pipeline, validation.drop(columns="target"))
                     row["predict_seconds"] = perf_counter() - stamp
                     metrics = evaluate(validation.target, p)
+                    row.update(roc_auc=metrics["roc_auc"], pr_auc=metrics["pr_auc"])
                     if metrics["roc_auc"] > 0.85:
                         raise ValueError("Validation AUC above 0.85 requires leakage investigation.")
                     row.update(roc_auc=metrics["roc_auc"], pr_auc=metrics["pr_auc"], status="complete",
@@ -185,6 +186,8 @@ def run_search(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4
             all_rows.append(row)
             atomic_csv(path, pd.DataFrame(all_rows))
             atomic_json(out / "tuning_failures.json", [r for r in all_rows if r["status"] != "complete"])
+            if row["roc_auc"] is not None and row["roc_auc"] > 0.85:
+                raise RuntimeError("Search stopped for leakage review; measured scores are preserved in the trial log.")
             gc.collect()
             print(f"  {row['status']} AUC={row['roc_auc']} elapsed={row['elapsed_seconds']:.1f}s", flush=True)
         rows = [r for r in all_rows if r["model"] == name and r["status"] == "complete"]

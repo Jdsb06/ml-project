@@ -116,3 +116,51 @@ def test_smoke_search_and_resume_do_not_touch_test_data(tmp_path, monkeypatch):
     assert (out / "tuning_trials.csv").read_bytes() == before
     trials = pd.read_csv(out / "tuning_trials.csv")
     assert len(trials) == 20 and trials.status.eq("complete").all()
+
+
+def test_pca_workflow_skips_impossible_components_and_never_reads_test(tmp_path, monkeypatch):
+    import src.pca_experiments as module
+
+    rng = np.random.RandomState(42)
+    frame = pd.DataFrame({"issue_year": np.repeat([2014, 2015, 2016], 100),
+        "target": np.tile([0, 0, 0, 1], 75), "loan_amnt": rng.uniform(1000, 20000, 300),
+        "annual_inc": rng.lognormal(11, .5, 300), "dti": rng.uniform(1, 40, 300)})
+    data, out = tmp_path / "data", tmp_path / "results"
+    data.mkdir(); out.mkdir()
+    frame.to_parquet(data / "train.parquet", index=False)
+    pd.DataFrame({"row_hash": row_hashes(frame.iloc[200:]), "issue_month": [1]*50 + [8]*50}).to_parquet(data / "issue_months.parquet", index=False)
+    (out / "best_params.json").write_text(json.dumps({"pca_logistic": {}, "pca_random_forest": {}, "decision_tree": {}}))
+    pd.DataFrame([{"model": "decision_tree", "roc_auc": .6, "pr_auc": .4}]).to_csv(out / "tuning_summary.csv", index=False)
+    monkeypatch.setattr(module, "ROOT", tmp_path)
+    reader = pd.read_parquet
+    def guarded(path, *args, **kwargs):
+        assert "test.parquet" not in str(path)
+        return reader(path, *args, **kwargs)
+    monkeypatch.setattr(pd, "read_parquet", guarded)
+    module.run_pca(data, out, jobs=1)
+    rows = pd.read_csv(out / "pca_experiments.csv")
+    assert rows.status.eq("skipped").any()
+    assert rows.loc[rows.status.eq("skipped"), "error"].notna().all()
+    complete = rows.loc[rows.status.eq("complete")]
+    assert complete.components.le(complete.encoded_features).all()
+    assert np.isfinite(complete.variance).all()
+    assert complete.variance.between(0, 1.00001).all()
+    summary = json.loads((out / "pca_summary.json").read_text())
+    n = summary["variance_components"]
+    assert n["0.9"] <= n["0.95"] <= n["0.99"]
+
+
+def test_final_registry_checksums_and_independent_inference_when_available():
+    from src.temporal import ROOT
+    from src.benchmark import _sha256
+
+    registry_path = ROOT / "models/model_registry.json"
+    if not registry_path.exists():
+        pytest.skip("Run and verify real final experiments first.")
+    registry = json.loads(registry_path.read_text())
+    checks = json.loads((ROOT / "results/checkpoint4/inference_verification.json").read_text())
+    assert set(MODEL_NAMES).issubset({m["model_id"] for m in registry["models"]})
+    assert {m["model_id"] for m in registry["models"]} == {c["model_id"] for c in checks}
+    assert all(c["status"] == "passed" and c["rows"] >= 5 for c in checks)
+    for entry in registry["models"]:
+        assert _sha256(ROOT / entry["artifact_path"]) == entry["artifact_sha256"]
