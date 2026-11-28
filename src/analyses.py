@@ -102,6 +102,7 @@ def report():
     if testing["status"] != "passed" or any(testing["counts"][k] for k in ("failed", "errors")):
         raise ValueError("Run python -m src.analyses --stage audit successfully before the final report.")
     format_cost_plots()
+    format_distribution_plot()
     structure_table()
     verified = verify()
     efficiency = pd.read_csv(OUT / "analysis_C/efficiency.csv")
@@ -169,6 +170,27 @@ def format_cost_plots():
                title="Performance–cost comparison · all 20 final artifacts")
         ax.legend(loc="center left", bbox_to_anchor=(1.01, .5), fontsize=8)
         savefig(fig, ROOT / f"figures/analysis_C/auc_vs_{cost}.png")
+
+
+def format_distribution_plot():
+    """Same seeded data/clipping as B; one shared caption keeps panel titles short."""
+    features = ["int_rate", "dti", "annual_inc", "loan_amnt", "fico_range_low", "revol_util"]
+    labels = ["Interest rate (%)", "Debt-to-income ratio (%)", "Annual income (USD)",
+              "Loan amount (USD)", "FICO lower-end score", "Revolving utilization (%)"]
+    train, test = [pd.read_parquet(ROOT / f"data/processed/{p}.parquet", columns=[*features, "target"])
+                   for p in ("train", "test")]
+    sample = pd.concat([train, test], ignore_index=True)
+    fig, axes = plt.subplots(2, 3, figsize=(15, 9))
+    for c, label, ax in zip(features, labels, axes.ravel()):
+        low, high = train[c].quantile([.01, .99])
+        values = []
+        for target in (0, 1):
+            v = sample.loc[sample.target.eq(target), c].dropna().clip(low, high)
+            values.append(v.sample(min(10000, len(v)), random_state=42).to_numpy())
+        ax.violinplot(values, positions=[0, 1], showmedians=True)
+        ax.set(xticks=[0, 1], xticklabels=["Paid", "Default"], ylabel=label, title=c)
+    fig.suptitle("Feature distributions by outcome\nDisplay clipped to training 1st–99th percentiles; up to 10,000 sampled observations per class, seed 42", fontsize=12)
+    savefig(fig, ROOT / "figures/analysis_B/feature_distributions.png")
 
 
 def structure_table():
