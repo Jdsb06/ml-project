@@ -69,6 +69,18 @@ The EDA notebook writes eight figures to `figures/eda/`. The preprocessing noteb
 
 For benchmarking, use `tree_preprocessor()` for trees and ensembles or `linear_preprocessor()` for scaled models and PCA. Fit on the training partition or each cross-validation training fold. Keep `issue_year` in the input for credit history age, pass the target separately, and use `get_feature_names(preprocessor)` to map encoded columns for SHAP and the UI. [Preprocessing decisions](docs/DECISIONS.md#checkpoint-2-preprocessing-decisions)
 
+## Fit the model registry
+
+With the processed Parquet files in place, run the fixed benchmark from the repository root.
+
+```bash
+python -m src.train --jobs 2
+```
+
+The training partition still ends in 2016. The benchmark fits through 2015 and holds out 2016 for model selection and threshold tuning, so the saved estimator scores validation and the post-2016 test set without having fitted on either. The registry selects its default model by 2016 ROC-AUC. Test evaluation uses class-1 probabilities and stops publication if either cohort exceeds 0.85 ROC-AUC. Preprocessing is fitted once per model family and its fit time is included in each model’s recorded training time.
+
+The run writes local pipelines and `models/model_registry.json`, plus validation and test score Parquets in `results/`. It appends the test benchmark to `results/metrics.csv`. Keep the run outputs together when sharing model artifacts.
+
 ## Repository map
 
 | Path | Purpose |

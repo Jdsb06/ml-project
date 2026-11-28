@@ -6,3 +6,5 @@ __pycache__/
 *.csv
 *.parquet
 /models/*.joblib
+/models/model_registry.json
+/models/.training-*/

@@ -7,7 +7,9 @@ import numpy as np
 from sklearn.metrics import (
     average_precision_score,
     brier_score_loss,
+    confusion_matrix,
     f1_score,
+    precision_recall_curve,
     precision_score,
     recall_score,
     roc_auc_score,
@@ -22,12 +24,7 @@ def roc_auc(y_true, y_score) -> float:
     return float(roc_auc_score(y_true, y_score))
 
 
-def evaluate(y_true, y_proba, threshold: float = 0.5) -> dict[str, float]:
-    """Evaluate binary labels and the predicted probability of default (class 1).
-
-    PR-AUC uses average precision. KS is the maximum absolute gap between TPR and FPR.
-    Both outcome classes must be present to calculate ROC-AUC and KS.
-    """
+def _check_scores(y_true, y_proba):
     y_true = np.asarray(y_true)
     y_proba = np.asarray(y_proba, dtype=float)
     if y_true.ndim != 1 or y_proba.shape != y_true.shape:
@@ -36,6 +33,16 @@ def evaluate(y_true, y_proba, threshold: float = 0.5) -> dict[str, float]:
         raise ValueError("Labels must contain both classes, 0 (paid) and 1 (default).")
     if not np.isfinite(y_proba).all() or ((y_proba < 0) | (y_proba > 1)).any():
         raise ValueError("Default probabilities must be finite and between 0 and 1.")
+    return y_true, y_proba
+
+
+def evaluate(y_true, y_proba, threshold: float = 0.5) -> dict[str, float]:
+    """Evaluate binary labels and the predicted probability of default (class 1).
+
+    PR-AUC uses average precision. KS is the maximum absolute gap between TPR and FPR.
+    Both outcome classes must be present to calculate ROC-AUC and KS.
+    """
+    y_true, y_proba = _check_scores(y_true, y_proba)
     if not 0 <= threshold <= 1:
         raise ValueError("Threshold must be between 0 and 1.")
 
@@ -50,6 +57,42 @@ def evaluate(y_true, y_proba, threshold: float = 0.5) -> dict[str, float]:
         "ks": float(np.max(np.abs(tpr - fpr))),
         "brier": float(brier_score_loss(y_true, y_proba)),
     }
+
+
+def ranking_curves(y_true, y_proba):
+    """Return ROC and precision-recall coordinates for the default class."""
+    y_true, y_proba = _check_scores(y_true, y_proba)
+    fpr, tpr, _ = roc_curve(y_true, y_proba)
+    precision, recall, _ = precision_recall_curve(y_true, y_proba)
+    return (fpr, tpr), (recall, precision)
+
+
+def decision_counts(y_true, decline):
+    """Return TN, FP, FN and TP for a policy where decline is the positive decision."""
+    return confusion_matrix(y_true, decline, labels=[0, 1]).ravel()
+
+
+def threshold_counts(y_true, y_proba):
+    """Return thresholds in descending order with exact FP and TP counts.
+
+    The endpoints are included, and score ties always receive the same decision.
+    """
+    y_true, y_proba = _check_scores(y_true, y_proba)
+    fpr, tpr, thresholds = roc_curve(y_true, y_proba, drop_intermediate=False)
+    thresholds[0] = 1.0  # Infinity from ROC represents zero declines.
+    if thresholds[0] == thresholds[1]:  # A score of exactly 1 must be declined at 1.
+        thresholds, fpr, tpr = thresholds[1:], fpr[1:], tpr[1:]
+    if thresholds[-1] > 0:
+        thresholds, fpr, tpr = np.append(thresholds, 0), np.append(fpr, 1), np.append(tpr, 1)
+    positives = int(y_true.sum())
+    return thresholds, np.rint(fpr * (len(y_true) - positives)).astype(int), np.rint(tpr * positives).astype(int)
+
+
+def f1_optimal_threshold(y_true, y_proba):
+    """Maximize default-class F1 and prefer the higher threshold on ties."""
+    thresholds, fp, tp = threshold_counts(y_true, y_proba)
+    f1 = 2 * tp / (tp + fp + np.sum(y_true))
+    return float(thresholds[np.argmax(f1)])
 
 
 def append_metrics(
