@@ -18,3 +18,9 @@ __pycache__/
 /results/checkpoint4_smoke/
 !/results/checkpoint4/*.csv
 *.tmp
+/.checkpoint5/
+!/results/checkpoint5/*.csv
+!/results/checkpoint5/analysis_B/*.csv
+!/results/checkpoint5/analysis_C/*.csv
+!/results/checkpoint5/analysis_F/*.csv
+/results/checkpoint5/private/
