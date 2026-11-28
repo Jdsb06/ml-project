@@ -157,8 +157,10 @@ def change_feature(frame, name, value, groups):
 
 
 def feature_effects(model, entry, train, ice_rows, local_rows, features, groups, figures):
-    fig, axes = plt.subplots(1, len(features), figsize=(5*len(features), 4.8), squeeze=False)
-    sensitivity, sens_axes = plt.subplots(1, len(features), figsize=(5*len(features), 4.8), squeeze=False)
+    fig, axes = plt.subplots(2, 3, figsize=(15, 9), squeeze=False)
+    sensitivity, sens_axes = plt.subplots(2, 3, figsize=(15, 9), squeeze=False)
+    for ax in [*axes.ravel()[len(features):], *sens_axes.ravel()[len(features):]]:
+        ax.set_visible(False)
     records = []
     for name, ax, sx in zip(features, axes.ravel(), sens_axes.ravel()):
         values = feature_values(train, name, groups)
