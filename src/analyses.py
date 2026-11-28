@@ -35,13 +35,26 @@ def verify():
         assert (OUT / phase / "findings.md").is_file()
         previous = json.loads((OUT / phase / "run.json").read_text())
         assert all(previous[k] == value for k, value in fingerprint().items()), phase
+        assert previous["source"] == _sha256(ROOT / f"src/{phase}.py"), phase
+        if phase == "analysis_C":
+            assert previous["common_source"] == _sha256(ROOT / "src/analysis_common.py")
+        if phase == "analysis_F":
+            assert previous["explain_source"] == _sha256(ROOT / "src/explain.py")
     fits = pd.read_csv(OUT / "analysis_C/training_repeats.csv")
     assert fits.groupby("model_id").size().eq(3).all()
+    assert not fits.duplicated(["model_id", "repeat"]).any()
     assert fits.fit_seconds.gt(0).all() and fits.peak_process_rss_bytes.gt(0).all()
     c = pd.read_csv(OUT / "analysis_C/efficiency.csv")
     assert c.single_mean_ms.gt(0).all() and c.batch_1000_mean_ms.gt(0).all()
     local = pd.read_csv(OUT / "analysis_F/local_additivity_checks.csv")
     assert local.groupby("model_id").size().eq(3).all() and local.additivity_residual.abs().lt(1e-6).all()
+    assert not local.duplicated(["model_id", "role"]).any()
+    permutations = pd.read_csv(OUT / "analysis_F/permutation_repeats.csv")
+    assert permutations.groupby(["model_id", "feature"]).size().eq(3).all()
+    assert not permutations.duplicated(["model_id", "feature", "repeat"]).any()
+    deciles = pd.read_csv(OUT / "analysis_B/decile_default_rates.csv")
+    assert deciles.groupby("model_id").size().eq(10).all()
+    assert deciles.groupby("model_id").rows.sum().eq(41930).all()
     methods = json.loads((OUT / "analysis_F/methods.json").read_text())
     assert {m["model_id"] for m in methods} == names
     assert sum(m["shap_status"] == "complete" for m in methods) == 15
