@@ -159,6 +159,7 @@ def run(projection_rows=10000):
     metrics, deciles, rate_rows, calibration_rows = [], [], [], []
     fig_roc, ax_roc = plt.subplots(figsize=(13, 8))
     fig_pr, ax_pr = plt.subplots(figsize=(13, 8))
+    fig_gain, ax_gain = plt.subplots(figsize=(13, 8))
     for index, entry in enumerate(registry()["models"]):
         name, threshold = entry["model_id"], entry["threshold"]
         p, y = predictions(entry, test), test.target.to_numpy()
@@ -170,6 +171,8 @@ def run(projection_rows=10000):
         ax_roc.plot(fpr, tpr, color=color, label=f"{name} ({scores['roc_auc']:.3f})")
         ax_pr.plot(recall, precision, color=color, label=f"{name} ({scores['pr_auc']:.3f})")
         decile = decile_table(y, p)
+        ax_gain.plot(np.r_[0, decile.population_fraction], np.r_[0, decile.cumulative_gain],
+                     color=color, label=name)
         deciles.append(decile.assign(model_id=name))
         grade, year = grouped_rates(test, "grade", p), grouped_rates(test, "issue_year", p)
         rate_rows.extend([grade.assign(model_id=name, feature="grade"), year.assign(model_id=name, feature="issue_year")])
@@ -210,13 +213,24 @@ def run(projection_rows=10000):
     ax_roc.set(xlabel="False-positive rate", ylabel="True-positive rate", title="Frozen test ROC curves · all 20 final artifacts")
     ax_pr.axhline(test.target.mean(), c="black", ls=":", label=f"Prevalence {test.target.mean():.3f}")
     ax_pr.set(xlabel="Recall", ylabel="Precision", title="Frozen test PR curves · legend gives average precision")
-    for fig, ax, name in ((fig_roc, ax_roc, "roc_all_models"), (fig_pr, ax_pr, "pr_all_models")):
+    ax_gain.plot([0, 1], [0, 1], "k:", label="Random ranking")
+    ax_gain.set(xlabel="Highest-risk population fraction", ylabel="Fraction of defaults captured",
+                title="Cumulative gains · all 20 frozen final artifacts")
+    for fig, ax, name in ((fig_roc, ax_roc, "roc_all_models"), (fig_pr, ax_pr, "pr_all_models"),
+                           (fig_gain, ax_gain, "gains_all_models")):
         ax.legend(loc="center left", bbox_to_anchor=(1, .5), fontsize=8)
         savefig(fig, figures / f"{name}.png")
     atomic_csv(folder / "prediction_metrics.csv", pd.DataFrame(metrics))
     atomic_csv(folder / "decile_default_rates.csv", pd.concat(deciles, ignore_index=True))
     atomic_csv(folder / "predicted_actual_group_rates.csv", pd.concat(rate_rows, ignore_index=True))
     atomic_csv(folder / "calibration_bins.csv", pd.concat(calibration_rows, ignore_index=True))
+    first_decile = pd.concat(deciles).loc[lambda f: f.decile.eq(1)].sort_values("lift")
+    fig, ax = plt.subplots(figsize=(11, 8))
+    ax.barh(first_decile.model_id, first_decile.lift)
+    ax.axvline(1, c="black", ls=":")
+    ax.set(xlabel="Top risk decile default rate / full test default rate",
+           title="First-decile lift · equal-count bins, seeded tie ordering")
+    savefig(fig, figures / "top_decile_lift.png")
     best = pd.DataFrame(metrics).sort_values("roc_auc", ascending=False).iloc[0]
     all_deciles = pd.concat(deciles)
     top = all_deciles.loc[all_deciles.decile.eq(1)].sort_values("lift", ascending=False).iloc[0]

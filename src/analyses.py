@@ -62,7 +62,7 @@ def verify():
                              "bytes": p.stat().st_size, "sha256": _sha256(p), "dpi": dpi,
                              "width": width, "height": height})
     assert _sha256(ROOT / "results/metrics.csv") == "174b3ed6a7781e6cac11b1e3f437df7a8069dcaf3ee1faea1a15f4c50729bc2d"
-    assert len(manifest) == 210
+    assert len(manifest) == 212
     atomic_csv(OUT / "figure_manifest.csv", pd.DataFrame(manifest))
     value = {"status": "passed", "models_each_analysis": len(names), "training_repeats": len(fits),
              "local_explanations": len(local), "tree_shap_artifacts": 15, "figures": len(manifest),

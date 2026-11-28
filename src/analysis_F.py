@@ -57,7 +57,10 @@ def native_importance(model, entry, folder, figures):
     names = entry["model_feature_names"]
     if hasattr(estimator, "feature_importances_"):
         values = np.asarray(estimator.feature_importances_)
-        method = "native estimator importance (base below calibration)"
+        kind = type(estimator).__name__
+        units = {"LGBMClassifier": "split counts", "CatBoostClassifier": "PredictionValuesChange (%)",
+                 "XGBClassifier": "normalized mean gain"}.get(kind, "normalized impurity reduction")
+        method = f"{units}; base below calibration"
     elif hasattr(estimator, "coef_"):
         values = estimator.coef_.ravel()
         method = "signed estimator coefficients; feature scales differ"
@@ -132,7 +135,7 @@ def feature_values(train, feature, groups):
         return np.unique(np.rint(np.nanquantile(train.issue_year - dates, np.linspace(.05, .95, 11)))).astype(int)
     column = groups[feature][0]
     numeric = pd.to_numeric(train[column], errors="coerce")
-    if numeric.notna().mean() > .9:
+    if pd.api.types.is_numeric_dtype(train[column]) or numeric.notna().mean() > .9:
         return np.unique(numeric.quantile(np.linspace(.05, .95, 11)).dropna())
     return train[column].dropna().value_counts().head(10).index.tolist()
 
