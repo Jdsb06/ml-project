@@ -171,8 +171,15 @@ def structure_table():
     rows = []
     for entry in registry()["models"]:
         model = load_model(entry["model_id"])
-        pipeline, _ = unwrap(model)
+        pipeline, mapping = unwrap(model)
         info = complexity(pipeline)
+        pca = pipeline.named_steps.get("pca")
+        info["pca_loading_values"] = int(pca.components_.size) if pca is not None else 0
+        info["calibration_method"] = mapping.method if mapping is not None else "uncalibrated"
+        info["calibration_linear_parameters"] = (int(mapping.calibrator.coef_.size + mapping.calibrator.intercept_.size)
+            if mapping is not None and mapping.method == "sigmoid" else 0)
+        info["isotonic_knots"] = (len(mapping.calibrator.X_thresholds_)
+            if mapping is not None and mapping.method == "isotonic" else 0)
         estimator = pipeline.named_steps["estimator"]
         if info["estimator"] == "XGBClassifier":
             trees = [json.loads(s) for s in estimator.get_booster().get_dump(dump_format="json")]
