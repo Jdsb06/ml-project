@@ -253,7 +253,9 @@ repository root with the local data and Checkpoint 4 models available:
 The all-stage command measures efficiency first, using three fresh fits per
 artifact, then generates data/prediction visualizations and explanations.
 Individual stages use `--stage efficiency`, `visualization`, `explainability`,
-`report`, or `verify`. Results live in `results/checkpoint5/`; figures live in
+`audit`, `report`, or `verify`. The all-stage workflow audits coverage, runs the
+final tests and checks dependencies before declaring the report complete.
+Results live in `results/checkpoint5/`; figures live in
 `figures/analysis_B`, `figures/analysis_C`, and `figures/analysis_F`. The generated
 report, complete figure index and executed `notebooks/04_analyses.ipynb` provide
 the actual findings and coverage evidence after successful execution.

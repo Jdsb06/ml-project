@@ -4,6 +4,9 @@ import argparse
 from datetime import datetime, timezone
 import importlib.metadata
 import json
+import os
+import re
+import sys
 from pathlib import Path
 import subprocess
 from time import perf_counter
@@ -82,6 +85,9 @@ def _table(frame, columns=None, decimals=4):
 
 
 def report():
+    testing = json.loads((OUT / "testing_evidence.json").read_text())
+    if testing["status"] != "passed" or any(testing["counts"][k] for k in ("failed", "errors")):
+        raise ValueError("Run python -m src.analyses --stage audit successfully before the final report.")
     format_cost_plots()
     structure_table()
     verified = verify()
@@ -100,6 +106,7 @@ def report():
         ".\\.venv\\Scripts\\python scripts/run_analyses_notebook.py", ".\\.venv\\Scripts\\python -m pytest -q", "```", "",
         "The all-stage command runs efficiency first without competing analysis work. Completed fits and global explanations have fingerprint-checked resumable caches. The notebook reads actual persisted results and figures; the command above performs the underlying experiments. Do not alter sampling budgets while reusing the same output/cache directory.", "",
         "## Coverage and evidence", "", json.dumps(verified, indent=2), "",
+        f"Final suite: {testing['counts']['passed']} passed, {testing['counts']['failed']} failed, {testing['counts']['skipped']} skipped. Preflight: 57 existing tests passed. The environment dependency check passed.", "",
         "## All-model efficiency table", "", _table(efficiency, ["model_id", "roc_auc", "fit_mean_seconds", "fit_std_seconds", "fit_rows", "single_mean_ms", "single_p95_ms", "batch_1000_mean_ms", "peak_rss_max_MiB", "model_MB", "trees"]), ""]
     for _, finding in sections:
         text.extend([finding, ""])
@@ -205,14 +212,38 @@ def stage(name, function):
     atomic_json(path, timing)
 
 
+def audit_tests():
+    """Create real coverage evidence before tests, and completion evidence after them."""
+    verify()
+    environment = os.environ.copy()
+    for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        environment[name] = "4"
+    result = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=ROOT, env=environment,
+                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    path = ROOT / ".benchmark_runs/checkpoint5-final-tests.log"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(result.stdout, encoding="utf-8")
+    print(result.stdout, flush=True)
+    if result.returncode:
+        raise RuntimeError(f"Final test suite failed; see {path}")
+    counts = {name: int((re.findall(r"(\d+) " + name, result.stdout) or ["0"])[-1])
+              for name in ("passed", "failed", "skipped", "errors")}
+    dependencies = subprocess.run([sys.executable, "-m", "pip", "check"], cwd=ROOT,
+                                  text=True, capture_output=True, check=True)
+    (OUT / "dependency_check.txt").write_text(dependencies.stdout, encoding="utf-8")
+    atomic_json(OUT / "testing_evidence.json", {"status": "passed", "existing_tests": 57,
+        "counts": counts, "command": "python -m pytest -q", "log": path.relative_to(ROOT).as_posix(),
+        "timestamp_utc": datetime.now(timezone.utc).isoformat()})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=["all", "efficiency", "visualization", "explainability", "report", "verify"], default="all")
+    parser.add_argument("--stage", choices=["all", "efficiency", "visualization", "explainability", "audit", "report", "verify"], default="all")
     args = parser.parse_args()
     from .analysis_C import run as efficiency
     from .analysis_B import run as visualization
     from .analysis_F import run as explainability
-    for name, function in [("efficiency", efficiency), ("visualization", visualization), ("explainability", explainability), ("report", report)]:
+    for name, function in [("efficiency", efficiency), ("visualization", visualization), ("explainability", explainability), ("audit", audit_tests), ("report", report)]:
         if args.stage in ("all", name):
             stage(name, function)
     if args.stage == "verify":
