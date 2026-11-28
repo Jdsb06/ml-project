@@ -106,6 +106,24 @@ def test_rank_comparison_handles_shared_tied_tail():
     assert ranks.shape == (25, 2)
 
 
+def test_permutation_preserves_validated_wrapper_probability_semantics():
+    from src.model_loading import RawPredictor
+    from src.evaluate import roc_auc
+    from src.tune import positive_probability
+    frame = pd.DataFrame({"a": np.tile(["0", "1"], 100), "b": ["0"]*200})
+    y = frame.a.astype(int).to_numpy()
+    schema = {"required_columns": ["a", "b"], "columns": {
+        "a": {"kind": "numeric"}, "b": {"kind": "numeric"}}}
+    wrapped = RawPredictor(AdditiveProbability(), schema)
+    actual = permutation_auc(wrapped, frame, y, {"a": ["a"]})
+    baseline = roc_auc(y, positive_probability(wrapped, frame))
+    for repeat in range(3):
+        changed = frame.copy()
+        changed["a"] = frame.a.iloc[np.random.RandomState(42 + repeat).permutation(len(frame))].to_numpy()
+        expected = baseline - roc_auc(y, positive_probability(wrapped, changed))
+        assert actual.loc[actual.repeat.eq(repeat), "auc_drop"].iloc[0] == pytest.approx(expected)
+
+
 @pytest.mark.parametrize("name", ["decision_tree", "lightgbm__sigmoid", "lightgbm__isotonic", "pca_logistic"])
 def test_reusable_explain_reconstructs_real_final_artifacts(name):
     from src.model_loading import load_model

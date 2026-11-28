@@ -17,7 +17,7 @@ from .benchmark import _fit, _sha256
 from .calibration import CalibratedPipeline
 from .evaluate import evaluate, roc_auc
 from .explain import feature_groups, explain
-from .model_loading import load_model
+from .model_loading import load_model, RawPredictor
 from .temporal import development_partitions, row_hashes
 from .tune import atomic_csv, atomic_json, positive_probability
 
@@ -30,7 +30,14 @@ EFFECT_LABELS = {"int_rate": "Interest rate (%)", "dti": "Debt-to-income ratio (
 
 def permutation_auc(model, X, y, groups, repeats=3):
     """Paired group permutations: same row shuffles for every model and group."""
-    baseline = roc_auc(y, positive_probability(model, X))
+    # Row permutations preserve valid domains; validate/cast once, then keep the
+    # complete fitted preprocessing + estimator + calibration scoring function.
+    if isinstance(model, RawPredictor):
+        X = model.validate(X)
+        scorer = model.base_pipeline
+    else:
+        scorer = model
+    baseline = roc_auc(y, positive_probability(scorer, X))
     result = []
     orders = [np.random.RandomState(SEED + repeat).permutation(len(X)) for repeat in range(repeats)]
     for name, columns in groups.items():
@@ -39,7 +46,7 @@ def permutation_auc(model, X, y, groups, repeats=3):
             changed = X.copy()
             for c in columns:
                 changed[c] = X[c].iloc[order].to_numpy()
-            drop = baseline - roc_auc(y, positive_probability(model, changed))
+            drop = baseline - roc_auc(y, positive_probability(scorer, changed))
             drops.append(drop)
             result.append({"feature": name, "repeat": repeat, "auc_drop": drop,
                            "baseline_auc": baseline, "rows": len(X)})
