@@ -124,7 +124,8 @@ def test_permutation_preserves_validated_wrapper_probability_semantics():
         assert actual.loc[actual.repeat.eq(repeat), "auc_drop"].iloc[0] == pytest.approx(expected)
 
 
-@pytest.mark.parametrize("name", ["decision_tree", "lightgbm__sigmoid", "lightgbm__isotonic", "pca_logistic"])
+@pytest.mark.parametrize("name", [entry["model_id"] for entry in
+    json.loads((ROOT / "models/model_registry.json").read_text())["models"]])
 def test_reusable_explain_reconstructs_real_final_artifacts(name):
     from src.model_loading import load_model
     if not (ROOT / "models/final" / f"{name}.joblib").exists():
