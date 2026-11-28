@@ -103,6 +103,8 @@ def report():
         raise ValueError("Run python -m src.analyses --stage audit successfully before the final report.")
     format_cost_plots()
     format_distribution_plot()
+    format_local_waterfalls()
+    format_nominal_findings()
     structure_table()
     verified = verify()
     efficiency = pd.read_csv(OUT / "analysis_C/efficiency.csv")
@@ -135,11 +137,17 @@ def report():
     pilot = json.loads((OUT / "efficiency_pilot_note.json").read_text()) if (OUT / "efficiency_pilot_note.json").exists() else None
     if pilot:
         text.extend(["", "## Excluded efficiency pilot", "", json.dumps(pilot, indent=2)])
+    order_path = OUT / "execution_order_note.json"
+    if order_path.exists():
+        text.extend(["", "## Execution sequencing", "", order_path.read_text(encoding="utf-8")])
     hardware_path = OUT / "hardware.json"
     if hardware_path.exists():
         hardware = json.loads(hardware_path.read_text())
         text.extend(["", "## Hardware and measurement limits", "", json.dumps(hardware, indent=2), "",
             "These laptop wall times are descriptive measurements under changing system load, rather than isolated algorithm constants. The captured resource snapshot had substantial background CPU use and limited available RAM; repeated-fit SD and single-row p95 should be read alongside the means. Only this experiment's jobs were serialized; unrelated applications were not stopped. No causal diagnosis of timing changes or cross-machine speed guarantee is made."])
+    snapshots = OUT / "resource_snapshots.json"
+    if snapshots.exists():
+        text.extend(["", "Later resource observations (not an assumption of constant load):", "", snapshots.read_text(encoding="utf-8")])
     finish(ROOT / "docs/CHECKPOINT_5_REPORT.md", "\n".join(text))
     build_notebook()
     packages = ["numpy", "pandas", "scikit-learn", "shap", "numba", "psutil", "matplotlib", "xgboost", "lightgbm", "catboost"]
@@ -162,8 +170,9 @@ def format_cost_plots():
         fig, ax = plt.subplots(figsize=(15, 8))
         for i, row in table.iterrows():
             ax.scatter(row[cost], row.roc_auc, s=65, color=plt.get_cmap("tab20")(i), label=f"{i+1}. {row.model_id}")
-            ax.annotate(str(i+1), (row[cost], row.roc_auc), xytext=(4, 5 if i % 2 == 0 else -10),
-                        textcoords="offset points", fontsize=8)
+            if row[f"pareto_{cost}"]:
+                ax.annotate(str(i+1), (row[cost], row.roc_auc), xytext=(4, 5),
+                            textcoords="offset points", fontsize=8)
         front = table.loc[table[f"pareto_{cost}"]].sort_values(cost)
         ax.plot(front[cost], front.roc_auc, "--", c="crimson", label="Pareto frontier")
         ax.set(xscale="log", xlabel=label, ylabel="Frozen held-out ROC-AUC",
@@ -191,6 +200,45 @@ def format_distribution_plot():
         ax.set(xticks=[0, 1], xticklabels=["Paid", "Default"], ylabel=label, title=c)
     fig.suptitle("Feature distributions by outcome\nDisplay clipped to training 1st–99th percentiles; up to 10,000 sampled observations per class, seed 42", fontsize=12)
     savefig(fig, ROOT / "figures/analysis_B/feature_distributions.png")
+
+
+def format_local_waterfalls():
+    """Render the persisted attributions; keep the x label below SHAP's reference."""
+    import shap
+    for path in sorted((OUT / "private/explanations").glob("*.json")):
+        result = json.loads(path.read_text())
+        if "contributions" not in result:
+            continue
+        explanation = shap.Explanation(values=np.array(list(result["contributions"].values())),
+            base_values=result["base_value"], feature_names=list(result["contributions"]))
+        shap.plots.waterfall(explanation, max_display=12, show=False)
+        fig = plt.gcf()
+        fig.axes[0].set_xlabel("Final default probability · additive group contributions", labelpad=40)
+        fig.suptitle(f"{path.stem}\nFinal-probability grouped Shapley · {result['n_permutations']} paths, {result['background_rows']} training background rows", fontsize=10)
+        savefig(fig, ROOT / "figures/analysis_F/local" / f"{path.stem}.png")
+
+
+def format_nominal_findings():
+    """Nominal categories have contrasts, not an increasing numerical direction."""
+    folder = OUT / "analysis_F"
+    data = pd.read_csv(folder / "partial_dependence.csv")
+    home = data.loc[data.feature.eq("home_ownership")].pivot(index="model_id", columns="grid_value", values="pdp_probability")
+    rent, own = home.RENT - home.MORTGAGE, home.OWN - home.MORTGAGE
+    counts = pd.read_parquet(ROOT / "data/processed/train.parquet", columns=["home_ownership"]).home_ownership.value_counts()
+    replacement = (f"- home_ownership is nominal, with no increasing numeric order. Relative to MORTGAGE, "
+        f"RENT raises the marginal mean prediction in {int(rent.gt(0).sum())}/20 artifacts "
+        f"(median difference {rent.median():+.4f}); OWN does so in {int(own.gt(0).sum())}/20 "
+        f"(median difference {own.median():+.4f}). These are fitted-function contrasts, not causal effects. "
+        f"Rare training categories have only OTHER={int(counts.get('OTHER',0))}, ANY={int(counts.get('ANY',0))}, "
+        f"NONE={int(counts.get('NONE',0))} observations; their curves should not support broad conclusions.")
+    path = folder / "findings.md"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = [replacement if line.startswith("- home_ownership") else line for line in lines]
+    addition = "The small development refit-ablation loss is consistent with other predictors carrying overlapping information. A joint permutation disrupts correlations without relearning; removing fields and refitting allows the model to recover information from remaining predictors. Their AUC changes answer different questions."
+    text = "\n".join(lines)
+    if addition not in text:
+        text += "\n\n" + addition
+    finish(path, text)
 
 
 def structure_table():

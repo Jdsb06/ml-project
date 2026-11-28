@@ -239,6 +239,13 @@ continue to apply.
 
 ## Checkpoint 5 analysis workflow
 
+Checkpoint 5 completed all three analyses across 20 artifacts: 60 fresh fit
+measurements, 212 figures, 60 local explanations, and 89 passing tests. See the
+[experimental report](docs/CHECKPOINT_5_REPORT.md),
+[complete figure list](docs/CHECKPOINT_5_FIGURES.md), and executed
+[analysis notebook](notebooks/04_analyses.ipynb). Runtime measurements span
+changing laptop load; consult the reported SDs and resource observations.
+
 The B/C/F workflow covers all 20 final registry artifacts, including calibrated
 variants, their matched references, and PCA pipelines. Its methodological choices
 are recorded in [Checkpoint 5 methods](docs/CHECKPOINT_5_METHODS.md). Run from the
