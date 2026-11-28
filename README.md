@@ -237,6 +237,44 @@ Checkpoint 4 does not implement the full Checkpoint 5 analyses or UI. The maturi
 selection and temporal-drift limitations documented in the validation protocol
 continue to apply.
 
+## Checkpoint 5 analysis workflow
+
+The B/C/F workflow covers all 20 final registry artifacts, including calibrated
+variants, their matched references, and PCA pipelines. Its methodological choices
+are recorded in [Checkpoint 5 methods](docs/CHECKPOINT_5_METHODS.md). Run from the
+repository root with the local data and Checkpoint 4 models available:
+
+```powershell
+.\.venv\Scripts\python -m src.analyses
+.\.venv\Scripts\python scripts/run_analyses_notebook.py
+.\.venv\Scripts\python -m pytest -q
+```
+
+The all-stage command measures efficiency first, using three fresh fits per
+artifact, then generates data/prediction visualizations and explanations.
+Individual stages use `--stage efficiency`, `visualization`, `explainability`,
+`report`, or `verify`. Results live in `results/checkpoint5/`; figures live in
+`figures/analysis_B`, `figures/analysis_C`, and `figures/analysis_F`. The generated
+report, complete figure index and executed `notebooks/04_analyses.ipynb` provide
+the actual findings and coverage evidence after successful execution.
+
+For the subsequent UI, final-probability explanations use raw inputs:
+
+```python
+from src.model_loading import load_model
+from src.explain import explain
+
+model = load_model()
+explanation = explain(model, raw_row, background=representative_training_rows)
+```
+
+Provide a small training background for consistent comparisons. Without one,
+the saved schema supplies a synthetic training median/mode reference. The return
+value includes the probability, reference value, grouped contributions, path
+variation and numerical additivity check. It supports the final calibrated and
+PCA wrappers. Individual attribution records and row identifiers remain local
+under the ignored `results/checkpoint5/private/` directory.
+
 ## Repository map
 
 | Path | Purpose |
