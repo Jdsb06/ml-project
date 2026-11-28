@@ -1,0 +1,12 @@
+{
+  "model_id": "xgboost__calibration_reference",
+  "native_method": "normalized mean gain; base below calibration",
+  "permutation_groups": 82,
+  "permutation_rows": 2048,
+  "method": "TreeExplainer tree_path_dependent on encoded base estimator",
+  "output_unit": "base log-odds",
+  "explains_final_probability": false,
+  "shap_rows": 256,
+  "shap_status": "complete",
+  "shap_max_additivity_error": 3.5762786865234375e-06
+}

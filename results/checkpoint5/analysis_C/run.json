@@ -1,0 +1,10 @@
+{
+  "registry": "d4ef93648d007d09e37627131197ef3baf3da24341c1ec63220d4e76f2af324a",
+  "train": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603",
+  "test": "c5f4b11b2326fd3788c6b80363e52eb822577ac15b5a9014607fc8e595a74576",
+  "repeats": 3,
+  "jobs": 4,
+  "seed": 42,
+  "source": "1f14ead6c381e8c67d1e1fe3aeef16afa96a1f0fb1fc177b204722a4bfbc0f9e",
+  "common_source": "dcfaefe047499e5d348142cc4afb684c9cef83298b8caa3adb1ecab6a2a824b1"
+}

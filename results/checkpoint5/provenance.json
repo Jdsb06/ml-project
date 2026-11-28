@@ -1,0 +1,30 @@
+{
+  "registry": "d4ef93648d007d09e37627131197ef3baf3da24341c1ec63220d4e76f2af324a",
+  "train": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603",
+  "test": "c5f4b11b2326fd3788c6b80363e52eb822577ac15b5a9014607fc8e595a74576",
+  "seed": 42,
+  "threads": 4,
+  "source_commit": "ce2b3219861a063c8d14e971ec5ad4213dff5533",
+  "source_sha256": {
+    "src/analysis_B.py": "8917fae7f5acbb22b2b62c58439712d5179b403f0b1e4b72be750488f44a4391",
+    "src/analysis_C.py": "1f14ead6c381e8c67d1e1fe3aeef16afa96a1f0fb1fc177b204722a4bfbc0f9e",
+    "src/analysis_common.py": "dcfaefe047499e5d348142cc4afb684c9cef83298b8caa3adb1ecab6a2a824b1",
+    "src/analysis_F.py": "25496dbb0917de13b1ee324d5554f940a016883d787c0dc0d61f80573d93d763",
+    "src/explain.py": "8b6a842b02af652ff90d3bc6a09558c87b67720834628602c5fe4a2218f032f5",
+    "scripts/run_analyses_notebook.py": "7ded35e46c2467c8ab61709a17c29cd1cc144ec6198846021fbef545a7f0cfd1"
+  },
+  "versions": {
+    "numpy": "1.26.4",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.6.1",
+    "shap": "0.47.2",
+    "numba": "0.61.2",
+    "psutil": "7.2.2",
+    "matplotlib": "3.10.1",
+    "xgboost": "2.1.4",
+    "lightgbm": "4.6.0",
+    "catboost": "1.2.8"
+  },
+  "initial_commit": "144c2264ffd1d17acbcbc14e97cd4c6aba847162",
+  "preflight_tests": "57 passed; .benchmark_runs/checkpoint5-preflight-tests.log"
+}

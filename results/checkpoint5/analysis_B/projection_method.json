@@ -1,0 +1,18 @@
+{
+  "visualization_rows": 10000,
+  "sampling": "target-stratified, seed 42, combined train/test",
+  "preprocessor": "frozen training-fitted scaled Logistic Regression preprocessor",
+  "pca_fit_rows": 20000,
+  "pca_fit_scope": "training only, target-stratified seed 42",
+  "pca_components_before_tsne": 50,
+  "pc1_pc2_variance": [
+    0.11192885786294937,
+    0.06895005702972412
+  ],
+  "tsne_perplexity": 30,
+  "tsne_iterations": 1000,
+  "tsne_kl_divergence": 2.5151758193969727,
+  "silhouette_PCA2": -0.009890199638903141,
+  "silhouette_TSNE2": -0.0009703183895908296,
+  "note": "t-SNE is a transductive descriptive embedding, not a classifier or evidence of generalization."
+}

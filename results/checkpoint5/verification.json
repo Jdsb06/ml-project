@@ -1,0 +1,12 @@
+{
+  "status": "passed",
+  "models_each_analysis": 20,
+  "training_repeats": 60,
+  "local_explanations": 60,
+  "tree_shap_artifacts": 15,
+  "figures": 212,
+  "baseline_preserved": true,
+  "model_checksums_preserved": true,
+  "registry_sha256": "d4ef93648d007d09e37627131197ef3baf3da24341c1ec63220d4e76f2af324a",
+  "verified_utc": "2026-11-28T10:17:31.910769+00:00"
+}

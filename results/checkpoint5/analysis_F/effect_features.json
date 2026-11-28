@@ -1,0 +1,10 @@
+{
+  "features": [
+    "risk_grade",
+    "int_rate",
+    "term",
+    "dti",
+    "home_ownership"
+  ],
+  "selection": "top five mean permutation AUC drops across 11 full-training recipes; descriptive only"
+}

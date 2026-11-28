@@ -1,0 +1,8 @@
+[
+  {
+    "timestamp_utc": "2026-11-28T08:38:39.716152+00:00",
+    "available_ram_MiB": 1526.1,
+    "system_cpu_percent": 13.5,
+    "context": "User freed resources; recheck while Analysis F runs."
+  }
+]

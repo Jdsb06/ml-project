@@ -1,0 +1,9 @@
+{
+  "model_id": "logistic_baseline",
+  "native_method": "signed estimator coefficients; feature scales differ",
+  "permutation_groups": 82,
+  "permutation_rows": 2048,
+  "method": "grouped permutation AUC importance; no TreeExplainer for AdaBoost/linear/PCA",
+  "shap_rows": 0,
+  "shap_status": "not_applicable"
+}

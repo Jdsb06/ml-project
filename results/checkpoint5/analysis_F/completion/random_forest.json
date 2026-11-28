@@ -1,0 +1,12 @@
+{
+  "model_id": "random_forest",
+  "native_method": "normalized impurity reduction; base below calibration",
+  "permutation_groups": 82,
+  "permutation_rows": 2048,
+  "method": "TreeExplainer tree_path_dependent on encoded base estimator",
+  "output_unit": "base default probability",
+  "explains_final_probability": true,
+  "shap_rows": 256,
+  "shap_status": "complete",
+  "shap_max_additivity_error": 8.026912468039882e-14
+}

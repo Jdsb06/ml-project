@@ -1,0 +1,9 @@
+{
+  "model_id": "pca_random_forest",
+  "native_method": "normalized impurity reduction; base below calibration",
+  "permutation_groups": 82,
+  "permutation_rows": 2048,
+  "method": "grouped permutation AUC importance; no TreeExplainer for AdaBoost/linear/PCA",
+  "shap_rows": 0,
+  "shap_status": "not_applicable"
+}

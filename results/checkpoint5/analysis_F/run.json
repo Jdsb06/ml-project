@@ -1,0 +1,13 @@
+{
+  "registry": "d4ef93648d007d09e37627131197ef3baf3da24341c1ec63220d4e76f2af324a",
+  "train": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603",
+  "test": "c5f4b11b2326fd3788c6b80363e52eb822577ac15b5a9014607fc8e595a74576",
+  "seed": 42,
+  "permutation_rows": 2048,
+  "repeats": 3,
+  "shap_rows": 256,
+  "background_rows": 16,
+  "paths": 8,
+  "source": "25496dbb0917de13b1ee324d5554f940a016883d787c0dc0d61f80573d93d763",
+  "explain_source": "8b6a842b02af652ff90d3bc6a09558c87b67720834628602c5fe4a2218f032f5"
+}

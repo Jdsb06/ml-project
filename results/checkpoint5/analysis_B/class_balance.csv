@@ -1,0 +1,3 @@
+partition,rows,defaults,non_defaults,default_rate
+train,208070,40985,167085,0.19697697890133128
+test,41930,8928,33002,0.21292630574767468

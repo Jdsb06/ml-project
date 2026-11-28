@@ -1,0 +1,12 @@
+{
+  "model_id": "catboost__calibration_reference",
+  "native_method": "PredictionValuesChange (%); base below calibration",
+  "permutation_groups": 82,
+  "permutation_rows": 2048,
+  "method": "TreeExplainer tree_path_dependent on encoded base estimator",
+  "output_unit": "base log-odds",
+  "explains_final_probability": false,
+  "shap_rows": 256,
+  "shap_status": "complete",
+  "shap_max_additivity_error": 7.105427357601002e-15
+}
