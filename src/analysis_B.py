@@ -64,7 +64,11 @@ def _rate_plot(ax, table, title, prediction=False):
 
 
 def data_views(train, test, folder, figures, projection_rows=10000):
-    sample = pd.concat([train, test], ignore_index=True)
+    # Concatenate only EDA columns; a second full 107-column frame wastes RAM.
+    eda_columns = ["target", "grade", "term", "purpose", "issue_year", "int_rate", "dti",
+                   "annual_inc", "loan_amnt", "fico_range_low", "revol_util", "open_acc",
+                   "total_acc", "revol_bal", "delinq_2yrs", "inq_last_6mths"]
+    sample = pd.concat([train[eda_columns], test[eda_columns]], ignore_index=True)
     balance = pd.DataFrame([{"partition": name, "rows": len(f), "defaults": int(f.target.sum()),
                             "non_defaults": int((f.target == 0).sum()), "default_rate": float(f.target.mean())}
                            for name, f in (("train", train), ("test", test))])
@@ -119,8 +123,10 @@ def data_views(train, test, folder, figures, projection_rows=10000):
     train_ids = sample_indices(train.target, 20000)
     visual_ids = sample_indices(sample.target, projection_rows)
     with threadpool_limits(limits=JOBS):
-        fit_z = prep.transform(train.drop(columns="target").iloc[train_ids])
-        visual_z = prep.transform(sample.drop(columns="target").iloc[visual_ids])
+        fit_z = prep.transform(train.iloc[train_ids].drop(columns="target"))
+        visual_raw = pd.concat([train.iloc[visual_ids[visual_ids < len(train)]],
+                                test.iloc[visual_ids[visual_ids >= len(train)] - len(train)]], ignore_index=True)
+        visual_z = prep.transform(visual_raw.drop(columns="target"))
         pca = PCA(n_components=min(50, fit_z.shape[1]), svd_solver="full", random_state=SEED).fit(fit_z)
         coordinates = pca.transform(visual_z)
         tsne = TSNE(n_components=2, perplexity=30, init="pca", learning_rate="auto", max_iter=1000,
@@ -148,7 +154,7 @@ def data_views(train, test, folder, figures, projection_rows=10000):
         axes[1].set(title="Local default fraction · bins with ≥10 loans", xlabel="Component 1", ylabel="Component 2")
         fig.colorbar(scatter, ax=axes[1], label="Observed default fraction")
         savefig(fig, figures / f"{name}.png")
-    del model, fit_z, visual_z, coordinates, embedded
+    del model, fit_z, visual_z, visual_raw, coordinates, embedded
     gc.collect()
 
 
@@ -247,7 +253,7 @@ def run(projection_rows=10000):
     worst_brier = pd.DataFrame(metrics).sort_values("brier", ascending=False).iloc[0]
     all_deciles = pd.concat(deciles)
     top = all_deciles.loc[all_deciles.decile.eq(1)].sort_values("lift", ascending=False).iloc[0]
-    grade = grouped_rates(pd.concat([train, test]), "grade")
+    grade = grouped_rates(pd.concat([train[["grade", "target"]], test[["grade", "target"]]]), "grade")
     projection = json.loads((folder / "projection_method.json").read_text())
     finish(folder / "findings.md", f"""# Findings and conclusions — Analysis B
 

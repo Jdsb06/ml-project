@@ -121,6 +121,11 @@ def report():
     pilot = json.loads((OUT / "efficiency_pilot_note.json").read_text()) if (OUT / "efficiency_pilot_note.json").exists() else None
     if pilot:
         text.extend(["", "## Excluded efficiency pilot", "", json.dumps(pilot, indent=2)])
+    hardware_path = OUT / "hardware.json"
+    if hardware_path.exists():
+        hardware = json.loads(hardware_path.read_text())
+        text.extend(["", "## Hardware and measurement limits", "", json.dumps(hardware, indent=2), "",
+            "These laptop wall times are descriptive measurements under changing system load, rather than isolated algorithm constants. The captured resource snapshot had substantial background CPU use and limited available RAM; repeated-fit SD and single-row p95 should be read alongside the means. Only this experiment's jobs were serialized; unrelated applications were not stopped. No causal diagnosis of timing changes or cross-machine speed guarantee is made."])
     finish(ROOT / "docs/CHECKPOINT_5_REPORT.md", "\n".join(text))
     build_notebook()
     packages = ["numpy", "pandas", "scikit-learn", "shap", "numba", "psutil", "matplotlib", "xgboost", "lightgbm", "catboost"]
