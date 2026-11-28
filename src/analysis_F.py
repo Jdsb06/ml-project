@@ -22,6 +22,10 @@ from .temporal import development_partitions, row_hashes
 from .tune import atomic_csv, atomic_json, positive_probability
 
 OFFER = ["int_rate", "grade", "sub_grade", "verification_status", "verification_status_joint"]
+EFFECT_LABELS = {"int_rate": "Interest rate (%)", "dti": "Debt-to-income ratio (%)",
+    "annual_inc": "Annual income (USD)", "loan_amnt": "Loan amount (USD)",
+    "term": "Loan term (months)", "fico": "FICO midpoint score",
+    "risk_grade": "Offer grade (subgrade midpoint)", "credit_history": "Credit history (years)"}
 
 
 def permutation_auc(model, X, y, groups, repeats=3):
@@ -174,14 +178,14 @@ def feature_effects(model, entry, train, ice_rows, local_rows, features, groups,
         ax.plot(positions, p.mean(axis=1), c="crimson", linewidth=2.5, label="PDP · 256 test rows")
         ax.set(xticks=positions[::max(1,len(values)//6)],
                xticklabels=[str(v) if isinstance(v,str) else f"{v:g}" for v in values[::max(1,len(values)//6)]],
-               xlabel=name, ylabel="Final default probability", title="PDP and 20 ICE curves")
+               xlabel=EFFECT_LABELS.get(name, name), ylabel="Final default probability", title="PDP and 20 ICE curves")
         ax.tick_params(axis="x", rotation=35); ax.legend(fontsize=8)
         for i, role in enumerate(("confident_default", "confident_paid", "borderline")):
             sx.plot(positions, local_p[:, i], "o-", label=role)
         sx.axhline(entry["threshold"], c="black", ls=":", label="Frozen threshold")
         sx.set(xticks=positions[::max(1,len(values)//6)],
                xticklabels=[str(v) if isinstance(v,str) else f"{v:g}" for v in values[::max(1,len(values)//6)]],
-               xlabel=name, ylabel="Final default probability", title="One-feature sensitivity · three examples")
+               xlabel=EFFECT_LABELS.get(name, name), ylabel="Final default probability", title="One-feature sensitivity · three examples")
         sx.tick_params(axis="x", rotation=35); sx.legend(fontsize=7)
         records.extend({"model_id": entry["model_id"], "feature": name, "grid_value": v,
                         "pdp_probability": float(p[j].mean()), "ice_rows": len(ice_rows)} for j, v in enumerate(values))
@@ -320,6 +324,7 @@ def run(permutation_rows=2048, repeats=3, shap_rows=256, background_rows=16, pat
                                                feature_names=list(result["contributions"]))
                 shap.plots.waterfall(explanation, max_display=12, show=False)
                 fig = plt.gcf()
+                fig.axes[0].set_xlabel("Final default probability · additive group contributions")
                 fig.suptitle(f"{model_id} · {role}\nFinal-probability grouped Shapley · {paths} paths, {len(background)} training background rows", fontsize=10)
                 savefig(fig, figures / "local" / f"{model_id}_{role}.png")
                 # Row identity and individual attribution records stay local, outside Git.

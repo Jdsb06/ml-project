@@ -77,6 +77,9 @@ def data_views(train, test, folder, figures, projection_rows=10000):
     ax.set(ylabel="Loans", title="Class balance · original chronological split")
     ax.legend(); savefig(fig, figures / "class_balance.png")
     features = ["int_rate", "dti", "annual_inc", "loan_amnt", "fico_range_low", "revol_util"]
+    units = {"int_rate": "Interest rate (%)", "dti": "Debt-to-income ratio (%)",
+             "annual_inc": "Annual income (USD)", "loan_amnt": "Loan amount (USD)",
+             "fico_range_low": "FICO lower-end score", "revol_util": "Revolving utilization (%)"}
     fig, axes = plt.subplots(2, 3, figsize=(15, 9))
     distribution_rows = []
     for c, ax in zip(features, axes.ravel()):
@@ -90,7 +93,7 @@ def data_views(train, test, folder, figures, projection_rows=10000):
             shown = all_values.clip(lo, hi)
             values.append(shown.sample(min(10000, len(shown)), random_state=SEED).to_numpy())
         ax.violinplot(values, positions=[0, 1], showmedians=True)
-        ax.set(xticks=[0, 1], xticklabels=["Paid", "Default"], ylabel=c,
+        ax.set(xticks=[0, 1], xticklabels=["Paid", "Default"], ylabel=units[c],
                title=f"{c} · display clipped to train 1st–99th percentiles")
     savefig(fig, figures / "feature_distributions.png")
     atomic_csv(folder / "feature_distribution_summary.csv", pd.DataFrame(distribution_rows))
