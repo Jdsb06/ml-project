@@ -267,6 +267,13 @@ Results live in `results/checkpoint5/`; figures live in
 report, complete figure index and executed `notebooks/04_analyses.ipynb` provide
 the actual findings and coverage evidence after successful execution.
 
+The generated notebook uses the committed tables and figures. Recomputing the
+experiments requires the private model/data artifacts. On another machine or
+after changing dependencies, archive the existing `results/checkpoint5/` and
+`.checkpoint5/` directories outside Git before starting a fresh run; do not mix
+hardware timings from different runs. Baseline content verification accepts Git's
+LF normalization as well as the original Windows line endings.
+
 For the subsequent UI, final-probability explanations use raw inputs:
 
 ```python

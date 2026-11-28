@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timezone
 import importlib.metadata
+import hashlib
 import json
 import os
 import re
@@ -77,7 +78,10 @@ def verify():
             manifest.append({"analysis": directory, "path": p.relative_to(ROOT).as_posix(),
                              "bytes": p.stat().st_size, "sha256": _sha256(p), "dpi": dpi,
                              "width": width, "height": height})
-    assert _sha256(ROOT / "results/metrics.csv") == "174b3ed6a7781e6cac11b1e3f437df7a8069dcaf3ee1faea1a15f4c50729bc2d"
+    # Git normalizes CSV line endings; verify the identical baseline content on
+    # both Windows CRLF working copies and LF checkouts without rewriting it.
+    baseline = (ROOT / "results/metrics.csv").read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(baseline).hexdigest() == "bfd1718be51728861b452a240e13775fbccd50dedc60f0d754751ec811e0ab89"
     assert len(manifest) == 212
     atomic_csv(OUT / "figure_manifest.csv", pd.DataFrame(manifest))
     value = {"status": "passed", "models_each_analysis": len(names), "training_repeats": len(fits),
