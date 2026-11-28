@@ -156,7 +156,7 @@ def run(projection_rows=10000):
                                          "source": _sha256(__file__)})
     train, test = frames()
     data_views(train, test, folder, figures, projection_rows)
-    metrics, deciles, rate_rows, calibration_rows = [], [], [], []
+    metrics, deciles, rate_rows, calibration_rows, probability_rows = [], [], [], [], []
     fig_roc, ax_roc = plt.subplots(figsize=(13, 8))
     fig_pr, ax_pr = plt.subplots(figsize=(13, 8))
     fig_gain, ax_gain = plt.subplots(figsize=(13, 8))
@@ -165,6 +165,11 @@ def run(projection_rows=10000):
         p, y = predictions(entry, test), test.target.to_numpy()
         scores = evaluate(y, p, threshold)
         metrics.append({"model_id": name, "threshold": threshold, **scores})
+        probability_rows.append({"model_id": name, "mean_probability": float(p.mean()),
+            "actual_default_rate": float(y.mean()), "paid_median": float(np.median(p[y == 0])),
+            "default_median": float(np.median(p[y == 1])),
+            "paid_q10": float(np.quantile(p[y == 0], .1)), "paid_q90": float(np.quantile(p[y == 0], .9)),
+            "default_q10": float(np.quantile(p[y == 1], .1)), "default_q90": float(np.quantile(p[y == 1], .9))})
         fpr, tpr, _ = roc_curve(y, p)
         precision, recall, _ = precision_recall_curve(y, p)
         color = plt.get_cmap("tab20")(index)
@@ -224,6 +229,8 @@ def run(projection_rows=10000):
     atomic_csv(folder / "decile_default_rates.csv", pd.concat(deciles, ignore_index=True))
     atomic_csv(folder / "predicted_actual_group_rates.csv", pd.concat(rate_rows, ignore_index=True))
     atomic_csv(folder / "calibration_bins.csv", pd.concat(calibration_rows, ignore_index=True))
+    probability_summary = pd.DataFrame(probability_rows)
+    atomic_csv(folder / "probability_summary.csv", probability_summary)
     first_decile = pd.concat(deciles).loc[lambda f: f.decile.eq(1)].sort_values("lift")
     fig, ax = plt.subplots(figsize=(11, 8))
     ax.barh(first_decile.model_id, first_decile.lift)
@@ -232,6 +239,9 @@ def run(projection_rows=10000):
            title="First-decile lift · equal-count bins, seeded tie ordering")
     savefig(fig, figures / "top_decile_lift.png")
     best = pd.DataFrame(metrics).sort_values("roc_auc", ascending=False).iloc[0]
+    best_distribution = probability_summary.set_index("model_id").loc[best.model_id]
+    best_brier = pd.DataFrame(metrics).sort_values("brier").iloc[0]
+    worst_brier = pd.DataFrame(metrics).sort_values("brier", ascending=False).iloc[0]
     all_deciles = pd.concat(deciles)
     top = all_deciles.loc[all_deciles.decile.eq(1)].sort_values("lift", ascending=False).iloc[0]
     grade = grouped_rates(pd.concat([train, test]), "grade")
@@ -239,8 +249,8 @@ def run(projection_rows=10000):
     finish(folder / "findings.md", f"""# Findings and conclusions — Analysis B
 
 1. Classes overlap substantially: a descriptive 10,000-loan stratified embedding has class-label silhouette {projection['silhouette_PCA2']:.4f} in PCA2 and {projection['silhouette_TSNE2']:.4f} in t-SNE2. These unsupervised projections are not predictive validation. Grade A/G observed default rates in the sampled resolved loans are {grade.set_index('group').loc['A','actual_rate']:.1%}/{grade.set_index('group').loc['G','actual_rate']:.1%}; lender-assigned risk grades separate groups, but do not determine individual outcomes.
-2. The strongest full-test rank separation is {best.model_id}, AUC {best.roc_auc:.4f}, AP {best.pr_auc:.4f}. The highest first-decile lift is {top.model_id}: {top.lift:.2f}× prevalence, capturing {top.cumulative_gain:.1%} of defaults in {top.population_fraction:.1%} of loans. All models are shown with the same test rows and their already frozen development thresholds.
-3. Ranking quality and probability calibration differ. The probability histograms, fixed-bin reliability curves and grade/year predicted-versus-observed plots reveal where probabilities overstate or understate observed default frequency. Thresholded confusion matrices expose the resulting false-positive/false-negative trade-off. Exact rates, counts and deciles are saved beside the figures; small groups should be read with their Wilson intervals.
+2. The strongest full-test rank separation is {best.model_id}, AUC {best.roc_auc:.4f}, AP {best.pr_auc:.4f}. Its paid/default probability medians are {best_distribution.paid_median:.3f}/{best_distribution.default_median:.3f}; their central 80% intervals are [{best_distribution.paid_q10:.3f}, {best_distribution.paid_q90:.3f}] and [{best_distribution.default_q10:.3f}, {best_distribution.default_q90:.3f}], showing substantial overlap. The highest first-decile lift is {top.model_id}: {top.lift:.2f}× prevalence, capturing {top.cumulative_gain:.1%} of defaults in {top.population_fraction:.1%} of loans. All models use the same test rows and frozen development thresholds.
+3. Ranking quality and probability calibration differ: the lowest test Brier is {best_brier.model_id} ({best_brier.brier:.4f}), compared with {worst_brier.model_id} ({worst_brier.brier:.4f}) at the other end. Weighted models can achieve high recall at 0.5 while overstating default probabilities. The fixed-bin reliability and grade/year predicted-versus-observed plots locate these discrepancies; frozen-threshold confusion matrices expose false positives and false negatives. Exact rates, counts and deciles are saved beside the figures; small groups should be read with their Wilson intervals.
 
 Data distributions use the original sample, with only displayed violin tails clipped at training-derived 1st/99th percentiles; the summary CSV retains unclipped quartiles. Each violin uses at most 10,000 observed values per class, sampled at seed 42. PCA fits on 20,000 stratified training rows after frozen training-only scaling. PCA/t-SNE show a separately recorded 10,000-row target-stratified sample from combined train/test. t-SNE is transductive and can create apparent clusters or distort distances; a single seed/perplexity is descriptive evidence only. Joint feature correlation and the accepted/resolved-loan maturity bias prevent causal conclusions. Test visualizations do not alter model or threshold selection.
 """)
