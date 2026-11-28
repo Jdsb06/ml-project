@@ -1,7 +1,7 @@
 """Three fresh full-protocol fits and warmed end-to-end inference for every artifact.
 
-Each repeat runs in a fresh process. Peak RSS includes interpreter/data/model memory,
-is sampled every 20 ms, and is not an allocation profiler. Calibrated repeats refit
+Each repeat runs in a fresh process. OS peak RSS includes interpreter/data/model
+memory and is not an allocation profiler. Calibrated repeats refit
 the base through 2015 and fit their mapping on independent 2016 H1 rows.
 """
 
@@ -89,7 +89,11 @@ def worker(model_id, repeat, destination):
     assert np.isfinite(check).all()
     memory = psutil.Process().memory_info()
     # Windows venv python.exe can be a redirector: query the actual worker itself.
-    own_peak = int(getattr(memory, "peak_wset", memory.rss))
+    if os.name == "nt":
+        own_peak = int(memory.peak_wset)
+    else:
+        import resource
+        own_peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * (1 if sys.platform == "darwin" else 1024))
     atomic_json(Path(destination), {"model_id": model_id, "repeat": repeat,
         "fit_seconds": fit_seconds + map_seconds, "base_fit_seconds": fit_seconds,
         "calibration_fit_seconds": map_seconds, "fit_rows": len(fit), "seed": SEED,
@@ -120,24 +124,13 @@ def run(repeats=3):
                         "--repeat", str(repeat), "--destination", str(path)], cwd=ROOT, env=env,
                         stdout=log, stderr=subprocess.STDOUT,
                         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
-                    monitor, peak = psutil.Process(process.pid), 0
-                    while process.poll() is None:
-                        try:
-                            processes = [monitor, *monitor.children(recursive=True)]
-                            total = 0
-                            for child in processes:
-                                try:
-                                    total += child.memory_info().rss
-                                except psutil.NoSuchProcess:
-                                    pass
-                            peak = max(peak, total)
-                        except psutil.NoSuchProcess:
-                            pass
-                        time.sleep(.02)
+                    # OS worker high-water marks avoid active polling overhead and
+                    # Windows venv redirector accounting errors.
+                    process.wait()
                     if process.returncode:
                         raise RuntimeError(f"Efficiency fit failed; see {log.name}")
                 value = json.loads(path.read_text())
-                peak = max(peak, value["worker_peak_rss_bytes"])
+                peak = value["worker_peak_rss_bytes"]
                 value.update(peak_process_rss_bytes=peak,
                              rss_increase_over_fit_baseline_bytes=max(0, peak - value["baseline_rss_bytes"]))
                 atomic_json(path, value)
@@ -206,7 +199,7 @@ def run(repeats=3):
                                   ("peak_rss_mean_MiB", "Whole-worker peak resident memory (MiB)", None)):
         fig, ax = plt.subplots(figsize=(13, 8))
         ax.barh(table.model_id, table[column], xerr=table[error] if error else None)
-        ax.set(xlabel=label, title="Measured model efficiency" + (" · mean ± sample SD" if error else " · sampled RSS, not isolated allocations"))
+        ax.set(xlabel=label, title="Measured model efficiency" + (" · mean ± sample SD" if error else " · OS worker peak RSS, not isolated allocations"))
         savefig(fig, figures / f"{column}.png")
     fastest = table.sort_values("single_mean_ms").iloc[0]
     best = table.sort_values("roc_auc", ascending=False).iloc[0]
@@ -217,7 +210,7 @@ def run(repeats=3):
 2. The highest AUC is **{best.model_id}**, {best.roc_auc:.4f}; among artifacts within 0.01 AUC of it, the lowest measured single-row mean is **{near.model_id}**, {near.single_mean_ms:.2f} ms. This is a post-hoc descriptive latency option, not a change to the frozen deployment selection.
 3. Training cost is measured using three fresh full-protocol fits per artifact. The slowest mean is {table.loc[table.fit_mean_seconds.idxmax(), 'model_id']} at {table.fit_mean_seconds.max():.2f} s. PCA can add preprocessing cost and rotate useful tree split directions, so fewer columns need not mean faster fitting.
 
-Use the Pareto plots to choose a cost constraint, rather than dividing AUC by time: AUC has a chance baseline and is not a ratio-scale benefit. Calibrated bases and their references use 153,604 rows through 2015, while full uncalibrated models use 208,070 rows through 2016. Compare these training budgets explicitly. All repetitions use seed 42, four CPU threads and fresh worker processes, sequentially, without simultaneous analysis computation. SD measures machine/runtime variation, not predictive uncertainty. Peak RSS is the maximum sampled whole-process RSS (20 ms interval), including interpreter, inputs and loaded reference model; short peaks can be missed. Tree/node and coefficient counts describe different structures and are not equivalent parameter counts. No deployment model, threshold or hyperparameter was changed using these test comparisons.
+Use the Pareto plots to choose a cost constraint, rather than dividing AUC by time: AUC has a chance baseline and is not a ratio-scale benefit. Calibrated bases and their references use 153,604 rows through 2015, while full uncalibrated models use 208,070 rows through 2016. Compare these training budgets explicitly. All repetitions use seed 42, four CPU threads and fresh worker processes, sequentially, without simultaneous analysis computation. SD measures machine/runtime variation, not predictive uncertainty. Peak RSS uses the actual worker's OS high-water mark, including interpreter, inputs and loaded reference model; it excludes the venv redirector/controller and avoids active polling overhead. Tree/node and coefficient counts describe different structures and are not equivalent parameter counts. No deployment model, threshold or hyperparameter was changed using these test comparisons.
 """)
     return table
 
