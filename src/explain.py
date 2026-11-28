@@ -50,6 +50,8 @@ The caller controls display and must not treat hypothetical changes as advice.
         if not hasattr(model, "schema"):
             raise ValueError("Supply background rows or a model with a saved input schema.")
         background = pd.DataFrame([{c: spec["training_default"] for c, spec in model.schema["columns"].items()}])
+        if "sub_grade" in background and "grade" in background:
+            background["grade"] = background.sub_grade.astype("string").str[0]
         reference = "synthetic training marginal median/mode reference"
     background = pd.DataFrame(background).reindex(columns=row.columns).reset_index(drop=True)
     if background.empty:

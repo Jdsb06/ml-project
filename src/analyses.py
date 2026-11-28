@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from .analysis_common import ROOT, OUT, fingerprint, registry, finish
+from .analysis_common import ROOT, OUT, fingerprint, registry, finish, plt, savefig
 from .benchmark import _sha256
 from .tune import atomic_csv, atomic_json
 
@@ -42,6 +42,10 @@ def verify():
     methods = json.loads((OUT / "analysis_F/methods.json").read_text())
     assert {m["model_id"] for m in methods} == names
     assert sum(m["shap_status"] == "complete" for m in methods) == 15
+    for method in methods:
+        if method["shap_status"] == "complete":
+            for plot in ("beeswarm", "bar"):
+                assert (ROOT / f"figures/analysis_F/shap/{method['model_id']}_{plot}.png").is_file()
     for name in names:
         for rel in [f"analysis_B/models/{name}.png", f"analysis_F/native/{name}.png",
                     f"analysis_F/permutation/{name}.png", f"analysis_F/effects/{name}_pdp_ice.png",
@@ -58,6 +62,7 @@ def verify():
                              "bytes": p.stat().st_size, "sha256": _sha256(p), "dpi": dpi,
                              "width": width, "height": height})
     assert _sha256(ROOT / "results/metrics.csv") == "174b3ed6a7781e6cac11b1e3f437df7a8069dcaf3ee1faea1a15f4c50729bc2d"
+    assert len(manifest) == 210
     atomic_csv(OUT / "figure_manifest.csv", pd.DataFrame(manifest))
     value = {"status": "passed", "models_each_analysis": len(names), "training_repeats": len(fits),
              "local_explanations": len(local), "tree_shap_artifacts": 15, "figures": len(manifest),
@@ -77,6 +82,8 @@ def _table(frame, columns=None, decimals=4):
 
 
 def report():
+    format_cost_plots()
+    structure_table()
     verified = verify()
     efficiency = pd.read_csv(OUT / "analysis_C/efficiency.csv")
     figures = pd.read_csv(OUT / "figure_manifest.csv")
@@ -104,6 +111,9 @@ def report():
         "- `results/checkpoint5/private/` and `.checkpoint5/`: local row identifiers, individual attribution records and caches; ignored by Git.",
         "- `src/explain.py`: reusable final-probability `explain(model, row, background=training_rows)` interface, including calibrated/PCA pipelines.", "",
         "## Interpretation boundaries", "", "All observed test comparisons are descriptive. The original Checkpoint 4 deployment model, parameters, thresholds and binaries remain unchanged. Offer-stage lender signals, correlated predictors, resolved-loan maturity/selection bias and temporal drift constrain interpretation. PDP/sensitivity edits are not causal or actionable lending recommendations. Local waterfalls are approximate grouped marginal Shapley allocations with explicit probability units and numerical additivity checks. Aggregate research figures and tables are versioned; raw loan rows, model binaries and individual attribution records are not."])
+    pilot = json.loads((OUT / "efficiency_pilot_note.json").read_text()) if (OUT / "efficiency_pilot_note.json").exists() else None
+    if pilot:
+        text.extend(["", "## Excluded efficiency pilot", "", json.dumps(pilot, indent=2)])
     finish(ROOT / "docs/CHECKPOINT_5_REPORT.md", "\n".join(text))
     build_notebook()
     packages = ["numpy", "pandas", "scikit-learn", "shap", "numba", "psutil", "matplotlib", "xgboost", "lightgbm", "catboost"]
@@ -114,6 +124,53 @@ def report():
         "versions": {p: importlib.metadata.version(p) for p in packages},
         "initial_commit": "144c2264ffd1d17acbcbc14e97cd4c6aba847162",
         "preflight_tests": "57 passed; .benchmark_runs/checkpoint5-preflight-tests.log"})
+
+
+def format_cost_plots():
+    """Short point identifiers plus an external legend keep close candidates readable."""
+    table = pd.read_csv(OUT / "analysis_C/efficiency.csv")
+    for cost, label in [("fit_mean_seconds", "Mean full-protocol fit (seconds)"),
+                        ("batch_1000_mean_ms", "End-to-end 1,000-row prediction (ms)"),
+                        ("single_mean_ms", "End-to-end single-row prediction (ms)"),
+                        ("model_MB", "Compressed complete pipeline size (decimal MB)")]:
+        fig, ax = plt.subplots(figsize=(15, 8))
+        for i, row in table.iterrows():
+            ax.scatter(row[cost], row.roc_auc, s=65, color=plt.get_cmap("tab20")(i), label=f"{i+1}. {row.model_id}")
+            ax.annotate(str(i+1), (row[cost], row.roc_auc), xytext=(4, 5 if i % 2 == 0 else -10),
+                        textcoords="offset points", fontsize=8)
+        front = table.loc[table[f"pareto_{cost}"]].sort_values(cost)
+        ax.plot(front[cost], front.roc_auc, "--", c="crimson", label="Pareto frontier")
+        ax.set(xscale="log", xlabel=label, ylabel="Frozen held-out ROC-AUC",
+               title="Performance–cost comparison · all 20 final artifacts")
+        ax.legend(loc="center left", bbox_to_anchor=(1.01, .5), fontsize=8)
+        savefig(fig, ROOT / f"figures/analysis_C/auc_vs_{cost}.png")
+
+
+def structure_table():
+    """Supplement configured depths with actual booster tree depths, no refitting."""
+    from .analysis_C import complexity
+    from .analysis_common import unwrap
+    from .model_loading import load_model
+
+    def depth(node, children):
+        branches = children(node)
+        return 0 if not branches else 1 + max(depth(n, children) for n in branches)
+
+    rows = []
+    for entry in registry()["models"]:
+        model = load_model(entry["model_id"])
+        pipeline, _ = unwrap(model)
+        info = complexity(pipeline)
+        estimator = pipeline.named_steps["estimator"]
+        if info["estimator"] == "XGBClassifier":
+            trees = [json.loads(s) for s in estimator.get_booster().get_dump(dump_format="json")]
+            info["observed_max_depth"] = max(depth(t, lambda n: n.get("children", [])) for t in trees)
+        elif info["estimator"] == "LGBMClassifier":
+            trees = estimator.booster_.dump_model()["tree_info"]
+            info["observed_max_depth"] = max(depth(t["tree_structure"],
+                lambda n: [n["left_child"], n["right_child"]] if "left_child" in n else []) for t in trees)
+        rows.append({"model_id": entry["model_id"], **info})
+    atomic_csv(OUT / "analysis_C/model_structure.csv", pd.DataFrame(rows))
 
 
 def build_notebook():

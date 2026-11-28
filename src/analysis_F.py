@@ -51,6 +51,7 @@ def rank_comparison(importance, top=15):
 
 
 def native_importance(model, entry, folder, figures):
+    (folder / "native").mkdir(parents=True, exist_ok=True)
     pipeline, mapping = unwrap(model)
     estimator = pipeline.named_steps["estimator"]
     names = entry["model_feature_names"]
@@ -115,7 +116,7 @@ def tree_shap(model, entry, raw, figures):
         plt.title(f"{entry['model_id']} · Tree SHAP {plot}\n{unit}{suffix}", fontsize=10)
         savefig(fig, figures / "shap" / f"{entry['model_id']}_{plot}.png")
     return {"method": "TreeExplainer tree_path_dependent on encoded base estimator",
-            "output_unit": unit, "calibrated_output_explained": False if suffix else True,
+            "output_unit": unit, "explains_final_probability": unit == "base default probability" and not bool(suffix),
             "shap_rows": len(raw), "shap_status": "complete", "shap_max_additivity_error": error}
 
 
@@ -211,6 +212,8 @@ def offer_ablation(train, folder):
 def run(permutation_rows=2048, repeats=3, shap_rows=256, background_rows=16, paths=8):
     folder, figures = OUT / "analysis_F", ROOT / "figures/analysis_F"
     folder.mkdir(parents=True, exist_ok=True)
+    for name in ("native", "per_model", "completion"):
+        (folder / name).mkdir(parents=True, exist_ok=True)
     private = OUT / "private/explanations"
     private.mkdir(parents=True, exist_ok=True)
     config = {**fingerprint(), "seed": SEED, "permutation_rows": permutation_rows, "repeats": repeats,
@@ -323,7 +326,21 @@ def run(permutation_rows=2048, repeats=3, shap_rows=256, background_rows=16, pat
                     "background_rows": len(background), "method": result["method"]})
         del model
         gc.collect()
-    atomic_csv(folder / "partial_dependence.csv", pd.DataFrame(effect_records))
+    effects = pd.DataFrame(effect_records)
+    atomic_csv(folder / "partial_dependence.csv", effects)
+    directions = []
+    for (model_id, feature), group in effects.groupby(["model_id", "feature"], sort=False):
+        directions.append({"model_id": model_id, "feature": feature,
+            "first_grid_probability": group.pdp_probability.iloc[0],
+            "last_grid_probability": group.pdp_probability.iloc[-1],
+            "endpoint_change": group.pdp_probability.iloc[-1] - group.pdp_probability.iloc[0]})
+    directions = pd.DataFrame(directions)
+    atomic_csv(folder / "effect_directions.csv", directions)
+    effect_text = []
+    for feature, group in directions.groupby("feature", sort=False):
+        effect_text.append(f"- {feature}: increasing the displayed ordered grid raises mean predicted risk in "
+                          f"{int(group.endpoint_change.gt(0).sum())}/20 artifacts; median endpoint change "
+                          f"{group.endpoint_change.median():+.4f} probability units. Endpoints can hide non-monotonic intermediate responses.")
     atomic_csv(folder / "local_additivity_checks.csv", pd.DataFrame(local_checks))
     atomic_json(folder / "methods.json", methods)
     with threadpool_limits(limits=JOBS):
@@ -336,6 +353,12 @@ def run(permutation_rows=2048, repeats=3, shap_rows=256, background_rows=16, pat
 1. The consensus top five raw feature groups are **{', '.join(top.index)}**. Mean AUC drops across the 11 full-training recipes are {', '.join(f'{k}: {v:.4f}' for k,v in top.items())}. Every one of the 20 artifacts has the same three-shuffle grouped permutation experiment on {len(y):,} stratified test loans. Correlated grade/subgrade and FICO endpoints are moved together. Negative drops are retained as sampling/noise evidence, not reset to zero.
 2. Joint permutation of lender offer signals produces mean AUC drops ranging from {joint.mean_auc_drop.min():.4f} to {joint.mean_auc_drop.max():.4f}. The independent controlled LightGBM refit without rate, grade/subgrade and verification fields changes development-selection AUC from {ablation[0]['roc_auc']:.4f} to {ablation[1]['roc_auc']:.4f} ({delta:+.4f}), using fixed parameters and the same fit/calibration/selection partitions. This ablation is development-only and does not replace the frozen model. Rate and grade represent LendingClub's own underwriting signal, not purely independent borrower information.
 3. Every artifact has five shared-feature PDP/ICE views, one-feature sensitivity curves, and additive waterfalls for a confident actual default, confident actual paid borrower, and a row closest to that model's frozen threshold. Local roles are selected separately per model; they are illustrative extremes, not a random sample or a counterfactual lending recommendation. All {len(local_checks)} local explanations reconstruct the final probability within 1e-6, including sigmoid/isotonic mappings. Waterfalls show feature-group contributions, omit identifying input values, and do not claim causality.
+
+Measured feature-effect directions:
+
+{chr(10).join(effect_text)}
+
+Higher interest rates, worse grades, heavier debt burden and longer terms can sensibly accompany higher risk; stronger credit scores or income can accompany lower risk. The measured directions above and the full curves determine whether each fitted model supports that interpretation. A lender-set rate or grade is already a risk assessment, so its dominance is economically understandable but limits claims of independent risk discovery. Correlated fields and cohort composition can also produce counterintuitive or non-monotonic effects.
 
 TreeExplainer uses 256 shared stratified test rows in encoded base-estimator space. Its output is explicitly checked as probability for DT/RF or log-odds for the supported boosters; calibration maps are outside those base SHAP values. AdaBoost and PCA use model-agnostic raw grouped permutation importance instead of claiming unsupported Tree SHAP or projecting component importance back to inputs. Linear coefficients and native PCA-component importances are separately labelled and are not used for cross-model raw rankings. The top-15 correlation table ranks common raw groups, tying all ranks below 15 at rank 16; a full-rank table is also supplied. Native impurity importances can favor high-cardinality fields, and correlated predictors can share or mask permutation importance.
 
