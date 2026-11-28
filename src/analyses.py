@@ -1,0 +1,166 @@
+"""Execute and audit Checkpoint 5; reuse frozen models, never select on test."""
+
+import argparse
+from datetime import datetime, timezone
+import importlib.metadata
+import json
+from pathlib import Path
+import subprocess
+from time import perf_counter
+
+import nbformat
+import numpy as np
+import pandas as pd
+from PIL import Image
+
+from .analysis_common import ROOT, OUT, fingerprint, registry, finish
+from .benchmark import _sha256
+from .tune import atomic_csv, atomic_json
+
+
+def verify():
+    entries = registry()["models"]
+    names = {e["model_id"] for e in entries}
+    assert len(names) == 20
+    manifest = []
+    for entry in entries:
+        assert _sha256(ROOT / entry["artifact_path"]) == entry["artifact_sha256"]
+    for phase, filename in (("analysis_B", "prediction_metrics.csv"), ("analysis_C", "efficiency.csv"),
+                             ("analysis_F", "permutation_summary.csv")):
+        table = pd.read_csv(OUT / phase / filename)
+        assert set(table.model_id) == names, phase
+        assert (OUT / phase / "findings.md").is_file()
+        previous = json.loads((OUT / phase / "run.json").read_text())
+        assert all(previous[k] == value for k, value in fingerprint().items()), phase
+    fits = pd.read_csv(OUT / "analysis_C/training_repeats.csv")
+    assert fits.groupby("model_id").size().eq(3).all()
+    assert fits.fit_seconds.gt(0).all() and fits.peak_process_rss_bytes.gt(0).all()
+    c = pd.read_csv(OUT / "analysis_C/efficiency.csv")
+    assert c.single_mean_ms.gt(0).all() and c.batch_1000_mean_ms.gt(0).all()
+    local = pd.read_csv(OUT / "analysis_F/local_additivity_checks.csv")
+    assert local.groupby("model_id").size().eq(3).all() and local.additivity_residual.abs().lt(1e-6).all()
+    methods = json.loads((OUT / "analysis_F/methods.json").read_text())
+    assert {m["model_id"] for m in methods} == names
+    assert sum(m["shap_status"] == "complete" for m in methods) == 15
+    for name in names:
+        for rel in [f"analysis_B/models/{name}.png", f"analysis_F/native/{name}.png",
+                    f"analysis_F/permutation/{name}.png", f"analysis_F/effects/{name}_pdp_ice.png",
+                    f"analysis_F/effects/{name}_sensitivity.png",
+                    *[f"analysis_F/local/{name}_{r}.png" for r in ("confident_default", "confident_paid", "borderline")]]:
+            assert (ROOT / "figures" / rel).is_file(), rel
+    for directory in ("analysis_B", "analysis_C", "analysis_F"):
+        for p in sorted((ROOT / "figures" / directory).rglob("*.png")):
+            with Image.open(p) as im:
+                dpi = min(im.info.get("dpi", (0, 0)))
+                assert dpi >= 150, p
+                width, height = im.size
+            manifest.append({"analysis": directory, "path": p.relative_to(ROOT).as_posix(),
+                             "bytes": p.stat().st_size, "sha256": _sha256(p), "dpi": dpi,
+                             "width": width, "height": height})
+    assert _sha256(ROOT / "results/metrics.csv") == "174b3ed6a7781e6cac11b1e3f437df7a8069dcaf3ee1faea1a15f4c50729bc2d"
+    atomic_csv(OUT / "figure_manifest.csv", pd.DataFrame(manifest))
+    value = {"status": "passed", "models_each_analysis": len(names), "training_repeats": len(fits),
+             "local_explanations": len(local), "tree_shap_artifacts": 15, "figures": len(manifest),
+             "baseline_preserved": True, "model_checksums_preserved": True,
+             "registry_sha256": fingerprint()["registry"], "verified_utc": datetime.now(timezone.utc).isoformat()}
+    atomic_json(OUT / "verification.json", value)
+    return value
+
+
+def _table(frame, columns=None, decimals=4):
+    f = frame[columns].copy() if columns else frame.copy()
+    for c in f.select_dtypes(include="number"):
+        f[c] = f[c].map(lambda v: f"{v:.{decimals}f}" if pd.notna(v) else "—")
+    return "\n".join(["| " + " | ".join(map(str, f.columns)) + " |",
+                     "| " + " | ".join(["---"] * len(f.columns)) + " |",
+                     *["| " + " | ".join(map(str, r)) + " |" for r in f.itertuples(index=False, name=None)]])
+
+
+def report():
+    verified = verify()
+    efficiency = pd.read_csv(OUT / "analysis_C/efficiency.csv")
+    figures = pd.read_csv(OUT / "figure_manifest.csv")
+    index = ["# Checkpoint 5 figure index", "", "All images are saved at 170 DPI. Local-example plots omit source identifiers and raw borrower values.", ""]
+    for name, group in figures.groupby("analysis", sort=False):
+        index.extend([f"## {name} ({len(group)} figures)", ""])
+        index.extend(f"- [{row.path}](../{row.path})" for row in group.itertuples())
+        index.append("")
+    finish(ROOT / "docs/CHECKPOINT_5_FIGURES.md", "\n".join(index))
+    sections = [(phase, (OUT / phase / "findings.md").read_text(encoding="utf-8"))
+                for phase in ("analysis_B", "analysis_C", "analysis_F")]
+    text = ["# Checkpoint 5 — analyses B, C and F", "", "Status: COMPLETE. All 20 frozen Checkpoint 4 artifacts are covered systematically in all three analyses. No model selection or threshold tuning uses these test analyses.", "",
+        "## Reproduction", "", "```powershell", ".\\.venv\\Scripts\\python -m src.analyses",
+        ".\\.venv\\Scripts\\python scripts/run_analyses_notebook.py", ".\\.venv\\Scripts\\python -m pytest -q", "```", "",
+        "The all-stage command runs efficiency first without competing analysis work. Completed fits and global explanations have fingerprint-checked resumable caches. The notebook reads actual persisted results and figures; the command above performs the underlying experiments. Do not alter sampling budgets while reusing the same output/cache directory.", "",
+        "## Coverage and evidence", "", json.dumps(verified, indent=2), "",
+        "## All-model efficiency table", "", _table(efficiency, ["model_id", "roc_auc", "fit_mean_seconds", "fit_std_seconds", "fit_rows", "single_mean_ms", "single_p95_ms", "batch_1000_mean_ms", "peak_rss_max_MiB", "model_MB", "trees"]), ""]
+    for _, finding in sections:
+        text.extend([finding, ""])
+    text.extend(["## Artifact locations", "",
+        "- `results/checkpoint5/analysis_B/`: class/group rates, distribution summaries, calibration bins, deciles, frozen metrics and projection method.",
+        "- `results/checkpoint5/analysis_C/`: all 60 fresh-fit records, inference repetitions and the consolidated efficiency/Pareto table.",
+        "- `results/checkpoint5/analysis_F/`: permutation repetitions and rankings, native statistics, methods, PDP tables, development ablation and 60 local additivity checks.",
+        "- `figures/analysis_B`, `figures/analysis_C`, `figures/analysis_F`: every model's plots; see [complete figure index](CHECKPOINT_5_FIGURES.md).",
+        "- `results/checkpoint5/private/` and `.checkpoint5/`: local row identifiers, individual attribution records and caches; ignored by Git.",
+        "- `src/explain.py`: reusable final-probability `explain(model, row, background=training_rows)` interface, including calibrated/PCA pipelines.", "",
+        "## Interpretation boundaries", "", "All observed test comparisons are descriptive. The original Checkpoint 4 deployment model, parameters, thresholds and binaries remain unchanged. Offer-stage lender signals, correlated predictors, resolved-loan maturity/selection bias and temporal drift constrain interpretation. PDP/sensitivity edits are not causal or actionable lending recommendations. Local waterfalls are approximate grouped marginal Shapley allocations with explicit probability units and numerical additivity checks. Aggregate research figures and tables are versioned; raw loan rows, model binaries and individual attribution records are not."])
+    finish(ROOT / "docs/CHECKPOINT_5_REPORT.md", "\n".join(text))
+    build_notebook()
+    packages = ["numpy", "pandas", "scikit-learn", "shap", "numba", "psutil", "matplotlib", "xgboost", "lightgbm", "catboost"]
+    atomic_json(OUT / "provenance.json", {**fingerprint(), "seed": 42, "threads": 4,
+        "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+        "source_sha256": {p.relative_to(ROOT).as_posix(): _sha256(p) for p in
+                          [*sorted((ROOT / "src").glob("analysis*.py")), ROOT / "src/explain.py", ROOT / "scripts/run_analyses_notebook.py"]},
+        "versions": {p: importlib.metadata.version(p) for p in packages},
+        "initial_commit": "144c2264ffd1d17acbcbc14e97cd4c6aba847162",
+        "preflight_tests": "57 passed; .benchmark_runs/checkpoint5-preflight-tests.log"})
+
+
+def build_notebook():
+    md, code = nbformat.v4.new_markdown_cell, nbformat.v4.new_code_cell
+    cells = [md("# Checkpoint 5 — systematic analyses B, C and F\n\nAll 20 final Checkpoint 4 artifacts are covered. This notebook presents the genuine saved experiments. Run `python -m src.analyses` from the repository root to reproduce computation, then execute this notebook. Models, parameters and development thresholds remain frozen."),
+        code('from pathlib import Path\nimport json, sys\nimport pandas as pd\nfrom IPython.display import display, Image, Markdown\nROOT = Path.cwd().resolve()\nif ROOT.name == "notebooks": ROOT = ROOT.parent\nsys.path.insert(0, str(ROOT))\nOUT = ROOT / "results/checkpoint5"\nverification = json.loads((OUT / "verification.json").read_text())\nassert verification["status"] == "passed" and verification["models_each_analysis"] == 20\ndef table(name): return pd.read_csv(OUT / name)\ndef figure(name): display(Image(filename=str(ROOT / "figures" / name)))\ndisplay(verification)'),
+        md("## Analysis B — Data and prediction visualization\n\nData plots describe the original sample. Predictive comparisons use the same 41,930 later test loans, saved aligned probabilities and frozen development thresholds. Histograms, calibration, confusion, gains/lift and grade/year rates are generated for every model. PCA/t-SNE use the explicitly recorded 10,000-loan target-stratified sample."),
+        code('display(table("analysis_B/class_balance.csv"))\ndisplay(json.loads((OUT / "analysis_B/projection_method.json").read_text()))\nfor f in ["class_balance.png", "feature_distributions.png", "pca_2d.png", "tsne_2d.png"]: figure("analysis_B/"+f)'),
+        code('display(table("analysis_B/prediction_metrics.csv"))\ndisplay(table("analysis_B/decile_default_rates.csv"))\ndisplay(table("analysis_B/predicted_actual_group_rates.csv"))\nfor f in ["roc_all_models.png", "pr_all_models.png"]: figure("analysis_B/"+f)\ndisplay(Markdown("[Every model diagnostic panel and data figure](../docs/CHECKPOINT_5_FIGURES.md)"))'),
+        md((OUT / "analysis_B/findings.md").read_text(encoding="utf-8")),
+        md("## Analysis C — Model efficiency\n\nThree fresh full-protocol fits per model, seed 42 and four CPU threads. Inference is warmed, end to end, with ten 1,000-row batches and 100 individual rows. Sampled whole-worker peak RSS includes interpreter and data. Full-data and held-out-calibration fitting budgets are labelled separately."),
+        code('efficiency = table("analysis_C/efficiency.csv")\nassert efficiency.model_id.nunique() == 20\ndisplay(efficiency)\ndisplay(table("analysis_C/training_repeats.csv"))\nfor f in ["fit_mean_seconds.png", "auc_vs_single_mean_ms.png", "auc_vs_model_MB.png"]: figure("analysis_C/"+f)'),
+        md((OUT / "analysis_C/findings.md").read_text(encoding="utf-8")),
+        md("## Analysis F — Interpretability and explainability\n\nShared grouped permutation experiments compare every final probability function. Native statistics and supported Tree SHAP explain the encoded base estimator; calibrated-output local explanations use grouped marginal Shapley in probability units. Five common features receive PDP/ICE and sensitivity views for all models. See the full figure index for all 60 anonymized local waterfalls."),
+        code('importance = table("analysis_F/permutation_summary.csv")\nassert importance.model_id.nunique() == 20\ndisplay(importance.sort_values("mean_auc_drop", ascending=False))\ndisplay(table("analysis_F/top15_rank_correlation.csv"))\ndisplay(pd.DataFrame(json.loads((OUT / "analysis_F/methods.json").read_text())))\ndisplay(table("analysis_F/offer_signal_refit_ablation.csv"))\nfigure("analysis_F/top15_rank_correlation.png")\nfigure("analysis_F/permutation/lightgbm__sigmoid.png")'),
+        code('checks = table("analysis_F/local_additivity_checks.csv")\nassert len(checks) == 60 and checks.additivity_residual.abs().lt(1e-6).all()\ndisplay(checks)\nfigure("analysis_F/effects/lightgbm__sigmoid_pdp_ice.png")\nfigure("analysis_F/local/lightgbm__sigmoid_borderline.png")\nfrom src.explain import explain\n# UI: explain(loaded_model, raw_row, background=representative_training_rows)\n# Raw borrower rows and individual attribution records are deliberately not displayed.'),
+        md((OUT / "analysis_F/findings.md").read_text(encoding="utf-8")),
+        md("## Complete figure list and reproducibility evidence\n\n[All figures](../docs/CHECKPOINT_5_FIGURES.md) · [Report](../docs/CHECKPOINT_5_REPORT.md)\n\nThe figure manifest records dimensions, DPI, bytes and SHA-256. The provenance file records source/data/registry fingerprints and dependency versions. Private caches and individual borrower records remain outside Git."),
+        code('figures = table("figure_manifest.csv")\nassert figures.dpi.ge(150).all()\ndisplay(figures[["analysis", "path", "dpi", "width", "height"]])\nprint("All three analyses cover every final artifact; no frozen selection was changed.")')]
+    notebook = nbformat.v4.new_notebook(cells=cells, metadata={"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}})
+    nbformat.write(notebook, ROOT / "notebooks/04_analyses.ipynb")
+
+
+def stage(name, function):
+    started = datetime.now(timezone.utc).isoformat()
+    clock = perf_counter()
+    function()
+    path = OUT / "stage_timing.json"
+    timing = json.loads(path.read_text()) if path.exists() else {}
+    timing[name] = {"started_utc": started, "finished_utc": datetime.now(timezone.utc).isoformat(),
+                    "wall_seconds": perf_counter() - clock}
+    atomic_json(path, timing)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--stage", choices=["all", "efficiency", "visualization", "explainability", "report", "verify"], default="all")
+    args = parser.parse_args()
+    from .analysis_C import run as efficiency
+    from .analysis_B import run as visualization
+    from .analysis_F import run as explainability
+    for name, function in [("efficiency", efficiency), ("visualization", visualization), ("explainability", explainability), ("report", report)]:
+        if args.stage in ("all", name):
+            stage(name, function)
+    if args.stage == "verify":
+        print(json.dumps(verify(), indent=2))
+
+
+if __name__ == "__main__":
+    main()

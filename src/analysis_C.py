@@ -87,10 +87,14 @@ def worker(model_id, repeat, destination):
     # Verify the repeated fit without using test labels or changing saved models.
     check = fitted.predict_proba(fit.drop(columns="target").iloc[:5])[:, 1]
     assert np.isfinite(check).all()
+    memory = psutil.Process().memory_info()
+    # Windows venv python.exe can be a redirector: query the actual worker itself.
+    own_peak = int(getattr(memory, "peak_wset", memory.rss))
     atomic_json(Path(destination), {"model_id": model_id, "repeat": repeat,
         "fit_seconds": fit_seconds + map_seconds, "base_fit_seconds": fit_seconds,
         "calibration_fit_seconds": map_seconds, "fit_rows": len(fit), "seed": SEED,
-        "baseline_rss_bytes": before, "threads": JOBS, **complexity(pipeline)})
+        "baseline_rss_bytes": before, "worker_peak_rss_bytes": own_peak,
+        "threads": JOBS, **complexity(pipeline)})
 
 
 def run(repeats=3):
@@ -119,13 +123,21 @@ def run(repeats=3):
                     monitor, peak = psutil.Process(process.pid), 0
                     while process.poll() is None:
                         try:
-                            peak = max(peak, monitor.memory_info().rss)
+                            processes = [monitor, *monitor.children(recursive=True)]
+                            total = 0
+                            for child in processes:
+                                try:
+                                    total += child.memory_info().rss
+                                except psutil.NoSuchProcess:
+                                    pass
+                            peak = max(peak, total)
                         except psutil.NoSuchProcess:
                             pass
                         time.sleep(.02)
                     if process.returncode:
                         raise RuntimeError(f"Efficiency fit failed; see {log.name}")
                 value = json.loads(path.read_text())
+                peak = max(peak, value["worker_peak_rss_bytes"])
                 value.update(peak_process_rss_bytes=peak,
                              rss_increase_over_fit_baseline_bytes=max(0, peak - value["baseline_rss_bytes"]))
                 atomic_json(path, value)
