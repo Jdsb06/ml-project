@@ -81,6 +81,17 @@ The training partition still ends in 2016. The benchmark fits through 2015 and h
 
 The run writes local pipelines and `models/model_registry.json`, plus validation and test score Parquets in `results/`. It appends the test benchmark to `results/metrics.csv`. Keep the run outputs together when sharing model artifacts.
 
+## Checkpoint 6 cost analysis and app
+
+Run the notebook after fitting the model registry. It tunes the approval policies on 2016 validation, reports their later test performance, and regenerates the [Head of Risk memo](report/memo_head_of_risk.md).
+
+```bash
+jupyter-execute --inplace --timeout=300 notebooks/05_cost_sensitive.ipynb
+streamlit run app/app.py
+```
+
+See the [app guide](app/README.md) for scoring, verification, and screenshot instructions.
+
 ## Repository map
 
 | Path | Purpose |
