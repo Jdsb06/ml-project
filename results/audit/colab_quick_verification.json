@@ -1,0 +1,30 @@
+{
+  "notebook_url": "https://colab.research.google.com/drive/12BNhMZz9JRQjQQgdKnnZQypBT1uPJa7M",
+  "research_source_bundle_commit": "9359e61",
+  "archive_sha256": "55c16f75120f897683f02e7aabcf080d0e4a20c4832feb1d592cfa941bd62a2d",
+  "full_sample_notebooks_completed": ["01_eda.ipynb", "02_preprocessing.ipynb", "03_benchmarking.ipynb"],
+  "full_sample_saved_analysis_notebooks_completed": ["04_analyses.ipynb"],
+  "research_cohort": {"sample": 50000, "train": 41614, "test": 8386},
+  "research_final_artifacts_loaded_in_fresh_processes": 20,
+  "research_default_model": "lightgbm",
+  "research_tuning_trials": 100,
+  "research_pca_configurations": 27,
+  "research_calibration_finalists": ["catboost", "gradient_boosting", "pca_logistic"],
+  "checkpoint4_tests_before_app_and_analyses": {"passed": 90, "failed": 0, "skipped": 9, "errors": 0},
+  "research_notebooks_completed": ["03b_hyperparameter_tuning.ipynb", "04_analyses.ipynb", "05_cost_sensitive.ipynb", "06_theory_demos.ipynb"],
+  "research_app_tests": {"passed": 7, "failed": 0, "skipped": 0, "wall_seconds": 122.93},
+  "research_final_tests": {"passed": 98, "failed": 0, "skipped": 1, "errors": 0, "wall_seconds": 302.65},
+  "research_analysis_replay": {
+    "status": "passed",
+    "models_each_analysis": 20,
+    "training_repeats": 60,
+    "local_explanations": 60,
+    "tree_shap_artifacts": 12,
+    "figures": 206,
+    "offer_ablation_reference": "matched development refit",
+    "registry_sha256": "49e1021d8012fe2b213203614f1242bbf2cf36b8d15fd3030558592919c2965b",
+    "verified_utc": "2026-11-29T20:54:00.209359+00:00"
+  },
+  "research_run_completed": true,
+  "resume_note": "The first run stopped in pytest setup after fitting and checking all 20 artifacts. The continuation used those artifacts, the repaired test temp directory and the Drive cache. The reduced cohort selected different calibration finalists, so the offer-signal ablation used a matched LightGBM development refit."
+}
