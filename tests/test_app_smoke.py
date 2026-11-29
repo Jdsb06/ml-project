@@ -127,6 +127,9 @@ def test_streamlit_tabs_and_single_offer(artifacts):
     assert next(metric.value for metric in app.metric if metric.label == "Decision") == "Decline"
     app.slider(key="cost_ratio").set_value(5).run()
     assert app.slider(key=f"threshold_{registry['default_model']}").value == 0.0
+    optimum = best_threshold(cost_curve(validation.target, validation[registry["default_model"]], 5))
+    threshold = next(metric.value for metric in app.metric if metric.label == "Validation optimum")
+    assert threshold == f"{optimum:.3%}"
 
 
 def test_streamlit_can_explain_every_final_artifact(artifacts):

@@ -182,7 +182,8 @@ def test_notebook_end_to_end_on_explicitly_synthetic_data(chronological_loans, t
     notebook = nbformat.read(root / "notebooks/03_benchmarking.ipynb", as_version=4)
     config = next(cell for cell in notebook.cells if cell.cell_type == "code")
     config.source = config.source.replace('DATA_DIR = ROOT / "data/processed"', f"DATA_DIR = Path({str(data)!r})")
-    config.source = config.source.replace("OUTPUT_ROOT = ROOT", f"OUTPUT_ROOT = Path({str(output)!r})")
+    config.source = config.source.replace('OUTPUT_ROOT = ROOT / ".benchmark_runs" / "baseline-replay"',
+                                          f"OUTPUT_ROOT = Path({str(output)!r})")
     config.source = config.source.replace("N_JOBS = 4", "N_JOBS = 1")
     NotebookClient(notebook, timeout=240, kernel_name="synthetic-smoke",
                    resources={"metadata": {"path": str(root / "notebooks")}}).execute()
