@@ -23,7 +23,7 @@ from .evaluate import evaluate, f1_optimal_threshold, probability_diagnostics, t
 from .features import linear_preprocessor
 from .feature_dictionary import MEANINGS
 from .model_loading import RawPredictor
-from .models import FAMILIES, MODEL_NAMES, MODEL_REGISTRY
+from .models import EXTRA_BOOSTERS, FAMILIES, MODEL_NAMES, MODEL_REGISTRY
 from .pca_experiments import run_pca
 from .temporal import ROOT, development_partitions, row_hashes
 from .tune import atomic_csv, atomic_json, positive_probability, run_search
@@ -268,6 +268,8 @@ def final_experiments(data_dir=ROOT / "data/processed", out=ROOT / "results/chec
             "selected_deployment_model": model_id == selected_id}
         if source == "pca_comparator":
             entry["display_name"] = f"PCA + {extra_name} ({method})"
+        if entry["source_model"] in EXTRA_BOOSTERS:
+            entry["display_name"] += " (extra)"
         run_metadata = json.loads((out / "run.json").read_text())
         entry.update(experiment_run_id=run_metadata["run_id"], library_versions=run_metadata["versions"])
         underlying = predictor.base_pipeline

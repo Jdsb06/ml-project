@@ -34,11 +34,12 @@ from .tune import atomic_csv, atomic_json
 def complexity(pipeline):
     est = pipeline.named_steps["estimator"]
     name = type(est).__name__
-    result = {"estimator": name, "trees": 0, "nodes": None, "observed_max_depth": None,
+    result = {"estimator": name, "trees": 0, "nodes": None, "leaves": None, "observed_max_depth": None,
               "linear_coefficients": None, "configured_depth": est.get_params().get("max_depth", est.get_params().get("depth")),
               "pca_components": getattr(pipeline.named_steps.get("pca"), "n_components_", None)}
     if hasattr(est, "tree_"):
-        result.update(trees=1, nodes=int(est.tree_.node_count), observed_max_depth=int(est.tree_.max_depth))
+        result.update(trees=1, nodes=int(est.tree_.node_count), leaves=est.get_n_leaves(),
+                      observed_max_depth=int(est.tree_.max_depth))
     elif hasattr(est, "estimators_"):
         trees = np.asarray(est.estimators_, dtype=object).ravel()
         if len(trees) and hasattr(trees[0], "tree_"):
@@ -172,7 +173,7 @@ def run(repeats=3):
             "peak_rss_mean_MiB": group.peak_process_rss_bytes.mean() / 2**20,
             "peak_rss_max_MiB": group.peak_process_rss_bytes.max() / 2**20,
             "model_MB": entry["model_bytes"] / 1e6,
-            **{k: group.iloc[0][k] for k in ("estimator", "trees", "nodes", "observed_max_depth", "configured_depth", "linear_coefficients", "pca_components")}})
+            **{k: group.iloc[0][k] for k in ("estimator", "trees", "nodes", "leaves", "observed_max_depth", "configured_depth", "linear_coefficients", "pca_components")}})
         del model
         gc.collect()
         print(f"Efficiency inference complete: {model_id}", flush=True)

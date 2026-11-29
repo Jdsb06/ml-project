@@ -71,9 +71,12 @@ MODEL_NAMES = (
     "decision_tree", "random_forest", "adaboost", "gradient_boosting", "xgboost",
     "lightgbm", "catboost", "pca_logistic", "pca_random_forest", "logistic_baseline",
 )
+PRESCRIBED_BOOSTERS = ("adaboost", "gradient_boosting", "xgboost")
+EXTRA_BOOSTERS = ("lightgbm", "catboost")
 MODEL_REGISTRY = {name: partial(_build, name) for name in MODEL_NAMES}
 FAMILIES = {
-    **{name: "Boosting" for name in MODEL_NAMES[2:7]},
+    **dict.fromkeys(PRESCRIBED_BOOSTERS, "Boosting"),
+    **dict.fromkeys(EXTRA_BOOSTERS, "Boosting (extra)"),
     "decision_tree": "Decision Tree", "random_forest": "Random Forest",
     "pca_logistic": "PCA", "pca_random_forest": "PCA", "logistic_baseline": "Reference baseline",
 }

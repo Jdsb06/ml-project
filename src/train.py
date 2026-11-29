@@ -59,13 +59,13 @@ def model_specs(jobs):
                 subsample=0.85, colsample_bytree=0.85, n_jobs=jobs, random_state=SEED,
             )),
         ]),
-        ("lightgbm", "LightGBM", "tree", [
+        ("lightgbm", "LightGBM (extra)", "tree", [
             ("model", LGBMClassifier(
                 n_estimators=180, num_leaves=15, learning_rate=0.05, colsample_bytree=0.85,
                 verbosity=-1, n_jobs=jobs, random_state=SEED,
             )),
         ]),
-        ("catboost", "CatBoost", "tree", [
+        ("catboost", "CatBoost (extra)", "tree", [
             ("model", CatBoostClassifier(
                 iterations=220, depth=5, learning_rate=0.05, thread_count=jobs, random_seed=SEED,
                 verbose=False, allow_writing_files=False,
