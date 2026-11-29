@@ -209,10 +209,19 @@ def feature_effects(model, entry, train, ice_rows, local_rows, features, groups,
 def offer_ablation(train, folder):
     """Paired development-only refit, with fixed LightGBM parameters and partitions."""
     parts = development_partitions(train, pd.read_parquet(ROOT / "data/processed/issue_months.parquet"))
-    fit = train.loc[train.issue_year.le(2015)].drop(columns=OFFER, errors="ignore")
+    original_fit = train.loc[train.issue_year.le(2015)]
+    fit = original_fit.drop(columns=OFFER, errors="ignore")
     cal, selection = parts["calibration"], parts["selection"]
-    baseline = load_model("lightgbm__sigmoid")
+    model_ids = {entry["model_id"] for entry in registry()["models"]}
+    has_reference = "lightgbm__sigmoid" in model_ids
+    baseline = load_model("lightgbm__sigmoid" if has_reference else "lightgbm")
     pipeline, _ = unwrap(baseline)
+    if not has_reference:
+        # LightGBM can miss the calibration shortlist on a different cohort.
+        reference = clone(pipeline)
+        _fit(reference, "lightgbm", original_fit)
+        baseline = CalibratedPipeline(reference, "sigmoid")
+        baseline.fit_calibrator(cal.drop(columns="target"), cal.target)
     ablated = clone(pipeline)
     fit_seconds = _fit(ablated, "lightgbm", fit)
     mapped = CalibratedPipeline(ablated, "sigmoid")
@@ -224,7 +233,8 @@ def offer_ablation(train, folder):
                      **evaluate(selection.target, positive_probability(model, X)),
                      "removed_fields": ",".join(OFFER) if name.startswith("refit") else "",
                      "ablation_fit_seconds": fit_seconds if name.startswith("refit") else np.nan,
-                     "ablation_threads": ABLATION_THREADS})
+                     "ablation_threads": ABLATION_THREADS,
+                     "reference_fit": "frozen benchmark artifact" if has_reference else "matched development refit"})
     atomic_csv(folder / "offer_signal_refit_ablation.csv", pd.DataFrame(rows))
     return rows
 

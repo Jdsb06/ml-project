@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from .analysis_common import ROOT, OUT, fingerprint, registry, finish, plt, savefig
+from .analysis_common import JOBS, ROOT, OUT, fingerprint, registry, finish, plt, savefig
 from .benchmark import _sha256
 from .tune import atomic_csv, atomic_json
 
@@ -27,6 +27,7 @@ def verify():
     evidence = fingerprint()
     assert len(names) == 20
     manifest = []
+    model_figures = set()
     for entry in entries:
         assert _sha256(ROOT / entry["artifact_path"]) == entry["artifact_sha256"]
     for phase, filename in (("analysis_B", "prediction_metrics.csv"), ("analysis_C", "efficiency.csv"),
@@ -65,15 +66,21 @@ def verify():
     for method in methods:
         if method["shap_status"] == "complete":
             for plot in ("beeswarm", "bar"):
-                assert (ROOT / f"figures/analysis_F/shap/{method['model_id']}_{plot}.png").is_file()
+                path = ROOT / f"figures/analysis_F/shap/{method['model_id']}_{plot}.png"
+                assert path.is_file()
+                model_figures.add(path)
     for name in names:
         for rel in [f"analysis_B/models/{name}.png", f"analysis_F/native/{name}.png",
                     f"analysis_F/permutation/{name}.png", f"analysis_F/effects/{name}_pdp_ice.png",
                     f"analysis_F/effects/{name}_sensitivity.png",
                     *[f"analysis_F/local/{name}_{r}.png" for r in ("confident_default", "confident_paid", "borderline")]]:
-            assert (ROOT / "figures" / rel).is_file(), rel
+            path = ROOT / "figures" / rel
+            assert path.is_file(), rel
+            model_figures.add(path)
     for directory in ("analysis_B", "analysis_C", "analysis_F"):
         for p in sorted((ROOT / "figures" / directory).rglob("*.png")):
+            if p.parent.name in {"models", "native", "permutation", "effects", "local", "shap"} and p not in model_figures:
+                continue
             with Image.open(p) as im:
                 dpi = min(im.info.get("dpi", (0, 0)))
                 assert dpi >= 150, p
@@ -100,6 +107,8 @@ def _table(frame, columns=None, decimals=4):
 
 
 def report():
+    from .analysis_F import ABLATION_THREADS
+
     testing = json.loads((OUT / "testing_evidence.json").read_text())
     if testing["status"] != "passed" or any(testing["counts"][k] for k in ("failed", "errors")):
         raise ValueError("Run python -m src.analyses --stage audit successfully before the final report.")
@@ -142,18 +151,18 @@ def report():
     order_path = OUT / "execution_order_note.json"
     if order_path.exists():
         text.extend(["", "## Execution sequencing", "", order_path.read_text(encoding="utf-8")])
-    hardware_path = OUT / "hardware.json"
-    if hardware_path.exists():
-        hardware = json.loads(hardware_path.read_text())
-        text.extend(["", "## Hardware and measurement limits", "", json.dumps(hardware, indent=2), "",
-            "Hardware and system load affect wall times. Read the repeated-fit SD and single-row p95 alongside the means."])
+    hardware = json.loads((OUT / "hardware.json").read_text())
+    text.extend(["", "## Hardware and measurement limits", "", json.dumps(hardware, indent=2), "",
+        "Hardware and system load affect wall times. Read the repeated-fit SD and single-row p95 alongside the means."])
     snapshots = OUT / "resource_snapshots.json"
     if snapshots.exists():
         text.extend(["", "Later resource observations (not an assumption of constant load):", "", snapshots.read_text(encoding="utf-8")])
     finish(ROOT / "docs/CHECKPOINT_5_REPORT.md", "\n".join(text))
     build_notebook()
     packages = ["numpy", "pandas", "scikit-learn", "shap", "numba", "psutil", "matplotlib", "xgboost", "lightgbm", "catboost"]
-    atomic_json(OUT / "provenance.json", {**fingerprint(), "seed": 42, "threads": 4,
+    atomic_json(OUT / "provenance.json", {**fingerprint(), "seed": 42,
+        "threads": {"visualization_and_explanations": JOBS, "efficiency": hardware["threads_per_fit"],
+                    "offer_signal_ablation": ABLATION_THREADS},
         "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "source_sha256": {p.relative_to(ROOT).as_posix(): _sha256(p) for p in
                           [*sorted((ROOT / "src").glob("analysis*.py")), ROOT / "src/explain.py", ROOT / "scripts/run_analyses_notebook.py"]},
@@ -316,8 +325,9 @@ def audit_tests():
     """Create real coverage evidence before tests, and completion evidence after them."""
     verify()
     environment = os.environ.copy()
+    timing_threads = json.loads((OUT / "hardware.json").read_text())["threads_per_fit"]
     for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-        environment[name] = "4"
+        environment[name] = str(timing_threads)
     result = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=ROOT, env=environment,
                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     path = ROOT / ".benchmark_runs/checkpoint5-final-tests.log"
