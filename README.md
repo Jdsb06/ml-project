@@ -36,20 +36,24 @@ On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activat
    ```bash
    python -m src.data --out data/processed/sample.parquet --skip-baseline
    ```
-3. Run EDA, preprocessing, and the Checkpoint 3 benchmark:
+3. Run the notebooks in separate kernels from the pinned environment.
    ```bash
-   jupyter-execute --inplace --timeout=300 notebooks/01_eda.ipynb notebooks/02_preprocessing.ipynb
-   python scripts/run_benchmark_notebook.py
+   python scripts/execute_notebooks.py notebooks/01_eda.ipynb notebooks/02_preprocessing.ipynb notebooks/03_benchmarking.ipynb
    ```
-4. Run Checkpoint 4 tuning/calibration and Checkpoint 5 analyses (B, C, F):
+4. For a new full research run, move the published results directories to backup locations or work in a disposable clone. The tuning and analysis jobs require each output directory to be empty or to belong to a compatible run.
    ```bash
+   mkdir -p .checkpoint4 .checkpoint5
+   mv results/checkpoint4 .checkpoint4/reference-results
+   mv results/checkpoint5 .checkpoint5/reference-results
    python -m src.checkpoint4 --mode standard --jobs 4
+   python -m src.checkpoint4_report
    python -m src.analyses
+   python scripts/execute_notebooks.py notebooks/03b_hyperparameter_tuning.ipynb notebooks/04_analyses.ipynb
    ```
-5. Train the app registry, run the cost-sensitive analysis, and launch the Streamlit UI:
+5. Publish the verified benchmark artifacts to the app registry, run the cost-sensitive notebook, and launch Streamlit.
    ```bash
    python -m src.train --jobs 2
-   jupyter-execute --inplace --timeout=300 notebooks/05_cost_sensitive.ipynb
+   python scripts/execute_notebooks.py notebooks/05_cost_sensitive.ipynb
    streamlit run app/app.py
    ```
 
@@ -59,7 +63,7 @@ For the course alignment experiments, run `python -m src.course_experiments --jo
 
 ### Google Colab and Drive
 
-Open a notebook in the authorized Colab account, mount Drive, and set these variables before running repository commands. Use Python 3.12 for the pinned dependencies and for the notebook kernels that run the project.
+Open the [Colab audit notebook](https://colab.research.google.com/drive/12BNhMZz9JRQjQQgdKnnZQypBT1uPJa7M) in the authorized account. Colab's host Python can differ from the pinned Python 3.12 project environment. Run the project commands with the `.venv/bin/python` executable, and use `scripts/execute_notebooks.py` so each notebook starts a fresh kernel from the same environment.
 
 ```python
 import os
@@ -71,6 +75,8 @@ os.environ['LENDINGCLUB_CACHE_DIR'] = '/content/drive/MyDrive/morpheus_cache'
 ```
 
 Run step 2 from the repository root. It reads the archive in chunks, filters to resolved loans and drops excluded fields before writing a Parquet cache. Subsequent runs reuse the cache while the source path, size, and modification time match. Sample, training, test, and 2016 issue-month files go beside `--out`. Keep the issue-month file with those splits for the temporal tuning and calibration steps. `python -m src.temporal` can recover that file for older processed datasets.
+
+The preparation command, the benchmark's per-model timeout and fallback sample, and the tuning trial budget control different stages. For a small end-to-end execution check, use a separate clone, pass `--sample-size 50000` to data preparation, and preserve the published results for reference. Use `python -m src.tune --mode smoke` for the tuning-only check. Compare published metrics only with runs that use the complete benchmark sample and the corresponding recipe.
 
 ## Results Summary
 
