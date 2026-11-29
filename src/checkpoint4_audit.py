@@ -17,11 +17,11 @@ def run_audit(out=ROOT / "results/checkpoint4"):
     run = json.loads((out / "run.json").read_text())
     if _sha256(ROOT / "results/metrics.csv") != run["baseline_metrics_sha256"]:
         raise ValueError("The preserved baseline summary changed during the experiment.")
+    log = ROOT / ".benchmark_runs/checkpoint4-audit.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
     result = subprocess.run([sys.executable, "-m", "pytest", "-q",
                              "--basetemp=.benchmark_runs/checkpoint4-audit"], cwd=ROOT,
                             capture_output=True, text=True)
-    log = ROOT / ".benchmark_runs/checkpoint4-audit.log"
-    log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(result.stdout + result.stderr, encoding="utf-8")
     counts = {name: 0 for name in ("passed", "failed", "skipped", "errors")}
     for number, name in re.findall(r"(\d+)\s+(passed|failed|skipped|errors?)\b", result.stdout):
