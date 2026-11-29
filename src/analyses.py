@@ -84,7 +84,7 @@ def verify():
     atomic_csv(OUT / "figure_manifest.csv", pd.DataFrame(manifest))
     value = {"status": "passed", "models_each_analysis": len(names), "training_repeats": len(fits),
              "local_explanations": len(local), "tree_shap_artifacts": len(expected_shap), "figures": len(manifest),
-             "baseline_preserved": True, "model_checksums_preserved": True,
+             "test_rows": test_rows, "baseline_preserved": True, "model_checksums_preserved": True,
              "registry_sha256": evidence["registry"], "verified_utc": datetime.now(timezone.utc).isoformat()}
     atomic_json(OUT / "verification.json", value)
     return value
@@ -223,6 +223,8 @@ def format_nominal_findings():
     folder = OUT / "analysis_F"
     data = pd.read_csv(folder / "partial_dependence.csv")
     home = data.loc[data.feature.eq("home_ownership")].pivot(index="model_id", columns="grid_value", values="pdp_probability")
+    if not {"RENT", "OWN", "MORTGAGE"}.issubset(home.columns):
+        return
     rent, own = home.RENT - home.MORTGAGE, home.OWN - home.MORTGAGE
     counts = pd.read_parquet(ROOT / "data/processed/train.parquet", columns=["home_ownership"]).home_ownership.value_counts()
     replacement = (f"- home_ownership is nominal, with no increasing numeric order. Relative to MORTGAGE, "
@@ -277,9 +279,11 @@ def structure_table():
 
 def build_notebook():
     md, code = nbformat.v4.new_markdown_cell, nbformat.v4.new_code_cell
+    chosen = registry()["selected_model"]
+    test_rows = len(pd.read_parquet(ROOT / "data/processed/test.parquet", columns=["target"]))
     cells = [md("# Checkpoint 5 — systematic analyses B, C and F\n\nAll 20 final Checkpoint 4 artifacts are covered. This notebook presents the genuine saved experiments. Run `python -m src.analyses` from the repository root to reproduce computation, then execute this notebook. Models, parameters and development thresholds remain frozen."),
         code('from pathlib import Path\nimport json, sys\nimport pandas as pd\nfrom IPython.display import display, Image, Markdown\npd.set_option("display.max_columns", 80)\npd.set_option("display.max_rows", 100)\npd.set_option("display.max_colwidth", 120)\nROOT = Path.cwd().resolve()\nif ROOT.name == "notebooks": ROOT = ROOT.parent\nsys.path.insert(0, str(ROOT))\nOUT = ROOT / "results/checkpoint5"\nverification = json.loads((OUT / "verification.json").read_text())\nassert verification["status"] == "passed" and verification["models_each_analysis"] == 20\ndef table(name): return pd.read_csv(OUT / name)\ndef figure(name): display(Image(filename=str(ROOT / "figures" / name)))\ndisplay(verification)'),
-        md("## Analysis B — Data and prediction visualization\n\nData plots describe the original sample. Predictive comparisons use the same 41,930 later test loans, saved aligned probabilities and frozen development thresholds. Histograms, calibration, confusion, gains/lift and grade/year rates are generated for every model. PCA/t-SNE use the explicitly recorded 10,000-loan target-stratified sample."),
+        md(f"## Analysis B — Data and prediction visualization\n\nData plots describe the modeling sample. Predictive comparisons use the same {test_rows:,} later test loans, saved aligned probabilities and frozen development thresholds. Histograms, calibration, confusion, gains/lift and grade/year rates are generated for every model. The projection metadata records the target-stratified PCA and t-SNE sample."),
         code('display(table("analysis_B/class_balance.csv"))\ndisplay(json.loads((OUT / "analysis_B/projection_method.json").read_text()))\nfor f in ["class_balance.png", "feature_distributions.png", "pca_2d.png", "tsne_2d.png"]: figure("analysis_B/"+f)'),
         code('display(table("analysis_B/prediction_metrics.csv"))\ndeciles = table("analysis_B/decile_default_rates.csv")\ndisplay(deciles.pivot(index="model_id", columns="decile", values="actual_rate"))\nrates = table("analysis_B/predicted_actual_group_rates.csv")\nfor feature in ["grade", "issue_year"]: display(rates.loc[rates.feature.eq(feature)].pivot(index="model_id", columns="group", values=["actual_rate", "predicted_rate"]))\nfor f in ["roc_all_models.png", "pr_all_models.png"]: figure("analysis_B/"+f)\ndisplay(Markdown("[Every model diagnostic panel and data figure](../docs/CHECKPOINT_5_FIGURES.md)"))'),
         md((OUT / "analysis_B/findings.md").read_text(encoding="utf-8")),
@@ -287,8 +291,8 @@ def build_notebook():
         code('efficiency = table("analysis_C/efficiency.csv")\nassert efficiency.model_id.nunique() == 20\ndisplay(efficiency)\ndisplay(table("analysis_C/training_repeats.csv"))\ndisplay(table("analysis_C/model_structure.csv"))\nfor f in ["fit_mean_seconds.png", "auc_vs_single_mean_ms.png", "auc_vs_model_MB.png"]: figure("analysis_C/"+f)'),
         md((OUT / "analysis_C/findings.md").read_text(encoding="utf-8")),
         md("## Analysis F — Interpretability and explainability\n\nShared grouped permutation experiments compare every final probability function. Native statistics and supported Tree SHAP explain the encoded base estimator; calibrated-output local explanations use grouped marginal Shapley in probability units. Five common features receive PDP/ICE and sensitivity views for all models. See the full figure index for all 60 anonymized local waterfalls."),
-        code('importance = table("analysis_F/permutation_summary.csv")\nassert importance.model_id.nunique() == 20\ndisplay(importance.sort_values("mean_auc_drop", ascending=False))\ndisplay(table("analysis_F/top15_rank_correlation.csv"))\ndisplay(pd.DataFrame(json.loads((OUT / "analysis_F/methods.json").read_text())))\ndisplay(table("analysis_F/offer_signal_refit_ablation.csv"))\nfigure("analysis_F/top15_rank_correlation.png")\nfigure("analysis_F/permutation/lightgbm__sigmoid.png")'),
-        code('checks = table("analysis_F/local_additivity_checks.csv")\nassert len(checks) == 60 and checks.additivity_residual.abs().lt(1e-6).all()\ndisplay(checks)\nfigure("analysis_F/effects/lightgbm__sigmoid_pdp_ice.png")\nfigure("analysis_F/local/lightgbm__sigmoid_borderline.png")\nfrom src.explain import explain\n# UI: explain(loaded_model, raw_row, background=representative_training_rows)\n# Raw borrower rows and individual attribution records are deliberately not displayed.'),
+        code('importance = table("analysis_F/permutation_summary.csv")\nassert importance.model_id.nunique() == 20\ndisplay(importance.sort_values("mean_auc_drop", ascending=False))\ndisplay(table("analysis_F/top15_rank_correlation.csv"))\ndisplay(pd.DataFrame(json.loads((OUT / "analysis_F/methods.json").read_text())))\ndisplay(table("analysis_F/offer_signal_refit_ablation.csv"))\nfigure("analysis_F/top15_rank_correlation.png")\n' + f'figure("analysis_F/permutation/{chosen}.png")'),
+        code('checks = table("analysis_F/local_additivity_checks.csv")\nassert len(checks) == 60 and checks.additivity_residual.abs().lt(1e-6).all()\ndisplay(checks)\n' + f'figure("analysis_F/effects/{chosen}_pdp_ice.png")\nfigure("analysis_F/local/{chosen}_borderline.png")\n' + 'from src.explain import explain\n# UI: explain(loaded_model, raw_row, background=representative_training_rows)'),
         md((OUT / "analysis_F/findings.md").read_text(encoding="utf-8")),
         md("## Complete figure list and reproducibility evidence\n\n[All figures](../docs/CHECKPOINT_5_FIGURES.md) · [Report](../docs/CHECKPOINT_5_REPORT.md)\n\nThe figure manifest records dimensions, DPI, bytes and SHA-256. The provenance file records source/data/registry fingerprints and dependency versions. Private caches and individual borrower records remain outside Git."),
         code('figures = table("figure_manifest.csv")\nassert figures.dpi.ge(150).all()\ndisplay(figures[["analysis", "path", "dpi", "width", "height"]])\nprint("All three analyses cover every final artifact; no frozen selection was changed.")')]
