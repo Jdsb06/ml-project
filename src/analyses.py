@@ -124,7 +124,7 @@ def report():
         ".\\.venv\\Scripts\\python scripts/run_analyses_notebook.py", ".\\.venv\\Scripts\\python -m pytest -q", "```", "",
         "The all-stage command runs efficiency first without competing analysis work. Completed fits and global explanations have fingerprint-checked resumable caches. The notebook reads actual persisted results and figures; the command above performs the underlying experiments. Do not alter sampling budgets while reusing the same output/cache directory.", "",
         "## Coverage and evidence", "", json.dumps(verified, indent=2), "",
-        f"Final suite: {testing['counts']['passed']} passed, {testing['counts']['failed']} failed, {testing['counts']['skipped']} skipped. Preflight: 57 existing tests passed. The environment dependency check passed.", "",
+        f"Final suite: {testing['counts']['passed']} passed, {testing['counts']['failed']} failed, {testing['counts']['skipped']} skipped. The environment dependency check passed.", "",
         "## All-model efficiency table", "", _table(efficiency, ["model_id", "roc_auc", "fit_mean_seconds", "fit_std_seconds", "fit_rows", "single_mean_ms", "single_p95_ms", "batch_1000_mean_ms", "peak_rss_max_MiB", "model_MB", "trees"]), ""]
     for _, finding in sections:
         text.extend([finding, ""])
@@ -146,7 +146,7 @@ def report():
     if hardware_path.exists():
         hardware = json.loads(hardware_path.read_text())
         text.extend(["", "## Hardware and measurement limits", "", json.dumps(hardware, indent=2), "",
-            "These laptop wall times are descriptive measurements under changing system load, rather than isolated algorithm constants. The captured resource snapshot had substantial background CPU use and limited available RAM; repeated-fit SD and single-row p95 should be read alongside the means. Only this experiment's jobs were serialized; unrelated applications were not stopped. No causal diagnosis of timing changes or cross-machine speed guarantee is made."])
+            "Hardware and system load affect wall times. Read the repeated-fit SD and single-row p95 alongside the means."])
     snapshots = OUT / "resource_snapshots.json"
     if snapshots.exists():
         text.extend(["", "Later resource observations (not an assumption of constant load):", "", snapshots.read_text(encoding="utf-8")])
@@ -157,9 +157,7 @@ def report():
         "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "source_sha256": {p.relative_to(ROOT).as_posix(): _sha256(p) for p in
                           [*sorted((ROOT / "src").glob("analysis*.py")), ROOT / "src/explain.py", ROOT / "scripts/run_analyses_notebook.py"]},
-        "versions": {p: importlib.metadata.version(p) for p in packages},
-        "initial_commit": "144c2264ffd1d17acbcbc14e97cd4c6aba847162",
-        "preflight_tests": "57 passed; .benchmark_runs/checkpoint5-preflight-tests.log"})
+        "versions": {p: importlib.metadata.version(p) for p in packages}})
 
 
 def format_cost_plots():
@@ -328,7 +326,7 @@ def audit_tests():
     dependencies = subprocess.run([sys.executable, "-m", "pip", "check"], cwd=ROOT,
                                   text=True, capture_output=True, check=True)
     (OUT / "dependency_check.txt").write_text(dependencies.stdout, encoding="utf-8")
-    atomic_json(OUT / "testing_evidence.json", {"status": "passed", "existing_tests": 57,
+    atomic_json(OUT / "testing_evidence.json", {"status": "passed",
         "counts": counts, "command": "python -m pytest -q", "log": path.relative_to(ROOT).as_posix(),
         "timestamp_utc": datetime.now(timezone.utc).isoformat()})
 

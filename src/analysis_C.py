@@ -9,6 +9,7 @@ import argparse
 import gc
 import json
 import os
+import platform
 import subprocess
 import sys
 import time
@@ -110,6 +111,18 @@ def run(repeats=3):
     config = {**fingerprint(), "repeats": repeats, "jobs": JOBS, "seed": SEED,
               "source": _sha256(Path(__file__)), "common_source": _sha256(ROOT / "src/analysis_common.py")}
     assert_identity(folder / "run.json", config)
+    hardware = OUT / "hardware.json"
+    if not hardware.exists():
+        cpu = platform.processor()
+        cpuinfo = Path("/proc/cpuinfo")
+        if not cpu and cpuinfo.is_file():
+            cpu = next((line.partition(":")[2].strip() for line in cpuinfo.read_text().splitlines()
+                        if line.startswith("model name")), platform.machine())
+        memory = psutil.virtual_memory()
+        atomic_json(hardware, {"platform": platform.platform(), "python": platform.python_version(),
+            "cpu": cpu or platform.machine(), "logical_cpus": psutil.cpu_count(), "threads_per_fit": JOBS,
+            "ram_bytes": memory.total, "available_ram_bytes_at_start": memory.available,
+            "estimator_device": "CPU"})
     rows = []
     env = os.environ.copy()
     for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -205,13 +218,14 @@ def run(repeats=3):
     fastest = table.sort_values("single_mean_ms").iloc[0]
     best = table.sort_values("roc_auc", ascending=False).iloc[0]
     near = table.loc[table.roc_auc.ge(best.roc_auc - .01)].sort_values("single_mean_ms").iloc[0]
+    fit_sizes = ", ".join(f"{count:,}" for count in sorted(table.fit_rows.unique()))
     finish(folder / "findings.md", f"""# Findings and conclusions — Analysis C
 
 1. The fastest measured single-row artifact is **{fastest.model_id}**, {fastest.single_mean_ms:.2f} ± {fastest.single_std_ms:.2f} ms, with test AUC {fastest.roc_auc:.4f}. This includes input validation, feature engineering, preprocessing and prediction; a warmed model is already in memory.
 2. The highest AUC is **{best.model_id}**, {best.roc_auc:.4f}; among artifacts within 0.01 AUC of it, the lowest measured single-row mean is **{near.model_id}**, {near.single_mean_ms:.2f} ms. This is a post-hoc descriptive latency option, not a change to the frozen deployment selection.
 3. Training cost is measured using three fresh full-protocol fits per artifact. The slowest mean is {table.loc[table.fit_mean_seconds.idxmax(), 'model_id']} at {table.fit_mean_seconds.max():.2f} s. PCA can add preprocessing cost and rotate useful tree split directions, so fewer columns need not mean faster fitting.
 
-Use the Pareto plots to choose a cost constraint, rather than dividing AUC by time: AUC has a chance baseline and is not a ratio-scale benefit. Calibrated bases and their references use 153,604 rows through 2015, while full uncalibrated models use 208,070 rows through 2016. Compare these training budgets explicitly. All repetitions use seed 42, four CPU threads and fresh worker processes, sequentially, without simultaneous analysis computation. SD measures machine/runtime variation, not predictive uncertainty. Peak RSS uses the actual worker's OS high-water mark, including interpreter, inputs and loaded reference model; it excludes the venv redirector/controller and avoids active polling overhead. Tree/node and coefficient counts describe different structures and are not equivalent parameter counts. No deployment model, threshold or hyperparameter was changed using these test comparisons.
+Compare the Pareto frontier at the latency or memory budget relevant to the deployment. AUC has a chance baseline, so dividing it by time obscures the trade-off. The experiments use {fit_sizes} training rows depending on the artifact. Calibrated bases and their references are fitted through 2015, and full refits are fitted through 2016. Repetitions use seed 42, {JOBS} configured CPU threads and sequential fresh worker processes. SD measures variation across timing repeats. Peak RSS includes the interpreter, model and inputs in the worker. The tree, leaf, node and coefficient counts describe distinct structures. These results were produced after freezing model selection and thresholds.
 """)
     return table
 
