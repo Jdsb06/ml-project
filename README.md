@@ -301,7 +301,7 @@ python -m src.train --jobs 2
 
 The training partition still ends in 2016. The benchmark fits through 2015 and holds out 2016 for model selection and threshold tuning, so the saved estimator scores validation and the post-2016 test set without having fitted on either. The registry selects its default model by 2016 ROC-AUC. Test evaluation uses class-1 probabilities and stops publication if either cohort exceeds 0.85 ROC-AUC. Preprocessing is fitted once per model family and its fit time is included in each model’s recorded training time.
 
-The run writes local pipelines and `models/model_registry.json`, plus validation and test score Parquets in `results/`. It appends the test benchmark to `results/metrics.csv`. Keep the run outputs together when sharing model artifacts.
+The run writes local pipelines and `models/app_model_registry.json`, plus validation and test score Parquets in `results/`. It writes the app benchmark to `results/app_metrics.csv`. Keep the run outputs together when sharing model artifacts.
 
 ## Checkpoint 6 cost analysis and app
 

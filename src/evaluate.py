@@ -9,7 +9,6 @@ from sklearn.metrics import (
     brier_score_loss,
     confusion_matrix,
     f1_score,
-    precision_recall_curve,
     precision_score,
     precision_recall_curve,
     recall_score,
@@ -88,13 +87,6 @@ def threshold_counts(y_true, y_proba):
         thresholds, fpr, tpr = np.append(thresholds, 0), np.append(fpr, 1), np.append(tpr, 1)
     positives = int(y_true.sum())
     return thresholds, np.rint(fpr * (len(y_true) - positives)).astype(int), np.rint(tpr * positives).astype(int)
-
-
-def f1_optimal_threshold(y_true, y_proba):
-    """Maximize default-class F1 and prefer the higher threshold on ties."""
-    thresholds, fp, tp = threshold_counts(y_true, y_proba)
-    f1 = 2 * tp / (tp + fp + np.sum(y_true))
-    return float(thresholds[np.argmax(f1)])
 
 
 def append_metrics(

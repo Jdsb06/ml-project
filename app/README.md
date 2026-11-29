@@ -7,7 +7,7 @@ python -m src.train --jobs 2
 streamlit run app/app.py
 ```
 
-Open the local URL printed by Streamlit. The training command creates `models/model_registry.json`, the fitted pipeline files, and the validation and test score files in `results/`. Keep those files from the same run. The default model is selected by 2016 validation ROC-AUC.
+Open the local URL printed by Streamlit. The training command creates `models/app_model_registry.json`, the fitted pipeline files, and the validation and test score files in `results/`. Keep those files from the same run. The default model is selected by 2016 validation ROC-AUC.
 
 ```bash
 streamlit run app/app.py --server.headless=true

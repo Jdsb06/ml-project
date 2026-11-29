@@ -16,7 +16,7 @@ COUNT_FIELDS = ("open_acc", "delinq_2yrs")
 
 
 def read_registry(root=ROOT):
-    return json.loads((root / "models" / "model_registry.json").read_text(encoding="utf-8"))
+    return json.loads((root / "models" / "app_model_registry.json").read_text(encoding="utf-8"))
 
 
 def load_pipeline(model_file, root=ROOT):

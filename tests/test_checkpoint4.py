@@ -208,7 +208,10 @@ def test_final_registry_checksums_and_independent_inference_when_available():
     assert {m["model_id"] for m in registry["models"]} == {c["model_id"] for c in checks}
     assert all(c["status"] == "passed" and c["rows"] >= 5 for c in checks)
     for entry in registry["models"]:
-        assert _sha256(ROOT / entry["artifact_path"]) == entry["artifact_sha256"]
+        artifact = ROOT / entry["artifact_path"]
+        if not artifact.exists():
+            pytest.skip("Local final model artifacts must be transferred or reproduced.")
+        assert _sha256(artifact) == entry["artifact_sha256"]
 
 
 def test_synthetic_final_selection_persistence_and_fresh_processes(tmp_path, monkeypatch):

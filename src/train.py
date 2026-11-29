@@ -148,15 +148,18 @@ def train_models(root=ROOT, jobs=2):
         # Write only complete scoring runs. The registry is the last file published.
         for name, frame in scores.items():
             frame.to_parquet(stage / f"{name}_scores.parquet", index=False)
-        (stage / "model_registry.json").write_text(json.dumps(registry, indent=2) + "\n", encoding="utf-8")
+        (stage / "app_model_registry.json").write_text(json.dumps(registry, indent=2) + "\n", encoding="utf-8")
         for model_id, model in registry["models"].items():
             (stage / model["file"]).replace(model_dir / model["file"])
         for name in scores:
             (stage / f"{name}_scores.parquet").replace(results_dir / f"{name}_scores.parquet")
+        app_metrics_path = results_dir / "app_metrics.csv"
+        if app_metrics_path.exists():
+            app_metrics_path.unlink()
         for model_id, model in registry["models"].items():
             append_metrics(model_id, model["test_metrics"], model["train_seconds"],
-                           model["inference_seconds"], results_dir / "metrics.csv")
-        (stage / "model_registry.json").replace(model_dir / "model_registry.json")
+                           model["inference_seconds"], app_metrics_path)
+        (stage / "app_model_registry.json").replace(model_dir / "app_model_registry.json")
     return registry
 
 

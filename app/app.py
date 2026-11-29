@@ -314,7 +314,7 @@ def main():
     st.title("LendingClub loan default")
     st.caption("Team Morpheus · Historical loan benchmark and offer-stage scoring demo")
     try:
-        registry_path = ROOT / "models" / "model_registry.json"
+        registry_path = ROOT / "models" / "app_model_registry.json"
         registry = registry_data(registry_path.stat().st_mtime_ns)
         models = registry["models"]
         fit_file = ROOT / "data" / "processed" / "train.parquet"

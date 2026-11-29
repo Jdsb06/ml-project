@@ -15,7 +15,14 @@ from src.train import load_cohorts
 
 @pytest.fixture(scope="module")
 def artifacts():
-    if not (ROOT / "models" / "model_registry.json").exists():
+    required = [
+        ROOT / "models" / "app_model_registry.json",
+        ROOT / "data" / "processed" / "train.parquet",
+        ROOT / "data" / "processed" / "test.parquet",
+        ROOT / "results" / "validation_scores.parquet",
+        ROOT / "results" / "test_scores.parquet",
+    ]
+    if not all(path.exists() for path in required):
         pytest.skip("Run python -m src.train to generate the app artifacts.")
     registry = read_registry()
     fit, validation, test = load_cohorts()
