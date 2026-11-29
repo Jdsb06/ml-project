@@ -29,10 +29,10 @@ On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activat
 
 ## Dataset & Reproduction
 
-1. Download [All Lending Club loan data](https://www.kaggle.com/datasets/wordsforthewise/lending-club) (`wordsforthewise/lending-club`) from Kaggle and extract `accepted_2007_to_2018Q4.csv` into `data/raw/`.
-2. Generate the stratified 250,000-loan sample and chronological splits (`2007–2016` train: 208,070 rows; `2017–2018` test: 41,930 rows):
+1. Download the accepted-loans file from [All Lending Club loan data](https://www.kaggle.com/datasets/wordsforthewise/lending-club) (`wordsforthewise/lending-club`). Put `accepted_2007_to_2018Q4.csv.gz` or the plain `.csv` in `data/raw/`, or set `LENDINGCLUB_RAW_PATH` to its location. The CLI's `--raw` overrides the environment variable.
+2. Generate the stratified 250,000-loan sample and chronological splits (208,070 loans issued through 2016 for training, 41,930 issued in 2017–2018 for testing).
    ```bash
-   python -m src.data --raw data/raw/accepted_2007_to_2018Q4.csv --out data/processed/sample.parquet
+   python -m src.data --out data/processed/sample.parquet --skip-baseline
    ```
 3. Run EDA, preprocessing, and the Checkpoint 3 benchmark:
    ```bash
@@ -41,7 +41,6 @@ On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activat
    ```
 4. Run Checkpoint 4 tuning/calibration and Checkpoint 5 analyses (B, C, F):
    ```bash
-   python -m src.temporal --raw data/raw/accepted_2007_to_2018Q4.csv
    python -m src.checkpoint4 --mode standard --jobs 4
    python -m src.analyses
    ```
@@ -53,6 +52,21 @@ On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activat
    ```
 
 See [app/README.md](app/README.md) for UI usage, smoke tests, and screenshot instructions.
+
+### Google Colab and Drive
+
+Open a notebook in the authorized Colab account, mount Drive, and set these variables before running repository commands. Use Python 3.12 for the pinned dependencies and for the notebook kernels that run the project.
+
+```python
+import os
+from google.colab import drive
+
+drive.mount('/content/drive')
+os.environ['LENDINGCLUB_RAW_PATH'] = '/content/drive/MyDrive/accepted_2007_to_2018Q4.csv.gz'
+os.environ['LENDINGCLUB_CACHE_DIR'] = '/content/drive/MyDrive/morpheus_cache'
+```
+
+Run step 2 from the repository root. It reads the archive in chunks, filters to resolved loans and drops excluded fields before writing a Parquet cache. Subsequent runs reuse the cache while the source path, size, and modification time match. Sample, training, test, and 2016 issue-month files go beside `--out`. Keep the issue-month file with those splits for the temporal tuning and calibration steps. `python -m src.temporal` can recover that file for older processed datasets.
 
 ## Results Summary
 

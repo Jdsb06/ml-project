@@ -3,11 +3,16 @@
 import argparse
 import hashlib
 import json
+import os
+from itertools import chain
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
 import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
@@ -40,6 +45,19 @@ TEXT_COLUMNS = (
     "verification_status_joint", "sec_app_earliest_cr_line", "disbursement_method",
 )
 PERCENT_COLUMNS = ("int_rate", "revol_util", "sec_app_revol_util")
+ISSUE_MONTH = "issue_month"
+CACHE_VERSION = 1
+CACHE_METADATA = b"morpheus_resolved_source"
+
+
+def raw_csv_path(root: Path = Path(".")) -> Path:
+    """Find the configured raw input or the conventional local CSV/GZIP path."""
+    configured = os.environ.get("LENDINGCLUB_RAW_PATH")
+    if configured:
+        return root / Path(configured).expanduser()
+    plain = root / "data/raw/accepted_2007_to_2018Q4.csv"
+    compressed = plain.with_suffix(".csv.gz")
+    return compressed if compressed.is_file() else plain
 
 
 def _excluded(column: str) -> bool:
@@ -50,12 +68,11 @@ def _excluded(column: str) -> bool:
     )
 
 
-def load_raw(path: str | Path) -> pd.DataFrame:
-    """Read accepted loans (CSV or CSV.GZ), resolve outcomes and remove excluded fields."""
+def _resolved_batches(path: str | Path):
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(
-            f"Raw CSV missing at {path}. See README.md for the Kaggle download and extraction steps."
+            f"Raw CSV missing at {path}. See README.md for the Kaggle and Drive setup steps."
         )
 
     columns = pd.read_csv(path, nrows=0).columns
@@ -63,7 +80,6 @@ def load_raw(path: str | Path) -> pd.DataFrame:
     if missing:
         raise ValueError(f"Raw CSV is missing required columns: {', '.join(sorted(missing))}")
 
-    chunks = []
     with pd.read_csv(
         path,
         usecols=lambda name: not _excluded(name),
@@ -89,11 +105,95 @@ def load_raw(path: str | Path) -> pd.DataFrame:
                 if column in resolved:
                     values = resolved[column].str.strip().str.rstrip("%")
                     resolved[column] = pd.to_numeric(values, errors="raise").astype("float64")
-            chunks.append(resolved)
+            yield resolved, issue_month.dt.month.astype("int8")
+
+
+def load_raw(path: str | Path) -> pd.DataFrame:
+    """Return all resolved loans as a DataFrame for callers that need the entire pool."""
+    chunks = [frame for frame, _ in _resolved_batches(path)]
 
     if not chunks:
         raise ValueError("The CSV contains no Fully Paid, Charged Off, or Default loans.")
     return pd.concat(chunks, ignore_index=True)
+
+
+def row_hashes(frame):
+    return pd.util.hash_pandas_object(frame, index=False).to_numpy(dtype=np.uint64)
+
+
+def _source_identity(path: Path) -> dict:
+    stat = path.stat()
+    return {
+        "version": CACHE_VERSION, "path": str(path.resolve()),
+        "bytes": stat.st_size, "modified_ns": stat.st_mtime_ns,
+    }
+
+
+def _file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _write_resolved_cache(raw: Path, cache: Path, identity: dict) -> None:
+    batches = _resolved_batches(raw)
+    first = next(batches, None)
+    if first is None:
+        raise ValueError("The CSV contains no Fully Paid, Charged Off, or Default loans.")
+
+    strings = set(TEXT_COLUMNS)
+    metadata_types = {"target": pa.int8(), "issue_year": pa.int16(), ISSUE_MONTH: pa.int8()}
+    schema = pa.schema([
+        (name, pa.string() if name in strings else metadata_types.get(name, pa.float64()))
+        for name in [*first[0].columns, ISSUE_MONTH]
+    ])
+    integer_columns = set(first[0].select_dtypes(include="int64"))
+    with TemporaryDirectory(prefix="resolved-", dir=cache.parent) as staging:
+        temporary = Path(staging) / cache.name
+        with pq.ParquetWriter(temporary, schema) as writer:
+            for frame, months in chain((first,), batches):
+                integer_columns.intersection_update(frame.select_dtypes(include="int64").columns)
+                frame[ISSUE_MONTH] = months
+                writer.write_table(pa.Table.from_pandas(frame, schema=schema, preserve_index=False))
+            digest = _file_sha256(raw)
+            if _source_identity(raw) != identity:
+                raise ValueError("The raw file changed while the resolved cache was being built.")
+            writer.add_key_value_metadata({CACHE_METADATA: json.dumps({
+                **identity, "sha256": digest, "integer_columns": sorted(integer_columns),
+            })})
+        temporary.replace(cache)
+
+
+def _sample_cached(raw: Path, cache_dir: Path, n: int):
+    identity = _source_identity(raw)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    cache_key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    path = cache_dir / f"resolved-{cache_key}.parquet"
+    if path.is_file():
+        print(f"Using resolved cache: {path}", flush=True)
+    else:
+        print(f"Building resolved cache: {path}", flush=True)
+        _write_resolved_cache(raw, path, identity)
+
+    with pq.ParquetFile(path) as parquet:
+        source = json.loads(parquet.metadata.metadata[CACHE_METADATA])
+        strata = parquet.read(columns=METADATA_COLUMNS).to_pandas()
+        counts = strata.groupby(METADATA_COLUMNS).size().rename("rows").reset_index()
+        positions = make_sample(strata.assign(position=strata.index), n).position.to_numpy()
+        sorted_positions = np.sort(positions)
+        pieces = []
+        offset = 0
+        for batch in parquet.iter_batches(batch_size=50_000):
+            end = offset + batch.num_rows
+            start_i, end_i = np.searchsorted(sorted_positions, [offset, end])
+            if end_i > start_i:
+                pieces.append(batch.take(sorted_positions[start_i:end_i] - offset).to_pandas())
+            offset = end
+    sample = pd.concat(pieces, ignore_index=True).iloc[np.searchsorted(sorted_positions, positions)]
+    sample = sample.reset_index(drop=True).astype(dict.fromkeys(source["integer_columns"], "int64"))
+    return sample, counts, source
 
 
 def make_sample(df: pd.DataFrame, n: int = DEFAULT_SAMPLE_SIZE, seed: int = SEED) -> pd.DataFrame:
@@ -182,21 +282,28 @@ def _run_baseline(train: pd.DataFrame, test: pd.DataFrame) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw", type=Path, required=True, help="Path to the accepted loans CSV")
+    parser.add_argument("--raw", type=Path, default=raw_csv_path(),
+                        help="Accepted loans CSV or CSV.GZ (or set LENDINGCLUB_RAW_PATH)")
+    parser.add_argument("--cache-dir", type=Path, default=os.environ.get("LENDINGCLUB_CACHE_DIR"),
+                        help="Persist the resolved Parquet (or set LENDINGCLUB_CACHE_DIR)")
     parser.add_argument("--out", type=Path, required=True, help="Path for the sample parquet")
     parser.add_argument("--sample-size", type=int, default=DEFAULT_SAMPLE_SIZE)
     parser.add_argument("--missingness-notes", type=Path, default=Path("docs/MISSINGNESS_NOTES.md"))
     parser.add_argument("--skip-baseline", action="store_true",
                         help="Prepare data only; leave test prediction to the benchmark notebook")
     args = parser.parse_args()
-    if args.out.name in {"train.parquet", "test.parquet"}:
-        parser.error("--out must have a different filename from train.parquet and test.parquet")
+    if args.out.name in {"train.parquet", "test.parquet", "issue_months.parquet", "dataset_manifest.json"}:
+        parser.error("--out must not use a filename reserved for another data preparation output")
 
     try:
-        full = load_raw(args.raw)
-        full_rows, full_rate = len(full), full["target"].mean()
-        sample = make_sample(full, n=args.sample_size)
-        del full
+        if args.cache_dir is None:
+            with TemporaryDirectory(prefix="morpheus-data-") as temporary:
+                sample, full_counts, source = _sample_cached(args.raw, Path(temporary), args.sample_size)
+        else:
+            sample, full_counts, source = _sample_cached(args.raw, args.cache_dir, args.sample_size)
+        full_rows = int(full_counts["rows"].sum())
+        full_rate = full_counts.loc[full_counts.target.eq(1), "rows"].sum() / full_rows
+        months = sample.pop(ISSUE_MONTH)
         train, test = time_split(sample)
         features = sample.columns.drop(METADATA_COLUMNS)
         excluded = [column for column in features if _excluded(column) or column == "loan_status"]
@@ -219,14 +326,16 @@ def main() -> None:
     sample.to_parquet(args.out, index=False)
     train.to_parquet(args.out.with_name("train.parquet"), index=False)
     test.to_parquet(args.out.with_name("test.parquet"), index=False)
+    in_2016 = sample.issue_year.eq(2016)
+    month_metadata = pd.DataFrame({
+        "row_hash": row_hashes(sample.loc[in_2016]),
+        ISSUE_MONTH: months.loc[in_2016].to_numpy(),
+    })
+    month_metadata.to_parquet(args.out.with_name("issue_months.parquet"), index=False)
     _write_missingness_notes(sample[features], args.missingness_notes)
-    digest = hashlib.sha256()
-    with args.raw.open("rb") as source:
-        for chunk in iter(lambda: source.read(1024 * 1024), b""):
-            digest.update(chunk)
     manifest = {
-        "raw_path": str(args.raw.resolve()), "raw_sha256": digest.hexdigest(),
-        "raw_bytes": args.raw.stat().st_size, "seed": SEED,
+        "raw_path": args.raw.name, "raw_sha256": source["sha256"],
+        "raw_bytes": source["bytes"], "seed": SEED,
         "requested_sample_rows": args.sample_size, "resolved_rows": full_rows,
         "resolved_default_rate": float(full_rate), "predictors": len(features),
         "excluded_columns_remaining": excluded,
@@ -235,6 +344,7 @@ def main() -> None:
                    "first_year": int(frame.issue_year.min()), "last_year": int(frame.issue_year.max())}
             for name, frame in (("sample", sample), ("train", train), ("test", test))
         },
+        "resolved_counts_by_target_and_year": full_counts.to_dict("records"),
         "sample_counts_by_target_and_year": sample.groupby(METADATA_COLUMNS).size().rename("rows").reset_index().to_dict("records"),
         "skip_checkpoint1_baseline": args.skip_baseline,
     }
