@@ -23,13 +23,15 @@ import psutil
 from sklearn.base import clone
 from threadpoolctl import threadpool_limits
 
-from .analysis_common import (ROOT, OUT, JOBS, SEED, registry, frames, sample_indices,
+from .analysis_common import (ROOT, OUT, SEED, registry, frames, sample_indices,
     unwrap, savefig, finish, fingerprint, assert_identity, pareto_mask, plt)
 from .benchmark import _fit, _sha256
 from .calibration import CalibratedPipeline
 from .model_loading import load_model, RawPredictor
 from .temporal import development_partitions
 from .tune import atomic_csv, atomic_json
+
+TIMING_THREADS = 2
 
 
 def complexity(pipeline):
@@ -75,7 +77,7 @@ def worker(model_id, repeat, destination):
         del parts
     gc.collect()
     before = psutil.Process().memory_info().rss
-    with threadpool_limits(limits=JOBS):
+    with threadpool_limits(limits=TIMING_THREADS):
         fit_seconds = _fit(pipeline, entry["source_model"], fit)
         map_seconds = 0.0
         if entry["calibration_method"] != "uncalibrated":
@@ -100,7 +102,7 @@ def worker(model_id, repeat, destination):
         "fit_seconds": fit_seconds + map_seconds, "base_fit_seconds": fit_seconds,
         "calibration_fit_seconds": map_seconds, "fit_rows": len(fit), "seed": SEED,
         "baseline_rss_bytes": before, "worker_peak_rss_bytes": own_peak,
-        "threads": JOBS, **complexity(pipeline)})
+        "threads": TIMING_THREADS, **complexity(pipeline)})
 
 
 def run(repeats=3):
@@ -108,7 +110,7 @@ def run(repeats=3):
     folder.mkdir(parents=True, exist_ok=True)
     cache = ROOT / ".checkpoint5/efficiency"
     cache.mkdir(parents=True, exist_ok=True)
-    config = {**fingerprint(), "repeats": repeats, "jobs": JOBS, "seed": SEED,
+    config = {**fingerprint(), "repeats": repeats, "jobs": TIMING_THREADS, "seed": SEED,
               "source": _sha256(Path(__file__)), "common_source": _sha256(ROOT / "src/analysis_common.py")}
     assert_identity(folder / "run.json", config)
     hardware = OUT / "hardware.json"
@@ -120,13 +122,13 @@ def run(repeats=3):
                         if line.startswith("model name")), platform.machine())
         memory = psutil.virtual_memory()
         atomic_json(hardware, {"platform": platform.platform(), "python": platform.python_version(),
-            "cpu": cpu or platform.machine(), "logical_cpus": psutil.cpu_count(), "threads_per_fit": JOBS,
+            "cpu": cpu or platform.machine(), "logical_cpus": psutil.cpu_count(), "threads_per_fit": TIMING_THREADS,
             "ram_bytes": memory.total, "available_ram_bytes_at_start": memory.available,
             "estimator_device": "CPU"})
     rows = []
     env = os.environ.copy()
     for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-        env[name] = str(JOBS)
+        env[name] = str(TIMING_THREADS)
     for entry in registry()["models"]:
         model_id = entry["model_id"]
         for repeat in range(repeats):
@@ -163,7 +165,7 @@ def run(repeats=3):
     for entry in registry()["models"]:
         model_id = entry["model_id"]
         model = load_model(model_id)
-        with threadpool_limits(limits=JOBS):
+        with threadpool_limits(limits=TIMING_THREADS):
             model.predict_proba(X.iloc[batches[0]])  # warm-up excluded
             batch_times, single_times = [], []
             for i, indices in enumerate(batches):
@@ -225,7 +227,7 @@ def run(repeats=3):
 2. The highest AUC is **{best.model_id}**, {best.roc_auc:.4f}; among artifacts within 0.01 AUC of it, the lowest measured single-row mean is **{near.model_id}**, {near.single_mean_ms:.2f} ms. This is a post-hoc descriptive latency option, not a change to the frozen deployment selection.
 3. Training cost is measured using three fresh full-protocol fits per artifact. The slowest mean is {table.loc[table.fit_mean_seconds.idxmax(), 'model_id']} at {table.fit_mean_seconds.max():.2f} s. PCA can add preprocessing cost and rotate useful tree split directions, so fewer columns need not mean faster fitting.
 
-Compare the Pareto frontier at the latency or memory budget relevant to the deployment. AUC has a chance baseline, so dividing it by time obscures the trade-off. The experiments use {fit_sizes} training rows depending on the artifact. Calibrated bases and their references are fitted through 2015, and full refits are fitted through 2016. Repetitions use seed 42, {JOBS} configured CPU threads and sequential fresh worker processes. SD measures variation across timing repeats. Peak RSS includes the interpreter, model and inputs in the worker. The tree, leaf, node and coefficient counts describe distinct structures. These results were produced after freezing model selection and thresholds.
+Compare the Pareto frontier at the latency or memory budget relevant to the deployment. AUC has a chance baseline, so dividing it by time obscures the trade-off. The experiments use {fit_sizes} training rows depending on the artifact. Calibrated bases and their references are fitted through 2015, and full refits are fitted through 2016. Repetitions use seed 42, {TIMING_THREADS} configured CPU threads and sequential fresh worker processes. SD measures variation across timing repeats. Peak RSS includes the interpreter, model and inputs in the worker. The tree, leaf, node and coefficient counts describe distinct structures. These results were produced after freezing model selection and thresholds.
 """)
     return table
 
