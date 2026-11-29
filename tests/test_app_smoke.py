@@ -122,6 +122,22 @@ def test_streamlit_tabs_and_single_offer(artifacts):
     assert app.slider(key=f"threshold_{registry['default_model']}").value == 0.0
 
 
+def test_streamlit_can_explain_every_final_artifact(artifacts):
+    registry, *_ = artifacts
+    if "validation_label" not in registry:
+        pytest.skip("Generate the audit app registry from the final benchmark with python -m src.train.")
+    app = AppTest.from_file(str(ROOT / "app" / "app.py"), default_timeout=90).run()
+    next(button for button in app.button if button.label == "Score loan").click().run()
+    for model_id in registry["models"]:
+        app.selectbox(key="prediction_model").select(model_id).run()
+        next(button for button in app.button if button.label == "Calculate SHAP").click().run()
+        assert not app.exception and not app.error, model_id
+        stored_model, explanation = app.session_state["loan_explanation"]
+        assert stored_model == model_id
+        pipeline = load_pipeline(registry["models"][model_id]["file"])
+        expected = pipeline.predict_proba(app.session_state["loan_row"])[0, 1]
+        assert explanation.base_values + explanation.values.sum() == pytest.approx(expected, abs=1e-6)
+
 
 def test_streamlit_batch_download_matches_pipeline(artifacts, monkeypatch):
     upload = BytesIO(b"loan_amnt,term,annual_inc,grade\n5000,36,70000,A\n18000,60 months,65000,C\n")
