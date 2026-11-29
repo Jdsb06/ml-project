@@ -13,6 +13,8 @@ Team Morpheus's end-to-end machine learning project predicting offer-stage loan 
 
 Everyone is expected to understand the end-to-end pipeline for the individual viva. See [docs/VIVA_QA.md](docs/VIVA_QA.md) for preparation questions.
 
+The course-prescribed boosters are AdaBoost, Gradient Boosting, and XGBoost. LightGBM and CatBoost are extras and participate in the same B, C, and F comparisons.
+
 ## Setup
 
 Run from the repository root using **Python 3.12**.
@@ -52,6 +54,8 @@ On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activat
    ```
 
 See [app/README.md](app/README.md) for UI usage, smoke tests, and screenshot instructions.
+
+For the course alignment experiments, run `python -m src.course_experiments --jobs 2`. The output includes the entropy and Gini pruning paths and a train/test comparison of deep Random Forests and shallow XGBoost ensembles. [Theory demos](notebooks/06_theory_demos.ipynb) show the lecture derivations and check them against scikit-learn.
 
 ### Google Colab and Drive
 
