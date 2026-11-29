@@ -166,13 +166,4 @@ The accepted/resolved-loan sample has maturity and selection bias. All vintage c
 
 ## Reproduction
 
-```powershell
-python -m src.temporal --raw ../accepted_2007_to_2018Q4.csv.gz
-python -m src.checkpoint4 --mode standard
-python -m src.checkpoint4_report
-python -m pytest -q
-```
-
-## Team update
-
-> Checkpoint 4 completed tuning across all ten model families, temporal PCA experiments and held-out probability calibration. Development selection chose lightgbm__sigmoid. Final pipelines and prediction artifacts are ready for Checkpoint 5, subject to the documented limitations. Nothing has been pushed; share the local artifact package and registry privately.
+Use the [project setup and reproduction instructions](../README.md#dataset--reproduction) to prepare the data, regenerate the final benchmark and publish its registry.

@@ -5,6 +5,7 @@ import re
 from html import escape
 from io import BytesIO
 from pathlib import Path
+from urllib.parse import quote, urlsplit
 
 import markdown
 from matplotlib.mathtext import math_to_image
@@ -12,6 +13,8 @@ from weasyprint import HTML
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "report/report.md"
+REPOSITORY = "https://github.com/Jdsb06/ml-project"
+SOURCE_BRANCH = "audit/final-review"
 
 CSS = """
 @page {
@@ -73,9 +76,24 @@ def equation(match):
     return f'<img class="math" src="data:image/svg+xml;base64,{encoded}" alt="{escape(latex)}">'
 
 
+def evidence_link(match):
+    label, url = match.groups()
+    link = urlsplit(url)
+    if link.scheme or not link.path:
+        return match[0]
+    target = (REPORT.parent / link.path).resolve()
+    if not target.is_relative_to(ROOT):
+        return match[0]
+    path = quote(target.relative_to(ROOT).as_posix())
+    view = "tree" if target.is_dir() else "blob"
+    fragment = f"#{link.fragment}" if link.fragment else ""
+    return f"[{label}]({REPOSITORY}/{view}/{SOURCE_BRANCH}/{path}{fragment})"
+
+
 def render():
     source = REPORT.read_text(encoding="utf-8")
     title = source.splitlines()[0].removeprefix("# ")
+    date = re.search(r"^\*\*Date:\*\* (.+)$", source, re.M).group(1)
     members = re.findall(r"^\| \*\*(.+?)\*\* \| ([A-Z]{2,3}\d+) \|", source, re.M)
     names = "".join(f"<li><strong>{escape(name)}</strong>{escape(identifier)}</li>" for name, identifier in members)
     introduction = source.index("\n## ")
@@ -92,6 +110,7 @@ def render():
                 f'<figcaption>Figure {figure_count}. {caption}</figcaption></figure>')
 
     body_source = re.sub(r"^!\[([^\]]+)\]\(([^)]+)\)$", figure, body_source, flags=re.M)
+    body_source = re.sub(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)", evidence_link, body_source)
     body_source = re.sub(r"\$([^$\n]+)\$", equation, body_source)
     parser = markdown.Markdown(extensions=["tables", "toc", "fenced_code", "sane_lists"])
     body = parser.convert(body_source)
@@ -102,7 +121,7 @@ def render():
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <title>{escape(title)} · Team Morpheus</title><style>{CSS}</style></head><body>
     <section class="cover"><p class="eyebrow">IIIT Bangalore · Machine Learning · Topic 5</p>
-    <h1>{escape(title)}</h1><p class="meta">Team Morpheus · Course project report · 29 November 2026</p>
+    <h1>{escape(title)}</h1><p class="meta">Team Morpheus · Course project report · {escape(date)}</p>
     <hr class="cover-rule"><ul class="team">{names}</ul></section>
     <nav class="contents"><h2>Contents</h2><ol>{navigation}</ol></nav>{body}</body></html>"""
     HTML(string=html, base_url=str(REPORT.parent)).write_pdf(REPORT.with_suffix(".pdf"))
