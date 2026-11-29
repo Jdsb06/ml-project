@@ -11,21 +11,19 @@ Consumer lending institutions face an asymmetric risk problem: approving a borro
 
 ### Team and Contribution Table
 
-| Name | Roll Number | Primary Ownership | Supporting / Shared Contributions |
-| --- | --- | --- | --- |
-| **Jashandeep Singh** | IMT2024022 | Streamlit UI (`app/app.py`, `app/utils.py`), visualization, cost-sensitive analysis (`src/cost.py`, `notebooks/05_cost_sensitive.ipynb`), Head of Risk memo | *[Confirm/update specific hours or sub-tasks if needed]* |
-| **Naman Jindal** | BT2024203 | Data lead: dataset ingestion (`src/data.py`), leakage audit, EDA (`notebooks/01_eda.ipynb`), preprocessing & feature engineering (`src/features.py`, `notebooks/02_preprocessing.ipynb`) | *[Confirm/update specific hours or sub-tasks if needed]* |
-| **Ayush Patel** | BT2024171 | Models lead: Decision Tree, Random Forest, PCA pipelines, AdaBoost, Gradient Boosting, benchmarking & hyperparameter tuning (`src/models.py`, `src/benchmark.py`, `src/checkpoint4.py`) | *[Confirm/update specific hours or sub-tasks if needed]* |
-| **Harshil Srivastav** | BT2024187 | Gradient-boosted libraries (XGBoost, LightGBM, CatBoost), efficiency analysis (`src/analysis_C.py`), SHAP & interpretability (`src/explain.py`, `src/analysis_F.py`) | *[Confirm/update specific hours or sub-tasks if needed]* |
-
-*Note: All four members reviewed the end-to-end architecture, chronological validation protocol, and shared evaluation (`src/evaluate.py`) for individual viva readiness.*
+| Name | Roll Number | Primary Ownership |
+| --- | --- | --- |
+| **Jashandeep Singh** | IMT2024022 | Streamlit UI, visualization, cost-sensitive analysis, and Head of Risk memo |
+| **Naman Jindal** | BT2024203 | Data ingestion, leakage audit, EDA, preprocessing, and feature engineering |
+| **Ayush Patel** | BT2024171 | Decision Tree, Random Forest, PCA, AdaBoost, Gradient Boosting, benchmarking, and tuning |
+| **Harshil Srivastav** | BT2024187 | XGBoost, LightGBM, CatBoost, efficiency measurement, SHAP, and interpretability |
 
 ---
 
 ## 2. Dataset, Target Definition, Sampling Strategy & Justification
 
 ### 2.1 Source Dataset
-The primary dataset is the Kaggle **All Lending Club Loan Data** (`wordsforthewise/lending-club`, file `accepted_2007_to_2018Q4.csv.gz`, 392,582,231 bytes). Each row represents one accepted loan. This satisfies the Topic 5 requirements for a genuine lender dataset with well over 100,000 borrowers and 50+ predictors (no toy or synthetic benchmark dataset is used as primary data).
+The [Kaggle LendingClub archive](https://www.kaggle.com/datasets/wordsforthewise/lending-club) contains 2,260,701 rows and 151 fields. Each resolved record is one distinct accepted loan. The sample contains 250,000 loans and 105 candidate predictors. Borrower uniqueness is unverified because the archive leaves `member_id` blank on every resolved loan. [Source and identifier audit](../results/audit/dataset_checks.json)
 
 ### 2.2 Target Definition
 To prevent **outcome-window leakage** (labeling active loans that have not yet had time to default as non-defaults), we restrict the dataset to **resolved loans** only:
@@ -72,9 +70,10 @@ Real-world LendingClub records contain post-origination servicing and outcome fi
 A leakage guardrail aborts any run whose test ROC-AUC exceeds **0.85** and audits marginal feature AUCs above **0.75**.
 
 ### 3.2 Missingness Findings
-Missingness in LendingClub is **informative**, not missing completely at random (`docs/MISSINGNESS_NOTES.md`):
-- Joint/secondary-applicant fields (`sec_app_*`, `annual_inc_joint`, `dti_joint`, `verification_status_joint`) are missing in **98.09%–99.51%** of the sample because joint applications were introduced only in later cohorts.
-- Delinquency history fields (`mths_since_last_record` 83.04%, `mths_since_recent_bc_dlq` 76.31%, `mths_since_last_major_derog` 73.75%, `mths_since_recent_revol_delinq` 66.63%) are structurally missing when a borrower has no prior derogatory record.
+Missingness can carry predictive information. The EDA compares default rates by missingness status and applies Holm adjustment to its Fisher tests. [EDA notebook](../notebooks/01_eda.ipynb)
+
+- Joint and secondary-applicant fields have sparse coverage and are concentrated in later cohorts. The offer reference fit through 2015 has no observed values for its secondary-applicant fields. [Source audit](../results/audit/dataset_checks.json)
+- Delinquency-history fields frequently lack values. Missing values can reflect absent events, incomplete histories or changes in bureau reporting. The archive does not identify the reason for individual rows. [Missingness table](../docs/MISSINGNESS_NOTES.md)
 - **Treatment**: Numeric fields are imputed with **training-only medians**, and a binary missingness indicator is added for every numeric predictor with **$>5\%$ missingness in training**. Categorical fields are stripped and missing levels are encoded as `"Unknown"`.
 
 ![Missingness by Column](../figures/eda/06_missingness_by_column.png)
@@ -108,14 +107,14 @@ In **Checkpoint 4**, the 208,070 training rows are further subdivided into disjo
 
 All prescribed rubric families are implemented in `src/models.py` and benchmarked under identical splits and evaluation (`src/evaluate.py`):
 
-1. **Decision Tree (`decision_tree`)**: Partitions the feature space recursively using Gini impurity splits to maximize class purity at each node. Easy to interpret, but deep unpruned trees overfit training noise. *Tuned (Checkpoint 4)*: `max_depth=5`, `min_samples_leaf=10`, `min_samples_split=10`, `class_weight="balanced"`.
+1. **Decision Tree (`decision_tree`)**: The baseline uses Gini impurity. The course-aligned tree maximizes entropy information gain, the decrease in sample-weighted impurity from parent to children. `cost_complexity_pruning_path` finds successive weakest-link subtrees. Its objective is $R_\alpha(T)=R(T)+\alpha\lvert T\rvert$, where $R$ is total weighted leaf impurity and $\lvert T\rvert$ is the leaf count. The smallest effective alpha identifies the next subtree to prune. We generated candidates on pre-2015 loans, selected alpha by 2015 ROC-AUC with average precision as the tie-breaker, and refitted through 2016 before using the holdout. [Validation trial results](../results/course_alignment/pruning_validation.csv)
 2. **Random Forest (`random_forest`)**: Trains an ensemble of decorrelated decision trees on bootstrap samples with random feature subsampling (`max_features="sqrt"`) and averages their predicted probabilities to reduce variance. *Tuned*: `n_estimators=100`, `max_depth=24`, `min_samples_leaf=25`, `class_weight="balanced_subsample"`.
-3. **Principal Component Analysis (`pca_logistic`, `pca_random_forest`, `pca_comparator`)**: Projects standardized/encoded predictors onto orthogonal directions of maximum variance before fitting Logistic Regression, Random Forest, or CatBoost. Retains 95% variance (57/155 components in Checkpoint 3; 45/120 in Checkpoint 4 development) or 99% (61/120 components).
-4. **AdaBoost (`adaboost`)**: Sequentially fits shallow trees (`max_depth=2` in tuned run) while upweighting misclassified observations from prior rounds, combining weak learners via weighted voting. *Tuned*: `n_estimators=150`, `learning_rate=0.5`.
+3. **Principal Component Analysis (`pca_logistic`, `pca_random_forest`, `pca_comparator`)**: Centers the encoded predictors and changes basis to orthonormal directions ordered by variance. Retaining fewer coordinates projects away low-variance directions before fitting Logistic Regression, Random Forest, or CatBoost. Retains 95% variance (57/155 components in Checkpoint 3 and 45/120 in Checkpoint 4 development) or 99% (61/120 components). [PCA experiments](../results/checkpoint4/pca_experiments.csv)
+4. **AdaBoost (`adaboost`)**: The lecture algorithm starts with equal weights, fits a weak learner, computes its weighted error $\epsilon_t$, and adds it with vote weight $\alpha_t=\tfrac{1}{2}\log((1-\epsilon_t)/\epsilon_t)$. The normalized weight update multiplies each weight by $\exp(-\alpha_t y_i h_t(x_i))$. The benchmark uses scikit-learn SAMME, a shrinkage factor, and class-balanced starting weights. The [theory notebook](../notebooks/06_theory_demos.ipynb) verifies the binary update against scikit-learn on a small training subsample.
 5. **Gradient Boosting (`gradient_boosting`)**: Fits additive shallow trees sequentially to the negative gradient of the binomial log-loss, using subsampling (`0.8`) and shrinkage (`learning_rate=0.1`) to control variance. *Tuned*: `n_estimators=150`, `max_depth=4`, `min_samples_leaf=100`, `max_features="sqrt"`.
 6. **XGBoost (`xgboost`)**: Regularized gradient boosting using second-order Taylor approximations, histogram binning (`tree_method="hist"`), L1/L2 leaf penalties (`reg_alpha=3`, `reg_lambda=10`), and column subsampling. *Tuned*: `n_estimators=600`, `max_depth=3`, `learning_rate=0.03`, `min_child_weight=15`, `colsample_bytree=0.6`.
-7. **LightGBM (`lightgbm`)**: Leaf-wise gradient boosting with histogram-based split finding and gradient-based sampling for fast training on large tabular data. *Tuned*: `n_estimators=600`, `num_leaves=15`, `learning_rate=0.03`, `min_child_samples=50`, `colsample_bytree=0.6`, `reg_alpha=3`, `reg_lambda=5`.
-8. **CatBoost (`catboost`)**: Builds symmetric (oblivious) decision trees where every node at the same depth uses the same split feature and threshold, reducing overfitting and enabling fast inference. *Tuned*: `iterations=600`, `depth=6`, `learning_rate=0.03`, `l2_leaf_reg=1`.
+7. **LightGBM (`lightgbm`, extra)**: Leaf-wise gradient boosting with histogram-based split finding. *Tuned*: `n_estimators=600`, `num_leaves=15`, `learning_rate=0.03`, `min_child_samples=50`, `colsample_bytree=0.6`, `reg_alpha=3`, `reg_lambda=5`.
+8. **CatBoost (`catboost`, extra)**: Builds symmetric trees whose nodes at the same depth share a feature and threshold. *Tuned*: `iterations=600`, `depth=6`, `learning_rate=0.03`, `l2_leaf_reg=1`.
 9. **Logistic Regression (`logistic_baseline`)**: L2-regularized linear model on standardized features (`C=0.00191`, `class_weight="balanced"` in Checkpoint 4), serving as an interpretable linear reference.
 
 **Tuning & Calibration Protocol (Checkpoint 4)**: Standard-budget randomized search ran **10 configurations per model** (`seed=42`, 4 CPU threads) on 2007–2014 fit rows evaluated on 2015 validation (100/100 completed configurations). For the top three development boosters (`xgboost`, `lightgbm`, `catboost`), bases were fitted through 2015 (153,604 rows), calibrated via **Sigmoid (Platt)** or **Isotonic** regression on Jan–Jun 2016, and selected on Jul–Dec 2016 before touching the 2017–2018 test set.
@@ -126,11 +125,11 @@ All prescribed rubric families are implemented in `src/models.py` and benchmarke
 
 ### 5.1 Checkpoint 3 Baseline Benchmark (`results/metrics.csv`, Full 2007–2016 Train $\rightarrow$ 2017–2018 Test)
 
-| Model | ROC-AUC | PR-AUC | F1 (@0.5) | Precision (@0.5) | Recall (@0.5) | KS | Brier | F1-val | Final Fit (s) |
+| Model | ROC-AUC | PR-AUC | F1 (@0.5) | Precision (@0.5) | Recall (@0.5) | KS | Brier | Test F1 at tuned cutoff | Final Fit (s) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **CatBoost** | **0.7247** | 0.4036 | **0.4538** | 0.3266 | 0.7433 | 0.3314 | 0.2260 | 0.4537 | 12.43 |
+| **CatBoost (extra)** | **0.7247** | 0.4036 | **0.4538** | 0.3266 | 0.7433 | 0.3314 | 0.2260 | 0.4537 | 12.43 |
 | **XGBoost** | 0.7245 | **0.4037** | 0.4518 | 0.3231 | 0.7512 | 0.3301 | 0.2277 | **0.4538** | 7.11 |
-| **LightGBM** | 0.7231 | 0.3979 | 0.4537 | 0.3272 | 0.7397 | **0.3320** | 0.2244 | 0.4515 | **6.45** |
+| **LightGBM (extra)** | 0.7231 | 0.3979 | 0.4537 | 0.3272 | 0.7397 | **0.3320** | 0.2244 | 0.4515 | **6.45** |
 | **Gradient Boosting** | 0.7158 | 0.3909 | 0.4443 | 0.3127 | **0.7670** | 0.3184 | 0.2334 | 0.4459 | 224.66 |
 | **Logistic Regression (ref)** | 0.7122 | 0.3788 | 0.1925 | **0.4866** | 0.1200 | 0.3146 | **0.1531** | 0.4384 | 6.56 |
 | **Random Forest** | 0.7106 | 0.3819 | 0.4438 | 0.3385 | 0.6442 | 0.3067 | 0.2079 | 0.4356 | 67.41 |
@@ -149,11 +148,21 @@ All prescribed rubric families are implemented in `src/models.py` and benchmarke
 
 ![Checkpoint 4 Calibration — LightGBM](../figures/checkpoint4/calibration/lightgbm.png)
 
-### 5.3 Cross-Checkpoint Reconciliation Note
+### 5.3 Course experiments
+
+The entropy tree's 2015 validation search selected alpha 0.0004729621. The unpruned tree had 27,272 leaves and depth 61, with train/test ROC-AUC of 1.0000/0.5503. Pruning gave 20 leaves and depth 6, with train/test AUC of 0.7029/0.6738. Validation-selected Gini pruning kept 24 leaves with test AUC of 0.6774. The entropy tree gives up training fit to improve generalization. [Pruning results](../results/course_alignment/pruning_test.csv)
+
+![Fit and validation AUC along the cost-complexity pruning path](../figures/course_alignment/decision_tree_pruning.png)
+
+Bagging fits independent trees on bootstrap samples and averages their outputs to reduce variance. Boosting builds shallow trees sequentially to correct the current ensemble. With 150 trees, the depth-20 Random Forest had train/test ROC-AUC of 0.9937/0.7074. Depth-4 XGBoost reached 0.7463/0.7222. The held-out comparison covers the prespecified grid of depths and tree counts. [Ensemble results](../results/course_alignment/bagging_vs_boosting.csv)
+
+![Train and test ROC-AUC by model depth and number of trees](../figures/course_alignment/bagging_vs_boosting.png)
+
+### 5.4 Cross-Checkpoint Reconciliation Note
 Three distinct training protocols exist across the repository and must not be conflated:
 1. **Checkpoint 3 (`results/metrics.csv`)**: Class-weighted defaults fitted on 2007–2016 (208,070 rows); CatBoost `0.7247`, LightGBM `0.7231`.
 2. **Checkpoint 4 (`results/checkpoint4/final_metrics.csv`)**: Randomized-search tuned models on 208,070 rows (LightGBM `0.7264`) and calibrated 2007–2015 base models on 153,604 rows (`lightgbm__sigmoid` `0.7149`).
-3. **Checkpoint 6 (`src/train.py`, `report/memo_head_of_risk.md`)**: Unweighted fixed-hyperparameter pipelines fitted on 2007–2015 (153,604 rows) and validated on 2016 (54,466 rows) for cost-sensitive policy tuning; LightGBM achieves `0.7173` validation ROC-AUC and `0.7110` test ROC-AUC.
+3. **Historical Checkpoint 6** used separate fixed pipelines fitted through 2015. The audited app and policy notebook use the same final artifacts as Checkpoint 4, with thresholds evaluated on the July–December 2016 development cohort. The earlier fixed-model run is available through `python -m src.train --legacy-fixed-models` for reproduction.
 
 ---
 
@@ -208,43 +217,33 @@ Following Topic 5's optional extension (`src/cost.py`, `notebooks/05_cost_sensit
 
 ## 8. User Interface Description (`app/app.py`)
 
-We built a 6-tab **Streamlit** application (`app/app.py`, `app/utils.py`) integrated directly with the fitted scikit-learn pipelines (`models/app_model_registry.json` generated by `python -m src.train`):
+The six-tab Streamlit application references the same fitted files as the final benchmark. The publishing command checks model hashes and verifies that each score vector is aligned with its validation or test records. [App guide](../app/README.md)
 
 1. **Predict**: Interactive loan-offer form (loan terms, borrower profile, credit history) initialized to 2007–2015 training medians/modes, displaying predicted default probability, risk band (Low `<10%`, Moderate `10%–25%`, High `≥25%`), and Approve/Decline decision at the active threshold.
-2. **Explain**: On-demand local SHAP waterfall (`explain_prediction` in `src/explain.py`) computed in probability units relative to 8 training reference loans, keeping PCA inside the explained pipeline.
-3. **Cost & Threshold**: Interactive cost-ratio slider (`1:1` to `20:1`, default `10:1`) that recomputes the 2016 validation cost curve and optimal cutoff live, plus a manual threshold override shared with Predict and Batch.
+2. **Explain** shows a grouped Shapley waterfall in probability units relative to eight training reference loans. PCA and calibration stay inside the prediction function when present.
+3. **Cost & Threshold** recomputes the July–December 2016 validation optimum as the cost ratio changes from 1:1 to 20:1. Predict and Batch share the chosen cutoff. The app identifies models that transfer a development cutoff from a through-2015 fit to a through-2016 refit.
 4. **Benchmark**: Displays held-out 2017–2018 metrics, fit/inference timings, and interactive Altair ROC and Precision–Recall curves.
 5. **Data Insights**: Renders saved EDA figures and the cumulative explained variance curve from the fitted PCA pipeline.
 6. **Batch**: Supports CSV upload (up to 10,000 rows), schema validation, training-default imputation, and downloadable predictions.
-
-> **[INSERT SCREENSHOT 1: Predict tab showing sidebar model selector, loan form, default probability, risk band, and decision]**
->
-> **[INSERT SCREENSHOT 2: Explain tab showing the SHAP waterfall plot for the scored loan]**
->
-> **[INSERT SCREENSHOT 3: Cost & Threshold tab at 10:1 ratio with validation-optimal marker]**
->
-> **[INSERT SCREENSHOT 4: Benchmark and Data Insights tabs]**
->
-> **[INSERT SCREENSHOT 5: Batch tab with scored CSV preview and Download predictions button]**
 
 ---
 
 ## 9. Limitations, Ethical Considerations & Future Work
 
 ### 9.1 Technical & Data Limitations
-- **Accepted-Loan Selection Bias**: LendingClub data only include *accepted* loans with *resolved* outcomes; model performance on rejected applicants ("reject inference") cannot be observed.
+- **Accepted-loan selection and outcome maturity.** The sample covers accepted loans with eventual resolved outcomes. Of 899,155 eventually paid loans originated before 2017, 511,724 record their last payment in 2017 or later. The calendar split measures discrimination on later resolved cohorts using eventual labels. A point-in-time lending backtest requires label-availability dates and a fixed observation horizon. [Source audit](../results/audit/dataset_checks.json)
 - **Offer-Stage Underwriting Signals**: `int_rate` and `grade`/`sub_grade` reflect LendingClub's own risk pricing. While our ablation (`-0.0034` selection AUC) shows borrower features compensate when removed, an intake-only model without lender pricing should be evaluated separately before replacing underwriting.
 - **Temporal Drift & Calibration**: Default rates rose from 16.96% (2007–2014) to 24.79% (Jul–Dec 2016) and 21.29% (2017–2018). Uncalibrated models or static thresholds drift as macroeconomic regimes shift.
 - **Uniform Cost Ratio**: The 10:1 cost model omits loan-specific principal (`loan_amnt`), term, interest yield, and partial recovery rates.
 
 ### 9.2 Ethical & Regulatory Considerations
 - **Fairness & Geographic Proxy Risk**: Frequency-encoding `zip_code` and `addr_state` can act as a proxy for protected demographic attributes (e.g., race or socioeconomic status, historically associated with redlining). Similarly, `annual_inc` and `home_ownership` correlate with structural wealth disparities. Production deployment requires formal disparate-impact / equal-opportunity audits and consideration of dropping geographic identifiers.
-- **Regulatory Explainability & Adverse Action**: Consumer credit laws (e.g., ECOA / FCRA adverse-action notices) require lenders to provide specific, understandable reasons when declining an applicant. Our local SHAP / grouped Shapley framework (`src/explain.py`) provides a foundation for reason-code generation, though correlated-feature hybrids must be communicated carefully.
+- **Regulatory context.** Regulation B requires specific principal reasons when the creditor provides reasons for an adverse action under the covered notification provision. The demo's grouped SHAP estimates are exploratory and would need separate reason-code validation before any regulated use. [CFPB Regulation B, § 1002.9](https://www.consumerfinance.gov/rules-policy/regulations/1002/9/)
 
 ### 9.3 Future Work
 1. Incorporate loan-level dollar-weighted expected loss ($\text{PD} \times \text{LGD} \times \text{EAD}$) instead of uniform 10:1 unit costs.
 2. Perform fairness auditing across `addr_state`, income brackets, and `home_ownership`, and evaluate a geography-free model.
-3. Combine Checkpoint 4's sigmoid calibration with Checkpoint 6's cost-sensitive thresholding inside the Streamlit app, and test generalizability on an external lender dataset (e.g., Fannie Mae / Freddie Mac single-family loan data).
+3. Evaluate transportability and calibration on another lender's independently collected portfolio.
 
 ---
 

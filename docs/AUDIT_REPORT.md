@@ -2,12 +2,14 @@
 
 **Status on 29 November 2026** · In progress on `audit/final-review`. Baseline `main` is `4a624c2`. This scorecard estimates readiness from evidence available so far. Individual viva marks require the examiners to hear each team member.
 
+The rubric and project scope come from the course's *ML Project Evaluation and Marking Scheme*, the *Topic 5: Predicting Loan Defaults* brief, and the supplied Lecture 15–16 scope.
+
 ## Executive summary
 
 1. **Dataset eligibility is unverified at borrower level.** The raw archive contains 1,345,350 distinct resolved loan IDs and zero populated borrower IDs among those loans. It supports an auditable loan-level study. Ask the TA whether the provided LendingClub archive is accepted for the one-row-per-borrower rule. [Source checks](../results/audit/dataset_checks.json)
 2. **Origination-time holdout and a historical backtest answer different questions.** Of 899,155 eventually paid loans issued before 2017, 511,724 have a recorded last payment in 2017 or later. The retrospective split measures out-of-cohort discrimination on resolved loans. A point-in-time backtest would require a label-availability timestamp and a fixed observation horizon. [Source checks](../results/audit/dataset_checks.json)
 3. **The original project trained two different deployment pipelines.** Checkpoint 4 froze a calibrated model after development selection. The original Streamlit and policy notebook trained other fixed, uncalibrated artifacts. The audit is switching the app and policy notebook to the final benchmark registry and its held-out scores.
-4. **Fresh-runtime reproduction is in progress.** Colab verified installation under a Python 3.12 subprocess environment. The runtime's Python 3.13 host cannot serve as the project kernel with these pins. A verified Git bundle provided the private source without placing GitHub credentials in a notebook. [Colab notebook](https://colab.research.google.com/drive/12BNhMZz9JRQjQQgdKnnZQypBT1uPJa7M)
+4. **Fresh-runtime model reproduction is in progress.** Colab verified the pinned Python 3.12 environment, Drive archive, persistent cache, and fresh EDA/preprocessing kernels. A verified Git bundle provided the private source for the run. [Colab notebook](https://colab.research.google.com/drive/12BNhMZz9JRQjQQgdKnnZQypBT1uPJa7M)
 5. **Report proof needs to be tightened.** The Checkpoint 7 report contains screenshot and contribution placeholders. Some claims also extend beyond the evidence, including the borrower-level sample claim and assigning a causal meaning to missing values. The revised report and PDF remain publication gates.
 
 ## Rubric scorecard
@@ -29,7 +31,7 @@
 | Required borrower granularity | UNVERIFIED | Every resolved loan ID is distinct. No resolved loan row exposes a member ID. [Source checks](../results/audit/dataset_checks.json) |
 | Resolved pool and sample distributions | PASS | Grade, term, purpose, target and year total variation distances are all below 0.0015. KS distances for amount, rate, income and DTI are below 0.0018. [Sample distances](../results/audit/sample_distances.csv) |
 | Known servicing exclusions and single-feature screen | PASS | No listed leakage exclusions appear in the modeling inputs. On 2016 loans, the strongest single candidate was `int_rate` at 0.690342 ROC-AUC. None of the raw input scores exceeded the 0.75 review trigger. The production scoring point is the lender's offer stage. [Screen](../results/audit/univariate_auc_2016.csv), [preprocessor](../src/features.py) |
-| Timing of remaining credit fields | PARTIAL | Funding amounts, disbursement and listing status are dropped. Rate, grade and verification reflect the offer stage. Remaining credit-account fields follow the underwriting snapshot assumption. The public file has no field-level timestamp to prove it for every row. [Decisions](DECISIONS.md), [feature dictionary](DATA_DICTIONARY.md) |
+| Timing of remaining credit fields | PARTIAL | Funding amounts, disbursement and listing status are dropped. Rate, grade and verification reflect the offer stage. Reviewed every raw predictor's treatment in the through-2015 fit and through-2016 refit. Remaining credit-account fields follow the underwriting snapshot assumption because the public file lacks field-level timestamps. [Feature timing audit](../results/audit/feature_availability.csv), [feature dictionary](DATA_DICTIONARY.md) |
 | Missingness and train-only transformations | PASS | Numeric flags follow training missingness, medians and category mappings are fitted on training only, and EDA compares missing versus observed outcomes. [EDA](../notebooks/01_eda.ipynb), [preprocessing](../notebooks/02_preprocessing.ipynb) |
 | Chronological cohorts | PARTIAL | The last train issue year is 2016 and the first test issue year is 2017. Label maturity precludes a claim of point-in-time reproduction. [Manifest](../data/processed/dataset_manifest.json), [source checks](../results/audit/dataset_checks.json) |
 
@@ -53,9 +55,11 @@
 
 ## Reproduction results
 
-The gzip archive SHA-256 agrees with the baseline. The sample, train and test files regenerated with exactly the prior row values, dtypes and row order. Colab reproduced the full data preparation using a verified temporary runtime copy. The local EDA and preprocessing notebooks executed from top to bottom in fresh kernels. [Dataset manifest](../data/processed/dataset_manifest.json)
+The gzip archive SHA-256 agrees with the baseline. The sample, train and test files regenerated locally with exactly the prior row values, dtypes and row order. Colab reproduced the full data preparation from the mounted Drive archive and reused the persistent Parquet on a second pass. EDA and preprocessing executed from top to bottom in fresh local and Colab kernels. [Dataset manifest](../data/processed/dataset_manifest.json), [Colab record](https://colab.research.google.com/drive/12BNhMZz9JRQjQQgdKnnZQypBT1uPJa7M)
 
 All ten original Checkpoint 3 recipes reproduced locally using 208,070 training loans and 41,930 test loans per model. None used the fallback sample. The largest observed absolute AUC delta was approximately 6.8 × 10⁻⁹. [Exact local deltas and tolerances](../results/audit/reproduction_baseline_local.csv)
+
+Each of those ten fitted files loaded in a separate process and reproduced its saved probabilities across all 41,930 test rows using the original thread limit. All 90 numerical cells in the report's baseline table agreed with the published source at their display precision. [Artifact checks](../results/audit/baseline_artifacts.csv), [report cell checks](../results/audit/report_benchmark_checks.csv)
 
 | Checkpoint 3 model | Published ROC-AUC | Local full-run ROC-AUC | Local delta | Local result | Colab result |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -83,10 +87,9 @@ The audit reports the intentionally changed entropy recipe separately from the h
 | MODEL-02 | Minor | Benchmark scope | Label LightGBM and CatBoost as extras. Provide runnable theory demonstrations and depth/estimator comparison. | `15f88d9`, `5b99aef` |
 | APP-01 | Major | Registry and policy notebook | The old app loaded a separately fitted fixed-model registry. Canonical publication and app changes require end-to-end verification. | In progress |
 | DOC-01 | Major | Report and rendered PDF | Remove submission placeholders, correct unverified claims and verify that figures and numbers agree with the audited results. | In progress |
-| COLAB-01 | Major | Colab mount | Drive permission is account-owned. Runtime setup uses a credential-free Git bundle and a temporary copy of the exact gzip while the Drive mount awaits approval. | Needs account holder to approve when the prompt is active |
+| COLAB-01 | Major | Colab mount and kernels | Verified the mounted archive and warm Drive cache. Isolated the project kernels from the host's startup extensions. | `e8bfe15`, Colab run record |
 
 ## What the team must verify
 
-- With the upload present in the same Drive account, run the Drive-mount cell in the [Colab notebook](https://colab.research.google.com/drive/12BNhMZz9JRQjQQgdKnnZQypBT1uPJa7M), click **Connect to Google Drive**, and complete the consent prompt. The audit can then verify the Drive cache path separately from the runtime-copy run.
 - Ask the TA whether a distinct loan ID satisfies Topic 5's borrower-granularity rule for this specific source. Obtain a dataset with a reliable borrower ID if the answer is no.
 - Ask the TA to confirm the prescribed set from Lectures 15–16, the submission PDF format and limits, and whether the UI needs a demo recording.

@@ -21,8 +21,9 @@ This document contains **42 core viva questions** with concise model answers gro
 5. **Why couldn't we verify borrower uniqueness across loans?**  
    Every resolved row had a unique `id`, but `member_id` was completely blank in the source CSV. Thus, repeat borrowers across multiple loans cannot be ruled out.
 
-6. **What is the 0.85 ROC-AUC leakage guardrail in `src/benchmark.py` and `src/train.py`?**  
-   Credit default prediction at origination rarely exceeds ~0.75–0.80 AUC without post-issuance data. Any model exceeding 0.85 test ROC-AUC automatically aborts the run and triggers a feature-timing audit.
+6. **What is the 0.85 ROC-AUC leakage guardrail?**
+
+   The project uses 0.85 as a review trigger. An unexpectedly strong score warrants investigating feature timestamps, target construction and cohort boundaries. A score below the trigger still requires those checks. [Benchmark guard](../src/benchmark.py), [final experiment guard](../src/checkpoint4.py)
 
 ---
 

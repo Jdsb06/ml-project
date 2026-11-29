@@ -76,7 +76,18 @@ os.environ['LENDINGCLUB_CACHE_DIR'] = '/content/drive/MyDrive/morpheus_cache'
 
 Run step 2 from the repository root. It reads the archive in chunks, filters to resolved loans and drops excluded fields before writing a Parquet cache. Subsequent runs reuse the cache while the source path, size, and modification time match. Sample, training, test, and 2016 issue-month files go beside `--out`. Keep the issue-month file with those splits for the temporal tuning and calibration steps. `python -m src.temporal` can recover that file for older processed datasets.
 
+The [repository copy of the Colab notebook](notebooks/colab_audit.ipynb) includes the Drive setup, a verified Git bundle option for private repository access, the full metric comparison, and the research and app stages.
+
 The preparation command, the benchmark's per-model timeout and fallback sample, and the tuning trial budget control different stages. For a small end-to-end execution check, use a separate clone, pass `--sample-size 50000` to data preparation, and preserve the published results for reference. Use `python -m src.tune --mode smoke` for the tuning-only check. Compare published metrics only with runs that use the complete benchmark sample and the corresponding recipe.
+
+### Rebuild the submission PDF
+
+On a Python 3.12 environment with Pango and HarfBuzz installed, add the optional PDF dependencies and render the Markdown report.
+
+```bash
+python -m pip install 'Markdown==3.10.2' 'WeasyPrint==68.1' 'Pillow<12'
+python scripts/build_report_pdf.py
+```
 
 ## Results Summary
 

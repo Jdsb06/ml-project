@@ -13,7 +13,14 @@ sys.path.insert(0, str(ROOT))
 
 from src.audit import single_feature_auc
 from src.data import METADATA_COLUMNS, TARGET_MAP, _excluded, raw_csv_path
-from src.features import get_feature_names, tree_preprocessor
+from src.feature_dictionary import MEANINGS
+from src.features import PREPROCESSING_EXCLUSIONS, REPLACED_FIELDS, get_feature_names, tree_preprocessor
+
+APPLICATION_FIELDS = {
+    "loan_amnt", "emp_length", "home_ownership", "annual_inc", "purpose", "zip_code", "addr_state",
+    "dti", "application_type", "annual_inc_joint", "dti_joint",
+}
+OFFER_FIELDS = {"term", "int_rate", "grade", "sub_grade", "verification_status", "verification_status_joint"}
 
 
 def inspect_source(path):
@@ -68,6 +75,28 @@ def compare_sample(sample, cache):
     return pd.DataFrame(checks)
 
 
+def feature_availability(columns, offer_engineer, full_engineer):
+    rows = []
+    for name in columns:
+        if name in PREPROCESSING_EXCLUSIONS:
+            availability = "Excluded from the model"
+        elif name in APPLICATION_FIELDS:
+            availability = "Application field"
+        elif name in OFFER_FIELDS:
+            availability = "Lender offer or verification field"
+        elif name == "policy_code":
+            availability = "Administrative field, no training variation"
+        else:
+            availability = "Underwriting credit snapshot assumed; no field timestamp in archive"
+        rows.append({
+            "raw_field": name, "availability": availability,
+            "description": MEANINGS.get(name, REPLACED_FIELDS.get(name, PREPROCESSING_EXCLUSIONS.get(name, ""))),
+            "through_2015_fit": offer_engineer.dropped_columns_.get(name, REPLACED_FIELDS.get(name, "Retained")),
+            "through_2016_refit": full_engineer.dropped_columns_.get(name, REPLACED_FIELDS.get(name, "Retained")),
+        })
+    return pd.DataFrame(rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--raw", type=Path, default=raw_csv_path(ROOT))
@@ -82,6 +111,7 @@ def main():
     auc = single_feature_auc(raw_val, validation.target, X_train=raw_fit, y_train=fit.target)
     processor = tree_preprocessor().fit(fit.drop(columns="target"))
     engineering = processor.steps[0][1]
+    full_engineering = tree_preprocessor().steps[0][1].fit(train.drop(columns="target"))
     summary = inspect_source(args.raw)
     summary.update({
         "raw_predictors": len(raw_fit.columns),
@@ -94,6 +124,9 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "dataset_checks.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     auc.to_csv(args.out / "univariate_auc_2016.csv")
+    feature_availability(raw_fit.columns, engineering, full_engineering).to_csv(
+        args.out / "feature_availability.csv", index=False,
+    )
     compare_sample(sample, args.resolved).to_csv(args.out / "sample_distances.csv", index=False)
 
 
