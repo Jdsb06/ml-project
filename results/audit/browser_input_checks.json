@@ -1,0 +1,15 @@
+{
+  "app_model": "lightgbm__sigmoid",
+  "input_examples": "Synthetic offers",
+  "checks": [
+    {"field": "Debt-to-income ratio", "input": 0, "outcome": "Scored", "displayed_probability": "9.77%"},
+    {"field": "Debt-to-income ratio", "input": 999, "outcome": "Rejected", "observed_maximum": 380.53},
+    {"field": "Annual income", "input": -1, "outcome": "Rejected", "minimum": 0},
+    {"field": "Loan amount", "input": 1000000, "outcome": "Rejected", "observed_range": [500, 35000]},
+    {"field": "Annual income", "input": "", "outcome": "Scored and restored default", "displayed_default": "64000.00", "displayed_probability": "12.03%"}
+  ],
+  "browser_policy_checks": [
+    {"ratio": 10, "displayed_validation_cutoff": "7.379%", "displayed_validation_cost": 15609},
+    {"ratio": 5, "displayed_validation_cutoff": "13.959%", "displayed_validation_cost": 14104}
+  ]
+}

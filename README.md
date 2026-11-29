@@ -40,19 +40,20 @@ On Windows PowerShell, use `py -3.12 -m venv .venv` and `.\.venv\Scripts\Activat
    ```bash
    python scripts/execute_notebooks.py notebooks/01_eda.ipynb notebooks/02_preprocessing.ipynb notebooks/03_benchmarking.ipynb
    ```
+   The benchmark notebook saves its new models and metrics under `.benchmark_runs/baseline-replay/`. For a full baseline comparison, use `FULL_DATA = True` and allow more time per model if needed.
 4. For a new full research run, move the published results directories to backup locations or work in a disposable clone. The tuning and analysis jobs require each output directory to be empty or to belong to a compatible run.
    ```bash
    mkdir -p .checkpoint4 .checkpoint5
    mv results/checkpoint4 .checkpoint4/reference-results
    mv results/checkpoint5 .checkpoint5/reference-results
-   python -m src.checkpoint4 --mode standard --jobs 4
+   python -m src.checkpoint4 --mode standard --jobs 2
    python -m src.checkpoint4_report
-   python -m src.analyses
-   python scripts/execute_notebooks.py notebooks/03b_hyperparameter_tuning.ipynb notebooks/04_analyses.ipynb
-   ```
-5. Publish the verified benchmark artifacts to the app registry, run the cost-sensitive notebook, and launch Streamlit.
-   ```bash
    python -m src.train --jobs 2
+   python -m src.analyses
+   python scripts/execute_notebooks.py notebooks/03b_hyperparameter_tuning.ipynb notebooks/04_analyses.ipynb notebooks/06_theory_demos.ipynb
+   ```
+5. Run the cost-sensitive notebook against the published benchmark artifacts and launch Streamlit.
+   ```bash
    python scripts/execute_notebooks.py notebooks/05_cost_sensitive.ipynb
    streamlit run app/app.py
    ```
@@ -112,8 +113,8 @@ python scripts/build_report_pdf.py
 
 ### Key Highlights (Checkpoints 4–6)
 - **Tuning & Calibration**: Full-training tuned **LightGBM** reached **0.7264** test ROC-AUC (`0.4069` PR-AUC, `0.1494` Brier). Sigmoid-calibrated **`lightgbm__sigmoid`** (fitted through 2015, calibrated Jan–Jun 2016) achieved `0.7149` test ROC-AUC and cut ECE from `0.0239` to **`0.0121`**.
-- **Analyses B, C, F**: First-decile lift of **2.26×** (LightGBM); fastest single-row latency **`xgboost__sigmoid`** at **77.05 ms**; consensus top-5 drivers `risk_grade`, `int_rate`, `term`, `dti`, and `home_ownership` across all 20 artifacts.
-- **Cost-Sensitive Lending (10:1 ratio)**: Validation-optimal LightGBM cutoff (`0.073501`) reduced 2017–2018 portfolio cost to **29,862 units**, saving **66.55%** over approve-all (`89,280` units).
+- **Analyses B, C and F.** LightGBM achieved 2.26× first-decile lift. The five leading raw groups across the 11 full-training recipes were risk grade, interest rate, term, DTI and loan amount. The efficiency results include three fresh fits per artifact on the recorded hardware. [Analysis report](docs/CHECKPOINT_5_REPORT.md)
+- **Cost-sensitive lending at 10:1.** The selected calibrated model's 2016 validation cutoff (0.073790) yielded 29,999 test cost units, a 66.40% reduction from approve-all. [Policy results](results/audit/cost_policies.csv)
 
 ## Repository Map
 

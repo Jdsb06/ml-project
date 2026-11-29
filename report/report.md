@@ -1,7 +1,7 @@
 # Loan Default Prediction on Historical LendingClub Loans
 
 **Team Morpheus** · Course Project Report (Topic 5: Predicting Loan Defaults)  
-**Date:** 29 November 2026
+**Date:** 30 November 2026
 
 ---
 
@@ -23,7 +23,7 @@ Consumer lending institutions face an asymmetric risk problem: approving a borro
 ## 2. Dataset, Target Definition, Sampling Strategy & Justification
 
 ### 2.1 Source Dataset
-The [Kaggle LendingClub archive](https://www.kaggle.com/datasets/wordsforthewise/lending-club) contains 2,260,701 rows and 151 fields. Each resolved record is one distinct accepted loan. The sample contains 250,000 loans and 105 candidate predictors. Borrower uniqueness is unverified because the archive leaves `member_id` blank on every resolved loan. [Source and identifier audit](../results/audit/dataset_checks.json)
+The Kaggle LendingClub archive contains 2,260,701 rows and 151 fields. Each resolved record is one distinct accepted loan. The sample contains 250,000 loans and 105 candidate predictors. Borrower uniqueness is unverified because the archive leaves `member_id` blank on every resolved loan. [LendingClub archive](https://www.kaggle.com/datasets/wordsforthewise/lending-club), [source and identifier audit](../results/audit/dataset_checks.json)
 
 ### 2.2 Target Definition
 To prevent **outcome-window leakage** (labeling active loans that have not yet had time to default as non-defaults), we restrict the dataset to **resolved loans** only:
@@ -34,9 +34,9 @@ To prevent **outcome-window leakage** (labeling active loans that have not yet h
 Across the raw file, **1,345,350** loans have resolved outcomes with a baseline default rate of **19.96%** (`0.1996499`).
 
 ### 2.3 Sampling Strategy and Justification
-Fitting ten model families (including 10-trial hyperparameter search, 27 PCA ablations, 60 fresh-process efficiency repeats, and SHAP explanations) on 1.345M rows is computationally prohibitive on standard laptop hardware (16 GB RAM). Following Topic 5 guidelines (minimum 100,000 borrowers with a justified representative subset), we draw a **stratified random sample without replacement of 250,000 resolved loans** (`seed = 42`), stratified jointly by **`target × issue_year`**:
+We sampled 250,000 resolved loans without replacement to make tuning, PCA, repeated efficiency measurements and SHAP feasible on a laptop. Sampling used seed 42 and proportional strata defined by outcome and issue year. Topic 5 specifies a minimum of 100,000 borrowers. The source provides distinct loan IDs and leaves borrower uniqueness unverified. [Sample checks](../results/audit/sample_distances.csv)
 - **Sampled default rate**: **19.97%** (`0.199652`), preserving the full resolved-loan prevalence.
-- **Temporal coverage**: 2007–2018, preserving the exact year-by-year origination mix.
+- **Temporal coverage**: 2007–2018, preserving the year-by-year origination mix to sampling-rounding precision.
 - **Predictor count**: **105** raw predictors after leakage and identifier removal (expanding to **155** encoded features in the Checkpoint 2/3 pipeline and **120** in the 2007–2014 development fit).
 
 ![Cohort Outcomes by Issue Year](../figures/eda/01_cohort_outcomes.png)
@@ -65,7 +65,7 @@ Real-world LendingClub records contain post-origination servicing and outcome fi
    - `num_sats` (near-duplicate of `open_acc` with narrower coverage)
    - `initial_list_status`, `disbursement_method` (post-intake listing/disbursement attributes; low variance)
    - `policy_code`, `delinq_amnt` ($\ge 99.5\%$ single-value dominance in training)
-   - 13 secondary-applicant (`sec_app_*` and `revol_bal_joint`) columns: completely unobserved in the 2007–2016 training partition (98.63%–99.51% missing overall, appearing only in later cohorts).
+   - Secondary-applicant fields (`sec_app_*` and `revol_bal_joint`) have zero observed values in the through-2015 fit. The through-2016 refit has some observations and learns its own preprocessing rules. [Field-by-field audit](../results/audit/feature_availability.csv)
 
 A leakage guardrail aborts any run whose test ROC-AUC exceeds **0.85** and audits marginal feature AUCs above **0.75**.
 
@@ -112,12 +112,12 @@ All prescribed rubric families are implemented in `src/models.py` and benchmarke
 3. **Principal Component Analysis (`pca_logistic`, `pca_random_forest`, `pca_comparator`)**: Centers the encoded predictors and changes basis to orthonormal directions ordered by variance. Retaining fewer coordinates projects away low-variance directions before fitting Logistic Regression, Random Forest, or CatBoost. Retains 95% variance (57/155 components in Checkpoint 3 and 45/120 in Checkpoint 4 development) or 99% (61/120 components). [PCA experiments](../results/checkpoint4/pca_experiments.csv)
 4. **AdaBoost (`adaboost`)**: The lecture algorithm starts with equal weights, fits a weak learner, computes its weighted error $\epsilon_t$, and adds it with vote weight $\alpha_t=\tfrac{1}{2}\log((1-\epsilon_t)/\epsilon_t)$. The normalized weight update multiplies each weight by $\exp(-\alpha_t y_i h_t(x_i))$. The benchmark uses scikit-learn SAMME, a shrinkage factor, and class-balanced starting weights. The [theory notebook](../notebooks/06_theory_demos.ipynb) verifies the binary update against scikit-learn on a small training subsample.
 5. **Gradient Boosting (`gradient_boosting`)**: Fits additive shallow trees sequentially to the negative gradient of the binomial log-loss, using subsampling (`0.8`) and shrinkage (`learning_rate=0.1`) to control variance. *Tuned*: `n_estimators=150`, `max_depth=4`, `min_samples_leaf=100`, `max_features="sqrt"`.
-6. **XGBoost (`xgboost`)**: Regularized gradient boosting using second-order Taylor approximations, histogram binning (`tree_method="hist"`), L1/L2 leaf penalties (`reg_alpha=3`, `reg_lambda=10`), and column subsampling. *Tuned*: `n_estimators=600`, `max_depth=3`, `learning_rate=0.03`, `min_child_weight=15`, `colsample_bytree=0.6`.
+6. **XGBoost (`xgboost`)**: Regularized gradient boosting uses loss gradients and curvature, histogram binning, regularized leaf weights, and column subsampling. The validation-selected XGBoost recipe is recorded with the other models. [Final parameters](../results/best_params.json)
 7. **LightGBM (`lightgbm`, extra)**: Leaf-wise gradient boosting with histogram-based split finding. *Tuned*: `n_estimators=600`, `num_leaves=15`, `learning_rate=0.03`, `min_child_samples=50`, `colsample_bytree=0.6`, `reg_alpha=3`, `reg_lambda=5`.
 8. **CatBoost (`catboost`, extra)**: Builds symmetric trees whose nodes at the same depth share a feature and threshold. *Tuned*: `iterations=600`, `depth=6`, `learning_rate=0.03`, `l2_leaf_reg=1`.
 9. **Logistic Regression (`logistic_baseline`)**: L2-regularized linear model on standardized features (`C=0.00191`, `class_weight="balanced"` in Checkpoint 4), serving as an interpretable linear reference.
 
-**Tuning & Calibration Protocol (Checkpoint 4)**: Standard-budget randomized search ran **10 configurations per model** (`seed=42`, 4 CPU threads) on 2007–2014 fit rows evaluated on 2015 validation (100/100 completed configurations). For the top three development boosters (`xgboost`, `lightgbm`, `catboost`), bases were fitted through 2015 (153,604 rows), calibrated via **Sigmoid (Platt)** or **Isotonic** regression on Jan–Jun 2016, and selected on Jul–Dec 2016 before touching the 2017–2018 test set.
+Standard-budget randomized search completed 100 configurations, ten per model, with seed 42 and two CPU threads. It used 2007–2014 fit rows and 2015 validation. The three boosters selected for calibration (`xgboost`, `lightgbm`, `catboost`) were fitted on the 153,604 loans issued through 2015. Sigmoid and isotonic mappings were fitted on Jan–Jun 2016 and compared on Jul–Dec 2016. The 2017–2018 test cohort was held out. [Run configuration](../results/checkpoint4/run.json), [tuning trials](../results/checkpoint4/tuning_trials.csv)
 
 ---
 
@@ -142,8 +142,8 @@ All prescribed rubric families are implemented in `src/models.py` and benchmarke
 ![Benchmark PR Curves](../figures/benchmark/pr_curves.png)
 
 ### 5.2 Checkpoint 4 Tuned & Calibrated Results (`docs/CHECKPOINT_4_REPORT.md`)
-- **Tuned Full-Training (208,070 rows)**: **LightGBM** achieved the highest test ROC-AUC (**0.7264**, +0.0034 vs. baseline), PR-AUC (**0.4069**), and Brier (**0.1494**). CatBoost achieved `0.7228` and XGBoost `0.7202`.
-- **PCA Findings**: None of the PCA pipelines beat their matched original-feature controls on 2015 validation (`pca_logistic` 0.7346 vs. 0.7347; `pca_random_forest` 0.7288 vs. 0.7344; `catboost` on PCA 0.7342 vs. 0.7390). PCA maximizes input variance rather than default separation and rotates axis-aligned tree split directions.
+- **Full-training refits (208,070 rows).** The LightGBM extra reached 0.7264 test ROC-AUC, 0.4069 average precision and 0.1494 Brier. XGBoost led the prescribed boosters at 0.7257 test ROC-AUC. Its Linux tuning run selected a different validation winner from the original Windows run. [Final metrics](../results/checkpoint4/final_metrics.csv), [runtime comparison](../results/audit/xgboost_tuning_runtime_comparison.csv)
+- **PCA findings.** The 2015 validation AUC was 0.7346 for PCA Logistic versus 0.7347 for its original-feature control, 0.7288 versus 0.7344 for Random Forest, and 0.7341 versus 0.7391 for CatBoost. Validation selected 99% retained variance for Logistic and 50 components each for Random Forest and CatBoost. PCA optimizes variance in the inputs, and rotating the encoded columns can make supervised tree splits harder to express. [PCA trials](../results/checkpoint4/pca_experiments.csv), [selected settings](../results/checkpoint4/pca_summary.json)
 - **Calibration & Deployment Selection**: Sigmoid calibration reduced test ECE substantially for all three boosters on matched 153,604-row bases (LightGBM ECE `0.0239` $\rightarrow$ `0.0121`, Brier `0.1520` $\rightarrow$ `0.1519`). Development selection chose **`lightgbm__sigmoid`** (frozen threshold `0.226434`, test ROC-AUC `0.7149`, AP `0.3879`, Brier `0.1519`, ECE `0.0121`).
 
 ![Checkpoint 4 Calibration — LightGBM](../figures/checkpoint4/calibration/lightgbm.png)
@@ -169,34 +169,30 @@ Three distinct training protocols exist across the repository and must not be co
 ## 6. Additional Analyses (B, C, and F)
 
 ### 6.1 Analysis B — Data & Prediction Visualization
-- **Method**: Visualized all 250,000 sampled loans for segment default rates and distributions, a 10,000-row stratified PCA/t-SNE projection, and all 41,930 test loans for ROC/PR, calibration, and top-decile lift across all 20 Checkpoint 4 artifacts.
-- **Results**:
-  - Unsupervised 2D embeddings show heavy class overlap: silhouette scores are **-0.0099** (PCA-2D) and **-0.0010** (t-SNE-2D).
-  - Observed default rates rise monotonically from **6.02%** (Grade A) to **49.80%** (Grade G).
-  - Full-training LightGBM achieves **2.26×** first-decile lift (capturing **22.6%** of all defaults in the riskiest 10% of loans).
-- **Conclusion**: No linear or 2D manifold cleanly separates defaulters; ranking models concentrate risk effectively in upper deciles, while probability calibration (e.g., sigmoid) is essential when converting scores to risk bands.
+We used all 250,000 sampled loans for segment rates, a separate 10,000-row stratified sample for the PCA and t-SNE projections, and all 41,930 test loans for ROC/PR, calibration and lift across 20 artifacts. The 2D projections show heavy class overlap, with silhouette scores of −0.0099 (PCA) and −0.0014 (t-SNE). [Methods and findings](../results/checkpoint5/analysis_B/findings.md), [projection metadata](../results/checkpoint5/analysis_B/projection_method.json)
+
+Observed default rates increase from 6.02% at Grade A to 49.80% at Grade G. Full-training LightGBM captured 22.6% of defaults in the highest-scored 10% of test loans, giving 2.26× first-decile lift. Calibration is a separate check on how closely predicted probabilities match observed rates. [Grade rates](../results/checkpoint5/analysis_B/data_rates_by_grade.csv), [decile results](../results/checkpoint5/analysis_B/decile_default_rates.csv)
 
 ![Analysis B — Top Decile Lift](../figures/analysis_B/top_decile_lift.png)
 
 ### 6.2 Analysis C — Model Efficiency Analysis
-- **Method**: Three sequential fresh-process fits per artifact (60 total fits, 4 CPU threads) plus 10 warmed 1,000-row batch timings, 100 single-row raw-input calls, OS peak RSS, and serialized model size (`docs/CHECKPOINT_5_REPORT.md`).
-- **Results**:
-  - **Fastest single-row inference**: `xgboost__sigmoid` at **77.05 ± 4.04 ms** (test AUC `0.7111`); uncalibrated `xgboost` is **79.47 ms** (AUC `0.7202`).
-  - **Best AUC–fit-time trade-off**: Full `lightgbm` fits in **20.85 ± 0.29 s** (AUC `0.7264`, `0.46 MB`).
-  - **Slowest fit / largest footprint**: `adaboost` averages **1,083.60 ± 296.02 s**; `pca_random_forest` requires **50.52 MB** and **435.63 s** (200 trees).
-- **Conclusion**: Modern histogram-based gradient boosters (LightGBM, XGBoost) dominate both predictive accuracy and computational efficiency, whereas sklearn AdaBoost and PCA+Random Forest incur severe runtime or memory penalties.
+
+All 20 artifacts received three fresh-process fits. The Linux host used a 13th Gen Intel(R) Core(TM) i3-1315U with 2 configured threads per fit. We timed ten warmed 1,000-row batches and 100 single-row calls per artifact. Peak resident memory covers the whole worker process. [Hardware](../results/checkpoint5/hardware.json), [timing repeats](../results/checkpoint5/analysis_C/training_repeats.csv)
+
+`catboost__calibration_reference` had the lowest mean end-to-end single-row latency at 25.02 ± 1.23 ms, with a 95th percentile of 26.95 ms. Full-training LightGBM reached 0.7264 test AUC, took 26.00 ± 3.41 s per fit and occupied 0.46 MB. [All-model timing and Pareto table](../results/checkpoint5/analysis_C/efficiency.csv)
+
+`pca_random_forest` had both the slowest mean fit (492.04 s) and the largest serialized pipeline (50.66 MB). The plots compare the alternatives on the same held-out discrimination metric. Latency includes input handling and the full prediction pipeline. The timing rankings apply to the measured environment. [Efficiency interpretation](../results/checkpoint5/analysis_C/findings.md)
 
 ![Analysis C — AUC vs Fit Time](../figures/analysis_C/auc_vs_fit_mean_seconds.png)
 
 ### 6.3 Analysis F — Model Interpretability & Explainability
-- **Method**: Paired grouped permutation importance (3 repeats on 2,048 stratified test rows) across all 20 artifacts, TreeExplainer SHAP summaries (256 rows across 15 supported tree models), 5-feature PDP/ICE plots, offer-signal ablation, and 60 local grouped Shapley waterfalls verified to reconstruct final probability within $10^{-6}$.
-- **Results**:
-  - **Consensus Top-5 Feature Groups** (mean AUC drop across 11 full-training models): `risk_grade` (**0.0361**), `int_rate` (**0.0099**), `term` (**0.0087**), `dti` (**0.0065**), and `home_ownership` (**0.0065**).
-  - **Offer-Signal Ablation**: Joint permutation of offer signals drops AUC by `0.0379–0.1356`, whereas refitting LightGBM without `int_rate`, `grade/sub_grade`, and verification fields reduces 2016 selection AUC from `0.6998` to `0.6964` (`-0.0034`) because remaining borrower credit features partially compensate.
-  - **Directional Effects**: Higher `risk_grade` (+0.1627 median endpoint shift), higher `int_rate` (+0.0682), 60-month `term` (+0.1033), higher `dti` (+0.0552), and `RENT` vs. `MORTGAGE` (+0.0283) consistently increase predicted default risk.
-- **Conclusion**: Models rely primarily on underwriting risk grade, pricing, loan term, and debt burden; all 60 local explanations satisfy exact numerical additivity.
+We compared all 20 artifacts with three grouped permutation repeats on 2,048 stratified test loans, five shared PDP/ICE effects per artifact and 60 local grouped Shapley explanations. All local explanations reconstruct the final probability within $10^{-6}$. Supported trees also have native TreeExplainer summaries on 256 test loans. [Methods](../results/checkpoint5/analysis_F/methods.json), [additivity checks](../results/checkpoint5/analysis_F/local_additivity_checks.csv)
 
-![Analysis F — LightGBM SHAP Summary](../figures/analysis_F/shap/lightgbm_beeswarm.png)
+Across the 11 full-training recipes, the largest mean permutation AUC drops were for risk grade (0.0411), interest rate (0.0104), term (0.0089), DTI (0.0069) and loan amount (0.0063). Jointly shuffling offer signals reduced AUC by 0.0379–0.1450 across artifacts. A LightGBM refit without rate, grade and verification fields moved the 2016 selection AUC from 0.6998 to 0.6964. The smaller refit difference is consistent with overlap among credit predictors and lender-set offer terms. [Importance summary](../results/checkpoint5/analysis_F/permutation_summary.csv), [paired ablation](../results/checkpoint5/analysis_F/offer_signal_refit_ablation.csv)
+
+The higher-risk endpoints for grade and term increased predicted risk in all 20 artifacts. Higher rate increased mean risk in 15 artifacts on the displayed grid. PDP/ICE describes fitted behavior under hypothetical inputs, so correlated fields and intermediate non-monotonic effects matter. [Effect directions](../results/checkpoint5/analysis_F/effect_directions.csv), [interpretation](../results/checkpoint5/analysis_F/findings.md)
+
+![Tree SHAP for full-training LightGBM in log-odds](../figures/analysis_F/shap/lightgbm_beeswarm.png)
 
 ---
 
@@ -204,14 +200,19 @@ Three distinct training protocols exist across the repository and must not be co
 
 Following Topic 5's optional extension (`src/cost.py`, `notebooks/05_cost_sensitive.ipynb`, `report/memo_head_of_risk.md`), we evaluate lending policies under asymmetric error costs:
 - **Cost Assumptions**: Approving a defaulter (False Negative) costs **10 units** (principal + recovery loss), declining a creditworthy borrower (False Positive) costs **1 unit** (foregone net interest margin), and correct decisions cost **0 units** ($\text{Cost} = 10 \times \text{FN} + \text{FP}$).
-- **Policy Comparison (LightGBM fitted through 2015, threshold tuned on 54,466 loans in 2016, evaluated on 41,930 loans in 2017–2018)**:
-  - **Approve-all**: `89,280` cost units.
-  - **Decline-all**: `33,002` cost units.
-  - **Fixed 0.50 threshold**: `83,241` cost units.
-  - **Validation F1-optimal threshold**: `42,733` cost units.
-  - **Grade rule (Approve Grade A only)**: `30,678` cost units.
-  - **Validation-optimal 10:1 cutoff (`0.073501`)**: **`29,862` cost units** — saving **59,418 units (66.55%)** over approve-all while approving **17.06%** of test loans with a **5.10%** default rate among approved loans.
-- **Cost-Ratio Sensitivity**: As the default-to-missed-margin ratio increases from `1:1` to `20:1`, LightGBM's validation-optimal cutoff tightens monotonically from **`0.453471`** to **`0.039019`**.
+
+We evaluated the benchmark's selected sigmoid-calibrated LightGBM. It fits the base through 2015 and calibrates on January–June 2016. Policies use 21,937 July–December 2016 validation loans and report results on 41,930 test loans from 2017–2018. [Policy results](../results/audit/cost_policies.csv)
+
+| Test policy at 10:1 | Rule | Cost units | Approval rate |
+| --- | --- | ---: | ---: |
+| Approve all | All | 89,280 | 100.00% |
+| Decline all | None | 33,002 | 0.00% |
+| Fixed cutoff | Decline at 0.500000 | 79,327 | 94.51% |
+| Validation F1 cutoff | Decline at 0.226434 | 41,330 | 57.58% |
+| Grade rule | Approve grade A | 30,678 | 17.45% |
+| Validation cost cutoff | Decline at 0.073790 | 29,999 | 13.33% |
+
+The cost cutoff saves 59,281 units (66.40%) versus approve-all. The approved loans default at 4.21%. The validation cutoff moves from 0.523699 at 1:1 to 0.040977 at 20:1. [Cost-ratio sensitivity](../results/audit/cost_sensitivity.csv)
 
 ---
 
@@ -219,12 +220,16 @@ Following Topic 5's optional extension (`src/cost.py`, `notebooks/05_cost_sensit
 
 The six-tab Streamlit application references the same fitted files as the final benchmark. The publishing command checks model hashes and verifies that each score vector is aligned with its validation or test records. [App guide](../app/README.md)
 
-1. **Predict**: Interactive loan-offer form (loan terms, borrower profile, credit history) initialized to 2007–2015 training medians/modes, displaying predicted default probability, risk band (Low `<10%`, Moderate `10%–25%`, High `≥25%`), and Approve/Decline decision at the active threshold.
+1. **Predict** scores an offer with the active model and threshold. The form starts at training medians or modes. After scoring, it can compare two models' probabilities and calibration methods on the same row.
 2. **Explain** shows a grouped Shapley waterfall in probability units relative to eight training reference loans. PCA and calibration stay inside the prediction function when present.
 3. **Cost & Threshold** recomputes the July–December 2016 validation optimum as the cost ratio changes from 1:1 to 20:1. Predict and Batch share the chosen cutoff. The app identifies models that transfer a development cutoff from a through-2015 fit to a through-2016 refit.
 4. **Benchmark**: Displays held-out 2017–2018 metrics, fit/inference timings, and interactive Altair ROC and Precision–Recall curves.
 5. **Data Insights**: Renders saved EDA figures and the cumulative explained variance curve from the fitted PCA pipeline.
 6. **Batch**: Supports CSV upload (up to 10,000 rows), schema validation, training-default imputation, and downloadable predictions.
+
+![A synthetic offer scored by the selected calibrated model](../docs/audit_screenshots/predict.jpg)
+
+![The validation cutoff and validation policy cost at a 10-to-1 ratio](../docs/audit_screenshots/cost.jpg)
 
 ---
 
@@ -249,36 +254,15 @@ The six-tab Streamlit application references the same fitted files as the final 
 
 ## 10. Reproducibility & References
 
-### 10.1 Reproduction Commands
-```powershell
-# 1. Environment setup (Python 3.12)
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pytest -q
+### 10.1 Reproduction
 
-# 2. Data preparation (place accepted_2007_to_2018Q4.csv in data/raw/)
-python -m src.data --raw data/raw/accepted_2007_to_2018Q4.csv --out data/processed/sample.parquet
-
-# 3. EDA, preprocessing, and Checkpoint 3 benchmark
-jupyter-execute --inplace --timeout=300 notebooks/01_eda.ipynb notebooks/02_preprocessing.ipynb
-python scripts/run_benchmark_notebook.py
-
-# 4. Checkpoint 4 tuning/calibration & Checkpoint 5 analyses B/C/F
-python -m src.temporal --raw data/raw/accepted_2007_to_2018Q4.csv
-python -m src.checkpoint4 --mode standard --jobs 4
-python -m src.analyses
-
-# 5. Checkpoint 6 app training, cost-sensitive notebook & Streamlit UI
-python -m src.train --jobs 2
-jupyter-execute --inplace --timeout=300 notebooks/05_cost_sensitive.ipynb
-streamlit run app/app.py
-```
+The setup uses Python 3.12 with pinned dependencies. Data preparation accepts CSV and gzip and records the source hash. Each notebook starts in a fresh project kernel. The full procedure preserves the committed benchmark metrics, fits and checks the final models, publishes their registry, regenerates analyses B, C and F, and runs the policy notebook. Use the documented 50,000-loan option when a Colab session cannot complete the research stages on the full sample. [Setup and execution commands](../README.md#dataset--reproduction), [Colab run and full-sample comparison](../docs/AUDIT_REPORT.md#reproduction-results)
 
 ### 10.2 References
-1. LendingClub Loan Data (2007–2018 Q4), Kaggle (`wordsforthewise/lending-club`).
-2. Lundberg, S. M., & Lee, S.-I. (2017). *A Unified Approach to Interpreting Model Predictions* (SHAP). NeurIPS.
-3. Ke, G., et al. (2017). *LightGBM: A Highly Efficient Gradient Boosting Decision Tree*. NeurIPS.
-4. Chen, T., & Guestrin, C. (2016). *XGBoost: A Scalable Tree Boosting System*. KDD.
-5. Prokhorenkova, L., et al. (2018). *CatBoost: Unbiased Boosting with Categorical Features*. NeurIPS.
-6. Platt, J. (1999). *Probabilistic Outputs for Support Vector Machines and Comparisons to Regularized Likelihood Methods*.
+
+1. LendingClub Loan Data (2007–2018 Q4), Kaggle. [Source archive](https://www.kaggle.com/datasets/wordsforthewise/lending-club)
+2. Lundberg, S. M., & Lee, S.-I. (2017). *A Unified Approach to Interpreting Model Predictions*. NeurIPS. [Proceedings](https://proceedings.neurips.cc/paper_files/paper/2017/hash/8a20a8621978632d76c43dfd28b67767-Abstract.html)
+3. Ke, G., et al. (2017). *LightGBM: A Highly Efficient Gradient Boosting Decision Tree*. NeurIPS. [Proceedings](https://papers.neurips.cc/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html)
+4. Chen, T., & Guestrin, C. (2016). *XGBoost: A Scalable Tree Boosting System*. KDD. [Paper](https://arxiv.org/abs/1603.02754)
+5. Prokhorenkova, L., et al. (2018). *CatBoost: Unbiased Boosting with Categorical Features*. NeurIPS. [Proceedings](https://proceedings.neurips.cc/paper_files/paper/2018/hash/14491b756b3a51daac41c24863285549-Abstract.html)
+6. Platt, J. (1999). *Probabilistic Outputs for Support Vector Machines and Comparisons to Regularized Likelihood Methods*. In *Advances in Large Margin Classifiers*, pp. 61–74. MIT Press.

@@ -13,7 +13,7 @@ This document contains **42 core viva questions** with concise model answers gro
    Topic 5 requires a genuine lender dataset with at least 100,000 borrowers and 50+ features. This archive has 1,345,350 distinct resolved loans and 105 raw candidate predictors. The borrower requirement is unverified because the archive leaves member IDs blank on resolved loans. [Source audit](../results/audit/dataset_checks.json)
 
 3. **How is the target variable defined, and why did we drop `Current` and `Late` loans?**  
-   `Fully Paid` maps to `0` and `Charged Off` / `Default` maps to `1`. Dropping `Current`, `Late`, and `In Grace Period` loans prevents **outcome-window leakage** (mistakenly labeling active loans that have not yet had time to default as `0`).
+   `Fully Paid` maps to `0`, and `Charged Off` or `Default` maps to `1`. Excluding unresolved loans avoids labeling them as paid. It also selects loans that had already resolved by the archive snapshot, so the sample can favor different terms or vintages. [Source audit](../results/audit/dataset_checks.json)
 
 4. **Why did we sample 250,000 rows instead of using all 1.345M rows?**  
    Sampling limits the cost of repeated model fits, PCA experiments, and explanations. Our 250,000-loan sample uses seed 42 and stratifies by target and issue year. The default rate is 19.96% in the resolved pool and 19.97% in the sample. [Dataset manifest](../data/processed/dataset_manifest.json)
@@ -38,7 +38,7 @@ This document contains **42 core viva questions** with concise model answers gro
    `funded_amnt` and `funded_amnt_inv` nearly duplicate `loan_amnt`; `installment` is a deterministic function of principal, term, and rate; `num_sats` duplicates `open_acc` with lower coverage.
 
 9. **Why were `sec_app_*` columns dropped even though they are valid application fields?**  
-   Secondary-applicant fields were 98.63%–99.51% missing overall and **100% unobserved in the 2007–2016 training split** (joint/sec-app fields appeared only in later cohorts), so no relationship can be learned from training data.
+   The through-2015 training sample for the offer-stage reference has no observed values for these fields, so that preprocessor drops them. The through-2016 refit has some observations and applies its own training-only feature rules. [Field availability](../results/audit/feature_availability.csv)
 
 10. **Why is missingness informative in LendingClub, and how did we handle it?**  
     Missingness can reflect an absent event, unavailable bureau history, or a reporting change. The archive cannot distinguish those mechanisms for an individual loan. We estimate numeric medians on training rows and add binary indicators for numeric columns with more than 5% missingness in training. Categorical missing values map to `"Unknown"`. [Preprocessing decisions](DECISIONS.md)
@@ -70,7 +70,7 @@ This document contains **42 core viva questions** with concise model answers gro
     Bagging trains many trees on bootstrap resamples of the training data and averages predictions to reduce variance. Random Forest adds random feature subsampling (`max_features="sqrt"`) at each split to decorrelate trees, raising test AUC from `0.6825` to `0.7106` (Checkpoint 3).
 
 17. **Why did Random Forest have a large train–test AUC gap (+0.1409) in Checkpoint 3?**  
-    Deep bootstrap trees memorize training patterns (`0.8515` train AUC vs. `0.7106` test AUC), amplified by 2017–2018 cohort shift.
+    The baseline forest reached 0.8515 train AUC and 0.7106 test AUC. Flexible trees can fit training-specific patterns, and the later cohort has a different distribution. The gap measures both effects together. [Baseline metrics](../results/metrics.csv)
 
 18. **Compare Bagging vs. Boosting.**  
     Bagging trains independent trees in parallel on bootstrap samples to reduce **variance**. Boosting trains weak learners **sequentially**, where each new learner corrects the errors or residuals of the ensemble so far, primarily reducing **bias**.
@@ -78,11 +78,12 @@ This document contains **42 core viva questions** with concise model answers gro
 19. **How does AdaBoost differ from Gradient Boosting?**  
     AdaBoost reweights misclassified training examples after each round and combines weak learners by weighted vote. Gradient Boosting fits each new tree to the **negative gradient** (pseudo-residuals) of a differentiable loss function (binomial log-loss).
 
-20. **Why did sklearn Gradient Boosting take 224.66s (and 172.52s in Analysis C) while LightGBM took 6.45s (20.85s in Analysis C)?**  
-    Classic sklearn `GradientBoostingClassifier` performs exact sorted split scanning on every feature sequentially on a single thread, whereas LightGBM uses histogram binning, leaf-wise growth, and multi-threaded C++ execution.
+20. **Why did the baseline Gradient Boosting fit take 224.66 seconds while LightGBM took 6.45 seconds?**
+
+    Gradient Boosting builds its trees sequentially with exact split search. LightGBM bins continuous values and parallelizes work inside its tree fitting. The comparison also includes the configured depths, estimator counts and hardware, so the baseline timings apply to those measured recipes. [Checkpoint 3 measurements](../results/metrics.csv)
 
 21. **What makes XGBoost, LightGBM, and CatBoost different from each other?**  
-    - **XGBoost**: Depth-wise tree growth with exact/histogram splits and explicit L1/L2 leaf regularization.  
+    - **XGBoost** uses histogram splits, gradient and curvature information, and explicit L1/L2 leaf regularization in this benchmark.
     - **LightGBM**: Leaf-wise (best-first) growth with histogram binning, very fast on large tabular datasets.  
     - **CatBoost**: Symmetric (oblivious) trees where all nodes at a given depth share the same feature and threshold, reducing overfitting.
 
@@ -90,7 +91,7 @@ This document contains **42 core viva questions** with concise model answers gro
     PCA projects correlated predictors onto orthogonal directions of maximum **input variance** (`57/155` components for 95.25% variance in Checkpoint 3). Because PCA is unsupervised, it can discard low-variance directions that carry default signal, and rotating axes makes axis-aligned tree splits less effective (`pca_random_forest` dropped from `0.7106` to `0.6960`).
 
 23. **Why did `pca_random_forest` take longer to fit (94.67s) than `random_forest` (67.41s) even with fewer features (57 vs. 155)?**  
-    Dense floating-point PCA components require continuous threshold sorting at every split, whereas sparse one-hot/binary indicators have only 2 values to split on; plus PCA fitting itself adds overhead.
+    PCA adds a fitting and transformation step. Dense component values can also increase the number of candidate thresholds relative to the original binary indicators. The measured comparison includes both effects. [Baseline metrics](../results/metrics.csv)
 
 24. **Why did we include an unweighted `logistic_baseline`?**  
     It serves as a fast, well-calibrated linear benchmark (`0.7122` test ROC-AUC, `0.1531` Brier) to verify whether nonlinear ensembles and PCA actually add value.
@@ -100,10 +101,11 @@ This document contains **42 core viva questions** with concise model answers gro
 ## 4. Evaluation Metrics & Calibration
 
 25. **Why does accuracy mislead on this dataset?**  
-    With ~20% defaults, a trivial "predict all paid" model achieves **80% accuracy** while catching zero defaulters (0% recall).
+    Predicting every test loan as paid would be correct 78.71% of the time and catch zero actual defaults. Average precision and default-class recall show that failure. [Test class balance](../results/checkpoint5/analysis_B/class_balance.csv)
 
-26. **What is the difference between ROC-AUC and PR-AUC, and why report both?**  
-    ROC-AUC measures ranking across all thresholds using TPR vs. FPR (insensitive to class imbalance). PR-AUC (average precision) evaluates Precision vs. Recall for the minority default class, making it much more sensitive to false positives in imbalanced lending.
+26. **What is the difference between ROC-AUC and average precision, and why report both?**
+
+    ROC-AUC measures how often a default receives a higher score than a paid loan, with half credit for ties. Average precision summarizes precision as recall rises. Precision depends directly on default prevalence, making average precision useful for judging how many flagged loans truly default. The project records average precision in the `pr_auc` field. [Shared evaluator](../src/evaluate.py)
 
 27. **What is the KS statistic in credit scoring?**  
     Kolmogorov–Smirnov (KS) is $\max_t |\text{TPR}(t) - \text{FPR}(t)|$, measuring the maximum separation between the cumulative score distributions of defaulters and non-defaulters. LightGBM achieved `0.3320` in Checkpoint 3.
@@ -112,8 +114,9 @@ This document contains **42 core viva questions** with concise model answers gro
     - **Brier score**: Mean squared error of predicted probabilities, $\frac{1}{N}\sum (p_i - y_i)^2$ (lower is better; measures both discrimination and calibration).  
     - **ECE (Expected Calibration Error)**: Weighted average absolute gap between predicted probability and observed default frequency across 10 equal-width bins.
 
-29. **Why did weighted boosting models in Checkpoint 3 have higher ROC-AUC (`0.7247`) than Logistic Regression (`0.7122`) but worse Brier (`0.2260` vs. `0.1531`)?**  
-    Class weighting (`scale_pos_weight`, `balanced`) inflates predicted default probabilities toward 0.5, distorting calibration without hurting rank order.
+29. **Why did weighted CatBoost in Checkpoint 3 have higher ROC-AUC (0.7247) than Logistic Regression (0.7122) but worse Brier (0.2260 vs. 0.1531)?**
+
+    The measurements show stronger ranking but larger probability error for the weighted CatBoost recipe. Giving defaults more weight changes the training objective and can move scores away from the unweighted default probability. A monotone recalibration can improve Brier while preserving rank. Class weighting during fitting can also change rank. [Checkpoint 3 results](../results/metrics.csv)
 
 30. **How did Checkpoint 4 fix calibration, and why did we pick Sigmoid over Isotonic?**  
     On `Jan–Jun 2016` holdout data, **Sigmoid (Platt) calibration** reduced LightGBM's test ECE from `0.0239` to `0.0121` (Brier `0.1519`) without introducing probability ties. Isotonic regression created ties that slightly degraded ranking (AP `0.3879` $\rightarrow$ `0.3795`).
@@ -130,16 +133,16 @@ This document contains **42 core viva questions** with concise model answers gro
     Permuting `grade` while holding `sub_grade` fixed creates impossible combinations (e.g., `grade=A`, `sub_grade=G5`). Grouping correlated sources keeps perturbations coherent.
 
 33. **What did the offer-signal ablation show?**  
-    Jointly permuting offer signals (`risk_grade`, `int_rate`, etc.) drops AUC by `0.0379–0.1356`, but refitting LightGBM without `int_rate`, `grade/sub_grade`, and verification fields only drops 2016 selection AUC by `-0.0034` (`0.6998` $\rightarrow$ `0.6964`), showing remaining borrower credit features partially compensate.
+    Jointly permuting offer signals reduced test AUC by 0.0379–0.1450 across artifacts. Refitting LightGBM without rate, grade and verification fields moved 2016 selection AUC from 0.6998 to 0.6964. The smaller refit difference is consistent with remaining credit fields carrying overlapping information.
 
 34. **What are the top global risk drivers across models?**  
-    Consensus top-5 raw groups: `risk_grade`, `int_rate`, `term`, `dti`, and `home_ownership`.
+    Across the 11 full-training recipes, the highest mean grouped-permutation AUC drops were for risk grade, interest rate, term, DTI and loan amount. [Grouped permutation results](../results/checkpoint5/analysis_F/permutation_summary.csv)
 
 35. **How does cost-sensitive thresholding work, and why is 0.50 suboptimal?**  
-    At a 10:1 cost ratio (approving a defaulter costs 10 units; declining a good borrower costs 1 unit), the Bayes-optimal cutoff is near $\frac{1}{10+1} \approx 0.091$ for calibrated probabilities. Our LightGBM model's 2016 validation-optimal cutoff **`0.073501`** cut 2017–2018 portfolio cost from `83,241` (at 0.50) to **`29,862` units** (saving `66.55%` vs. approve-all).
+    At a 10:1 cost ratio, the theoretical cutoff is 1/11 for perfectly calibrated probabilities and the stated uniform costs. The empirical cutoff from late-2016 validation was 0.073790 for the sigmoid-calibrated deployment model. Its test cost was 29,999 units versus 79,327 at 0.50 and 89,280 under approve-all. [Policy results](../results/audit/cost_policies.csv)
 
 36. **How does the optimal threshold change as the cost ratio varies from 1:1 to 20:1?**  
-    It tightens monotonically from `0.453471` (at 1:1) down to `0.039019` (at 20:1), approving fewer loans as default losses dominate.
+    In the measured grid, the selected model's threshold moved from 0.523699 at 1:1 to 0.040977 at 20:1. The higher relative cost of an approved default favors a lower cutoff. [Sensitivity table](../results/audit/cost_sensitivity.csv)
 
 37. **Why is our Streamlit app structured around `models/app_model_registry.json` and 6 tabs?**  
     The app registry projects the final benchmark registry into a format the cost notebook and UI share. It points to the same fitted model files and pairs each model with verified test scores and independent development scores for threshold selection. The tabs cover single-loan scoring, explanation, thresholding, benchmarking, EDA/PCA, and batch scoring. [Registry publisher](../src/train.py)
@@ -175,12 +178,12 @@ This document contains **42 core viva questions** with concise model answers gro
 ### For Everyone to Answer About Ayush's Part (DT, RF, PCA, AdaBoost, GB & Tuning)
 1. Why did `pca_random_forest` underperform plain `random_forest` in both AUC and fit time?
 2. How does Checkpoint 4's 4-way chronological split (`<=2014`, `2015`, `Jan–Jun 2016`, `Jul–Dec 2016`) prevent overfitting during tuning and calibration?
-3. Why does AdaBoost take ~1,084s while Decision Tree takes ~21s?
+3. What explains the difference between AdaBoost's repeated fit time and the pruned tree's fit time in the measured efficiency table?
 
 ### For Everyone to Answer About Harshil's Part (XGBoost, LightGBM, CatBoost, Efficiency & SHAP)
 1. Why did we pick `lightgbm__sigmoid` as the Checkpoint 4 deployment model over full-training `lightgbm`?
-2. What is the difference between Analysis F's `explain()` (grouped marginal Shapley) and the UI's `explain_prediction()`?
-3. Based on Analysis C, which model gives the best latency/AUC trade-off (`xgboost` / `xgboost__sigmoid` ~77–79 ms single-row vs. `lightgbm` 0.7264 AUC)?
+2. How do the native Tree SHAP outputs differ from the grouped probability explanations shared by Analysis F and the UI?
+3. Which models are on the measured latency/AUC Pareto frontier, and which would you pick under a tight single-row latency budget?
 
 ### For Everyone to Answer About Jashandeep's Part (Streamlit UI, Visualization & Cost-Sensitive Lending)
 1. How does the app recompute the threshold when the cost ratio changes, and where do those validation scores come from?
