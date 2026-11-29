@@ -10,13 +10,13 @@ This document contains **42 core viva questions** with concise model answers gro
    We predict the probability that an approved LendingClub loan applicant will default (`Charged Off` or `Default`) at the **offer stage** (when loan terms, rate, and grade are known, before post-issuance servicing begins).
 
 2. **Why did we use LendingClub instead of a smaller benchmark dataset like German Credit?**  
-   Topic 5 requires a genuine lender dataset with at least 100,000 borrowers and 50+ features. LendingClub has 1,345,350 resolved loans and 105 offer-stage predictors after leakage removal.
+   Topic 5 requires a genuine lender dataset with at least 100,000 borrowers and 50+ features. This archive has 1,345,350 distinct resolved loans and 105 raw candidate predictors. The borrower requirement is unverified because the archive leaves member IDs blank on resolved loans. [Source audit](../results/audit/dataset_checks.json)
 
 3. **How is the target variable defined, and why did we drop `Current` and `Late` loans?**  
    `Fully Paid` maps to `0` and `Charged Off` / `Default` maps to `1`. Dropping `Current`, `Late`, and `In Grace Period` loans prevents **outcome-window leakage** (mistakenly labeling active loans that have not yet had time to default as `0`).
 
 4. **Why did we sample 250,000 rows instead of using all 1.345M rows?**  
-   Fitting 10 models across 10-trial tuning, 27 PCA ablations, 60 efficiency repeats, and SHAP explanations on 1.345M rows exceeds 16 GB laptop RAM budgets. Our 250,000-row sample (`seed=42`) exceeds the 100,000-borrower requirement and is **stratified by `target × issue_year`** so class prevalence (19.97% vs. 19.96%) and cohort proportions are preserved.
+   Sampling limits the cost of repeated model fits, PCA experiments, and explanations. Our 250,000-loan sample uses seed 42 and stratifies by target and issue year. The default rate is 19.96% in the resolved pool and 19.97% in the sample. [Dataset manifest](../data/processed/dataset_manifest.json)
 
 5. **Why couldn't we verify borrower uniqueness across loans?**  
    Every resolved row had a unique `id`, but `member_id` was completely blank in the source CSV. Thus, repeat borrowers across multiple loans cannot be ruled out.
@@ -40,17 +40,17 @@ This document contains **42 core viva questions** with concise model answers gro
    Secondary-applicant fields were 98.63%–99.51% missing overall and **100% unobserved in the 2007–2016 training split** (joint/sec-app fields appeared only in later cohorts), so no relationship can be learned from training data.
 
 10. **Why is missingness informative in LendingClub, and how did we handle it?**  
-    Missingness in fields like `mths_since_last_major_derog` (73.75% missing) indicates the borrower has no prior derogatory record—not random data loss. We impute numeric features with **training-only medians** and add binary missingness indicator flags for every numeric column with $>5\%$ missingness in training. Categorical missing values map to `"Unknown"`.
+    Missingness can reflect an absent event, unavailable bureau history, or a reporting change. The archive cannot distinguish those mechanisms for an individual loan. We estimate numeric medians on training rows and add binary indicators for numeric columns with more than 5% missingness in training. Categorical missing values map to `"Unknown"`. [Preprocessing decisions](DECISIONS.md)
 
 11. **Why did we use a chronological split (train $\le 2016$, test $> 2016$) instead of a random 80/20 split?**  
-    A random split leaks future macroeconomic regimes and LendingClub underwriting changes into training, inflating test performance. Chronological splitting tests forward generalization (2007–2016 $\rightarrow$ 2017–2018).
+    A random split mixes LendingClub underwriting policies and economic periods across the train and test sets. A chronological split measures performance on a later origination cohort of resolved loans. The label-timing audit shows why eventual outcomes cannot be treated as labels known at each historical cutoff. [Source audit](../results/audit/dataset_checks.json)
 
 12. **How does Checkpoint 4 partition the 208,070 training rows without leaking test data?**  
     - `2007–2014` (83,818 rows): base model fitting & hyperparameter search.  
     - `2015` (69,786 rows): tuning validation & PCA selection.  
     - `Jan–Jun 2016` (32,529 rows): probability calibration (Sigmoid / Isotonic).  
     - `Jul–Dec 2016` (21,937 rows): final model and threshold selection.  
-    The `2017–2018` test set (41,930 rows) is touched only once at the end.
+    The `2017–2018` test set (41,930 rows) is used for evaluation and post-selection diagnostics. Model and threshold selection use development rows. [Validation protocol](VALIDATION_PROTOCOL.md)
 
 13. **Why did we apply `log1p` to `annual_inc` and midpoint averaging to FICO?**  
     `annual_inc` has an extreme right tail; `log1p` compresses skewness while keeping `0` valid. `fico_range_low` and `fico_range_high` are redundant 4-point band endpoints, so their midpoint `fico_average` preserves score magnitude without collinearity.
@@ -63,7 +63,7 @@ This document contains **42 core viva questions** with concise model answers gro
 ## 3. Algorithms & Modeling
 
 15. **How does a Decision Tree split nodes, and why does it overfit?**  
-    It greedily chooses feature-threshold splits that minimize Gini impurity. Without depth or leaf-size constraints (`max_depth`, `min_samples_leaf`), it can isolate individual noisy training points. Our tuned tree (`max_depth=5`) achieved `0.6781` test AUC (`0.6825` baseline).
+    The course-aligned tree maximizes entropy information gain. For a numeric feature, candidate splits place the threshold between sorted distinct values. A fully grown tree can isolate noisy rows. The unpruned entropy tree reached 1.0000 train AUC and 0.5503 test AUC. Cost-complexity pruning selected on 2015 improved test AUC to 0.6738. The historical Checkpoint 3 tree uses Gini. [Pruning comparison](../results/course_alignment/pruning_test.csv)
 
 16. **What is Bagging, and how does Random Forest improve on a single Decision Tree?**  
     Bagging trains many trees on bootstrap resamples of the training data and averages predictions to reduce variance. Random Forest adds random feature subsampling (`max_features="sqrt"`) at each split to decorrelate trees, raising test AUC from `0.6825` to `0.7106` (Checkpoint 3).
@@ -141,10 +141,10 @@ This document contains **42 core viva questions** with concise model answers gro
     It tightens monotonically from `0.453471` (at 1:1) down to `0.039019` (at 20:1), approving fewer loans as default losses dominate.
 
 37. **Why is our Streamlit app structured around `models/app_model_registry.json` and 6 tabs?**  
-    `src/train.py` fits 9 complete pipelines through 2015 and stores `models/app_model_registry.json` plus 2016 validation scores, keeping the app isolated from Checkpoint 4/5's 20-artifact `models/model_registry.json`. The 6 tabs cover single-loan scoring (`Predict`), local SHAP (`Explain`), live cost tuning (`Cost & Threshold`), model comparison (`Benchmark`), EDA/PCA (`Data Insights`), and CSV upload (`Batch`).
+    The app registry projects the final benchmark registry into a format the cost notebook and UI share. It points to the same fitted model files and pairs each model with verified test scores and independent development scores for threshold selection. The tabs cover single-loan scoring, explanation, thresholding, benchmarking, EDA/PCA, and batch scoring. [Registry publisher](../src/train.py)
 
 38. **How does the Explain tab handle PCA pipelines?**  
-    In `src/explain.py::explain_prediction`, preprocessing transforms raw input to encoded features, and `shap.Explainer` wraps `pipeline[1:]` (including the PCA step inside the explained function), so SHAP values remain in probability units.
+    The app's grouped Shapley calculation perturbs raw feature groups and runs the fitted pipeline for each hybrid row. PCA and calibration stay inside the prediction function when present. The base probability plus grouped contributions reconstructs the displayed probability. [Explanation implementation](../src/explain.py)
 
 ---
 
@@ -182,6 +182,24 @@ This document contains **42 core viva questions** with concise model answers gro
 3. Based on Analysis C, which model gives the best latency/AUC trade-off (`xgboost` / `xgboost__sigmoid` ~77–79 ms single-row vs. `lightgbm` 0.7264 AUC)?
 
 ### For Everyone to Answer About Jashandeep's Part (Streamlit UI, Visualization & Cost-Sensitive Lending)
-1. Why is `0.073501` the optimal LightGBM threshold at a 10:1 cost ratio, and how does the app recompute it live when you move the slider?
+1. How does the app recompute the threshold when the cost ratio changes, and where do those validation scores come from?
 2. How does the `Batch` tab handle a CSV that only provides `loan_amnt`, `term`, `annual_inc`, and `grade`?
 3. What are the 6 tabs in `app/app.py` and how does `Cost & Threshold` control `Predict` and `Batch`?
+
+## 8. Fifteen strict-examiner questions
+
+1. **What does information gain measure for a discrete or continuous predictor?** It subtracts the weighted child entropies from the parent entropy. For a binary category the branch is membership. For a continuous feature we compare splits at midpoints between distinct sorted values. The toy examples calculate both cases and match scikit-learn's root splits. [Theory notebook](../notebooks/06_theory_demos.ipynb)
+2. **How does effective alpha differ from the alpha we select?** At each internal node, effective alpha is the increase in leaf impurity from collapsing its subtree divided by the reduction in leaf count. The smallest effective alpha identifies the next weakest link. We evaluated fit-generated candidate steps on 2015 and selected 0.0004729621 by validation AUC. [Pruning path](../results/course_alignment/pruning_validation.csv)
+3. **Does a smaller tree show that pruning helped?** Use both size and performance. Unpruned entropy reached 1.0000 train and 0.5503 test AUC with 27,272 leaves. The selected entropy tree had 20 leaves and 0.6738 test AUC. A separately tuned Gini tree reached 0.6774 with 24 leaves. We fixed the entropy criterion for lecture alignment before comparing test scores. [Pruning results](../results/course_alignment/pruning_test.csv)
+4. **Walk through the first AdaBoost weight update.** Start weights at 1/n and fit a stump. Sum the weights of mistakes to get epsilon. The vote weight is half the log of correct-to-incorrect weighted odds. Multiply each weight by exp(−alpha × label × stump prediction), then renormalize. The next stump sees larger relative weights on mistakes. [Theory notebook](../notebooks/06_theory_demos.ipynb)
+5. **Why does the notebook compare twice the lecture alpha with scikit-learn?** Binary SAMME has the full log-odds weight and applies its exponential multiplier only to mistakes. Normalization cancels the common factor in the symmetric binary update. We checked the estimator errors, weights and predictions on one 800-loan training subsample. [Theory notebook](../notebooks/06_theory_demos.ipynb)
+6. **What is a pseudo-residual in Gradient Boosting?** It is the negative derivative of the loss with respect to the current prediction score. For squared loss it equals y minus the prediction. For binary log loss on logits it equals y minus the current probability. The learning rate scales each tree's contribution. The toy squared-loss case uses 0.1 and shows training residuals shrinking. [Theory notebook](../notebooks/06_theory_demos.ipynb)
+7. **What does XGBoost change relative to scikit-learn Gradient Boosting?** Our XGBoost uses second-order gradient and curvature information, regularized leaf weights, histogram splits and feature subsampling. The scikit-learn model fits sequential shallow trees using negative gradients with its own split and leaf-value procedure. The baseline held-out ROC-AUC values were 0.7245 and 0.7158 respectively. [Benchmark metrics](../results/metrics.csv)
+8. **Why did the deeper forest overfit even after bagging?** Averaging decorrelated trees reduces variance. Deep trees still fit idiosyncrasies, especially when late cohorts differ. At 150 trees, depth-20 Random Forest achieved train/test AUC of 0.9937/0.7074. Depth-4 XGBoost reached 0.7463/0.7222 in the same sweep. [Ensemble results](../results/course_alignment/bagging_vs_boosting.csv)
+9. **Why can PCA preserve variance and reduce test AUC?** Variance describes X and can be concentrated in directions unrelated to y. Rotation also makes axis-aligned tree rules harder to express. In the baseline, PCA plus Random Forest had 0.6960 test AUC versus 0.7106 for Random Forest. [Benchmark metrics](../results/metrics.csv)
+10. **Could a chronological split leak future information?** Yes, through predictors unavailable at scoring or through eventual labels that had yet to mature. Here 511,724 eventually paid pre-2017 loans show a last payment in 2017 or later. Our result is an out-of-cohort evaluation on resolved loans. A historical simulation would train on outcomes known by each cutoff. [Source audit](../results/audit/dataset_checks.json)
+11. **What does Brier score reveal that ROC-AUC misses?** It is the mean squared error between probability and the binary outcome. A positive monotone score transform can preserve ROC-AUC while changing Brier. The project compares calibration maps on later data and also reports ECE and reliability plots. [Calibration metrics](../results/checkpoint4/calibration_metrics.csv)
+12. **Does a strong grade or rate automatically prove leakage?** No. The 2016 raw screen gives rate 0.690342 AUC and subgrade 0.690264. These are lender offer signals available for the defined offer-stage use case. An application-stage system would have to omit those signals or prove when they become available. [Raw feature screen](../results/audit/univariate_auc_2016.csv)
+13. **How do you distinguish SHAP from a causal effect?** SHAP allocates a model's probability difference relative to reference loans. The perturbation can combine fields in ways that do not occur together. We group linked grade and FICO fields, verify additivity, and use the attribution to describe the model. [Additivity checks](../results/checkpoint5/analysis_F/local_additivity_checks.csv)
+14. **Why can the policy threshold differ from 1/11 at a 10:1 ratio?** The analytical cutoff is 1/11 with correctly calibrated probabilities and uniform scenario costs. The empirical cutoff minimizes observed errors on the independent late-2016 validation cohort. Model calibration error, finite data and cohort drift can move the empirical optimum. The 2017–2018 comparison reports the outcome of using that frozen policy. [Policy implementation](../src/cost.py)
+15. **What would you do first with another week?** Seek trustworthy borrower IDs and exact outcome-availability dates. Then use borrower-disjoint point-in-time cohorts and a fixed horizon. Verify borrower-level eligibility, repeat calibration checks by year and loan term, and measure subgroup and geographic performance. [Source audit](../results/audit/dataset_checks.json)

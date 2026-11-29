@@ -36,12 +36,12 @@
 - **Figure:** `figures/eda/02_segment_default_rates.png`
 
 ### Slide 5 — Prescribed Model Families & Protocol *(Ayush, 0:40)*
-- **Talking Points:** Decision Tree, Random Forest, PCA (+ Logistic / RF), AdaBoost, Gradient Boosting, XGBoost, LightGBM, CatBoost, plus Logistic baseline. All share `src/evaluate.py` and `0.85` leakage guardrail.
-- **Visual:** Architecture diagram of shared preprocessing $\rightarrow$ 10 pipelines.
+- **Talking Points:** The prescribed boosters are AdaBoost, Gradient Boosting and XGBoost. LightGBM and CatBoost are extras. The Decision Tree chooses entropy pruning alpha on 2015 validation. Random Forest, PCA and Logistic complete the comparison.
+- **Figure:** `figures/course_alignment/decision_tree_pruning.png`
 
 ### Slide 6 — Benchmark Results (Checkpoint 3 & 4) *(Ayush, 0:45)*
 - **Talking Points:** Checkpoint 3: CatBoost `0.7247`, XGBoost `0.7245`, LightGBM `0.7231` vs. DT `0.6825` and RF `0.7106`. Checkpoint 4 tuned full-training LightGBM reaches **`0.7264`** ROC-AUC (`0.4069` PR-AUC, `0.1494` Brier).
-- **Figure:** `figures/benchmark/roc_curves.png` (and `figures/benchmark/pr_curves.png`)
+- **Figures:** `figures/benchmark/roc_curves.png` and `figures/course_alignment/bagging_vs_boosting.png`. At 150 trees, highlight the measured train–test gap for Random Forest at depth 20 and XGBoost at depth 4.
 
 ### Slide 7 — Why PCA Did Not Improve Performance *(Ayush, 0:30)*
 - **Talking Points:** 57/155 components retain 95.25% variance, but PCA drops Logistic (`0.7122` $\rightarrow$ `0.7026`) and Random Forest (`0.7106` $\rightarrow$ `0.6960`). PCA preserves variance, not default separation, and rotates axis-aligned tree splits.

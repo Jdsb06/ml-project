@@ -1,0 +1,66 @@
+{
+  "source_rows": 2260701,
+  "source_fields": 151,
+  "resolved_rows": 1345350,
+  "resolved_with_loan_id": 1345350,
+  "distinct_resolved_loan_ids": 1345350,
+  "resolved_with_borrower_id": 0,
+  "loan_status_counts": {
+    "Charged Off": 268559,
+    "Current": 878317,
+    "Default": 40,
+    "Does not meet the credit policy. Status:Charged Off": 761,
+    "Does not meet the credit policy. Status:Fully Paid": 1988,
+    "Fully Paid": 1076751,
+    "In Grace Period": 8436,
+    "Late (16-30 days)": 4349,
+    "Late (31-120 days)": 21467
+  },
+  "eventual_paid_outcomes_and_last_payment_at_or_after_boundary": {
+    "2015": {
+      "eventual_fully_paid": 374560,
+      "last_payment_in_or_after_boundary_year": 288011
+    },
+    "2016": {
+      "eventual_fully_paid": 674302,
+      "last_payment_in_or_after_boundary_year": 470985
+    },
+    "2017": {
+      "eventual_fully_paid": 899155,
+      "last_payment_in_or_after_boundary_year": 511724
+    }
+  },
+  "raw_predictors": 105,
+  "encoded_predictors_through_2015": 149,
+  "leakage_exclusions_present": [],
+  "preprocessing_drops_through_2015": {
+    "funded_amnt": "Nearly duplicates requested amount and reflects lender funding",
+    "funded_amnt_inv": "Nearly duplicates requested amount and reflects investor funding",
+    "installment": "Calculated from amount, term and rate, so keep the underlying inputs",
+    "num_sats": "Nearly duplicates open_acc, which is observed for more training loans",
+    "initial_list_status": "Listing status may be assigned after the intake scoring point",
+    "disbursement_method": "Loan-disbursement information and near-constant in training",
+    "policy_code": "One value (including missing) covers 100.00% of training",
+    "application_type": "One value (including missing) covers 99.94% of training",
+    "annual_inc_joint": "One value (including missing) covers 99.94% of training",
+    "dti_joint": "One value (including missing) covers 99.94% of training",
+    "verification_status_joint": "One value (including missing) covers 99.94% of training",
+    "acc_now_delinq": "One value (including missing) covers 99.54% of training",
+    "delinq_amnt": "One value (including missing) covers 99.66% of training",
+    "revol_bal_joint": "No observed values in training",
+    "sec_app_fico_range_low": "No observed values in training",
+    "sec_app_fico_range_high": "No observed values in training",
+    "sec_app_earliest_cr_line": "No observed values in training",
+    "sec_app_inq_last_6mths": "No observed values in training",
+    "sec_app_mort_acc": "No observed values in training",
+    "sec_app_open_acc": "No observed values in training",
+    "sec_app_revol_util": "No observed values in training",
+    "sec_app_open_act_il": "No observed values in training",
+    "sec_app_num_rev_accts": "No observed values in training",
+    "sec_app_chargeoff_within_12_mths": "No observed values in training",
+    "sec_app_collections_12_mths_ex_med": "No observed values in training",
+    "sec_app_mths_since_last_major_derog": "No observed values in training"
+  },
+  "largest_training_issue_year": 2016,
+  "smallest_test_issue_year": 2017
+}
