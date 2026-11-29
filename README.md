@@ -291,6 +291,29 @@ variation and numerical additivity check. It supports the final calibrated and
 PCA wrappers. Individual attribution records and row identifiers remain local
 under the ignored `results/checkpoint5/private/` directory.
 
+## Fit the model registry
+
+With the processed Parquet files in place, run the fixed benchmark from the repository root.
+
+```bash
+python -m src.train --jobs 2
+```
+
+The training partition still ends in 2016. The benchmark fits through 2015 and holds out 2016 for model selection and threshold tuning, so the saved estimator scores validation and the post-2016 test set without having fitted on either. The registry selects its default model by 2016 ROC-AUC. Test evaluation uses class-1 probabilities and stops publication if either cohort exceeds 0.85 ROC-AUC. Preprocessing is fitted once per model family and its fit time is included in each model’s recorded training time.
+
+The run writes local pipelines and `models/model_registry.json`, plus validation and test score Parquets in `results/`. It appends the test benchmark to `results/metrics.csv`. Keep the run outputs together when sharing model artifacts.
+
+## Checkpoint 6 cost analysis and app
+
+Run the notebook after fitting the model registry. It tunes the approval policies on 2016 validation, reports their later test performance, and regenerates the [Head of Risk memo](report/memo_head_of_risk.md).
+
+```bash
+jupyter-execute --inplace --timeout=300 notebooks/05_cost_sensitive.ipynb
+streamlit run app/app.py
+```
+
+See the [app guide](app/README.md) for scoring, verification, and screenshot instructions.
+
 ## Repository map
 
 | Path | Purpose |

@@ -25,3 +25,5 @@ __pycache__/
 !/results/checkpoint5/analysis_F/*.csv
 !/results/checkpoint5/analysis_F/**/*.csv
 /results/checkpoint5/private/
+/models/model_registry.json
+/models/.training-*/
