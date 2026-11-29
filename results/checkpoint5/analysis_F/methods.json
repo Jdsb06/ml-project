@@ -9,7 +9,7 @@
     "explains_final_probability": true,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 1.4205303600078878e-12
+    "shap_max_additivity_error": 1.3818945987509323e-12
   },
   {
     "model_id": "random_forest",
@@ -21,7 +21,7 @@
     "explains_final_probability": true,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 8.026912468039882e-14
+    "shap_max_additivity_error": 8.038014698286133e-14
   },
   {
     "model_id": "adaboost",
@@ -42,7 +42,7 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 1.6431300764452317e-14
+    "shap_max_additivity_error": 1.6209256159527285e-14
   },
   {
     "model_id": "xgboost",
@@ -54,7 +54,7 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 3.5762786865234375e-06
+    "shap_max_additivity_error": 4.291534423828125e-06
   },
   {
     "model_id": "lightgbm",
@@ -78,7 +78,7 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 8.881784197001252e-15
+    "shap_max_additivity_error": 6.661338147750939e-15
   },
   {
     "model_id": "pca_logistic",
@@ -126,7 +126,7 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 3.5762786865234375e-06
+    "shap_max_additivity_error": 3.337860107421875e-06
   },
   {
     "model_id": "xgboost__isotonic",
@@ -138,7 +138,7 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 3.5762786865234375e-06
+    "shap_max_additivity_error": 3.337860107421875e-06
   },
   {
     "model_id": "lightgbm__sigmoid",
@@ -174,7 +174,7 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 7.105427357601002e-15
+    "shap_max_additivity_error": 7.993605777301127e-15
   },
   {
     "model_id": "catboost__isotonic",
@@ -186,7 +186,7 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 7.105427357601002e-15
+    "shap_max_additivity_error": 7.993605777301127e-15
   },
   {
     "model_id": "catboost__calibration_reference",
@@ -198,7 +198,7 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 7.105427357601002e-15
+    "shap_max_additivity_error": 7.993605777301127e-15
   },
   {
     "model_id": "lightgbm__calibration_reference",
@@ -222,6 +222,6 @@
     "explains_final_probability": false,
     "shap_rows": 256,
     "shap_status": "complete",
-    "shap_max_additivity_error": 3.5762786865234375e-06
+    "shap_max_additivity_error": 3.337860107421875e-06
   }
 ]

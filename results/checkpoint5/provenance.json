@@ -1,17 +1,22 @@
 {
-  "registry": "d4ef93648d007d09e37627131197ef3baf3da24341c1ec63220d4e76f2af324a",
+  "registry": "7798801e0052a7fe54185e6b64d6badeecf8a8a89cd8bded66dfc21dcc2075bc",
   "train": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603",
   "test": "c5f4b11b2326fd3788c6b80363e52eb822577ac15b5a9014607fc8e595a74576",
+  "baseline_metrics": "bfd1718be51728861b452a240e13775fbccd50dedc60f0d754751ec811e0ab89",
   "seed": 42,
-  "threads": 4,
-  "source_commit": "ce2b3219861a063c8d14e971ec5ad4213dff5533",
+  "threads": {
+    "visualization_and_explanations": 4,
+    "efficiency": 2,
+    "offer_signal_ablation": 2
+  },
+  "source_commit": "171cef941d3fc763b1dd2aeafab53f9ac818f0e6",
   "source_sha256": {
-    "src/analysis_B.py": "8917fae7f5acbb22b2b62c58439712d5179b403f0b1e4b72be750488f44a4391",
-    "src/analysis_C.py": "1f14ead6c381e8c67d1e1fe3aeef16afa96a1f0fb1fc177b204722a4bfbc0f9e",
-    "src/analysis_common.py": "dcfaefe047499e5d348142cc4afb684c9cef83298b8caa3adb1ecab6a2a824b1",
-    "src/analysis_F.py": "25496dbb0917de13b1ee324d5554f940a016883d787c0dc0d61f80573d93d763",
-    "src/explain.py": "8b6a842b02af652ff90d3bc6a09558c87b67720834628602c5fe4a2218f032f5",
-    "scripts/run_analyses_notebook.py": "7ded35e46c2467c8ab61709a17c29cd1cc144ec6198846021fbef545a7f0cfd1"
+    "src/analysis_B.py": "b8c2195d7044e2993e44ffe413414c23480528f2ea5f9da9f53fde2bfc62524d",
+    "src/analysis_C.py": "49f6fac44f26ae428712a444e846970a07cbb4857ae8a6b033ab1466407a25ee",
+    "src/analysis_F.py": "6c486003bd5e9e4fde7ee7d889cdd5fc1913de7b69bbcf66351c9096a35f2acd",
+    "src/analysis_common.py": "92c9986592766a6e28618a2e0952f3f3277eb1847bd6fda35ee72445cac8a8dc",
+    "src/explain.py": "d52ebbbdef919c9f530aa88fdfbf386af256442607b1ce1b675669a901e9dcb6",
+    "scripts/run_analyses_notebook.py": "e94145db32f4544426ec581200ef431340a499b166de54c0c70f58b06dc4aaf2"
   },
   "versions": {
     "numpy": "1.26.4",
@@ -24,7 +29,5 @@
     "xgboost": "2.1.4",
     "lightgbm": "4.6.0",
     "catboost": "1.2.8"
-  },
-  "initial_commit": "144c2264ffd1d17acbcbc14e97cd4c6aba847162",
-  "preflight_tests": "57 passed; .benchmark_runs/checkpoint5-preflight-tests.log"
+  }
 }
