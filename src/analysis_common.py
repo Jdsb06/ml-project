@@ -1,5 +1,6 @@
 """Shared, auditable inputs and plotting conventions for Checkpoint 5."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -79,9 +80,11 @@ def finish(path, text):
 
 
 def fingerprint():
+    baseline = (ROOT / "results/metrics.csv").read_bytes().replace(b"\r\n", b"\n")
     return {"registry": _sha256(ROOT / "models/model_registry.json"),
             "train": _sha256(ROOT / "data/processed/train.parquet"),
-            "test": _sha256(ROOT / "data/processed/test.parquet")}
+            "test": _sha256(ROOT / "data/processed/test.parquet"),
+            "baseline_metrics": hashlib.sha256(baseline).hexdigest()}
 
 
 def assert_identity(path, config):

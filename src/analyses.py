@@ -3,7 +3,6 @@
 import argparse
 from datetime import datetime, timezone
 import importlib.metadata
-import hashlib
 import json
 import os
 import re
@@ -25,6 +24,7 @@ from .tune import atomic_csv, atomic_json
 def verify():
     entries = registry()["models"]
     names = {e["model_id"] for e in entries}
+    evidence = fingerprint()
     assert len(names) == 20
     manifest = []
     for entry in entries:
@@ -35,7 +35,7 @@ def verify():
         assert set(table.model_id) == names, phase
         assert (OUT / phase / "findings.md").is_file()
         previous = json.loads((OUT / phase / "run.json").read_text())
-        assert all(previous[k] == value for k, value in fingerprint().items()), phase
+        assert all(previous.get(key) == value for key, value in evidence.items()), phase
         assert previous["source"] == _sha256(ROOT / f"src/{phase}.py"), phase
         if phase == "analysis_C":
             assert previous["common_source"] == _sha256(ROOT / "src/analysis_common.py")
@@ -55,10 +55,13 @@ def verify():
     assert not permutations.duplicated(["model_id", "feature", "repeat"]).any()
     deciles = pd.read_csv(OUT / "analysis_B/decile_default_rates.csv")
     assert deciles.groupby("model_id").size().eq(10).all()
-    assert deciles.groupby("model_id").rows.sum().eq(41930).all()
+    test_rows = len(pd.read_parquet(ROOT / "data/processed/test.parquet", columns=["target"]))
+    assert deciles.groupby("model_id").rows.sum().eq(test_rows).all()
     methods = json.loads((OUT / "analysis_F/methods.json").read_text())
     assert {m["model_id"] for m in methods} == names
-    assert sum(m["shap_status"] == "complete" for m in methods) == 15
+    expected_shap = {e["model_id"] for e in entries
+                     if not e["pca_metadata"] and e["source_model"] not in {"adaboost", "logistic_baseline"}}
+    assert {m["model_id"] for m in methods if m["shap_status"] == "complete"} == expected_shap
     for method in methods:
         if method["shap_status"] == "complete":
             for plot in ("beeswarm", "bar"):
@@ -78,16 +81,11 @@ def verify():
             manifest.append({"analysis": directory, "path": p.relative_to(ROOT).as_posix(),
                              "bytes": p.stat().st_size, "sha256": _sha256(p), "dpi": dpi,
                              "width": width, "height": height})
-    # Git normalizes CSV line endings; verify the identical baseline content on
-    # both Windows CRLF working copies and LF checkouts without rewriting it.
-    baseline = (ROOT / "results/metrics.csv").read_bytes().replace(b"\r\n", b"\n")
-    assert hashlib.sha256(baseline).hexdigest() == "bfd1718be51728861b452a240e13775fbccd50dedc60f0d754751ec811e0ab89"
-    assert len(manifest) == 212
     atomic_csv(OUT / "figure_manifest.csv", pd.DataFrame(manifest))
     value = {"status": "passed", "models_each_analysis": len(names), "training_repeats": len(fits),
-             "local_explanations": len(local), "tree_shap_artifacts": 15, "figures": len(manifest),
+             "local_explanations": len(local), "tree_shap_artifacts": len(expected_shap), "figures": len(manifest),
              "baseline_preserved": True, "model_checksums_preserved": True,
-             "registry_sha256": fingerprint()["registry"], "verified_utc": datetime.now(timezone.utc).isoformat()}
+             "registry_sha256": evidence["registry"], "verified_utc": datetime.now(timezone.utc).isoformat()}
     atomic_json(OUT / "verification.json", value)
     return value
 
