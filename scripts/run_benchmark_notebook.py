@@ -2,11 +2,12 @@
 
 import json
 import os
-import sys
 from pathlib import Path
 
 import nbformat
 from nbclient import NotebookClient
+
+from execute_notebooks import kernel_command
 
 root = Path(__file__).resolve().parents[1]
 for filename in ("train.parquet", "test.parquet"):
@@ -16,7 +17,7 @@ kernel_root = root / ".benchmark_runs" / "jupyter"
 kernel_dir = kernel_root / "kernels" / "loan-default-local"
 kernel_dir.mkdir(parents=True, exist_ok=True)
 (kernel_dir / "kernel.json").write_text(json.dumps({
-    "argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+    "argv": kernel_command(),
     "display_name": "Loan default (local environment)", "language": "python",
 }), encoding="utf-8")
 os.environ["JUPYTER_PATH"] = str(kernel_root) + os.pathsep + os.environ.get("JUPYTER_PATH", "")

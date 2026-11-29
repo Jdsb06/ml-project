@@ -14,6 +14,14 @@ ROOT = Path(__file__).resolve().parents[1]
 KERNEL = "morpheus-audit"
 
 
+def kernel_command():
+    """Use the project's interpreter and avoid host-specific IPython startup hooks."""
+    return [sys.executable, "-m", "ipykernel_launcher",
+            "--IPKernelApp.kernel_class=ipykernel.ipkernel.IPythonKernel",
+            "--IPKernelApp.extensions=[]", "--IPKernelApp.extra_extensions=[]",
+            "--IPKernelApp.exec_files=[]", "--IPKernelApp.exec_lines=[]", "-f", "{connection_file}"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("notebooks", type=Path, nargs="+")
@@ -27,10 +35,7 @@ def main():
         spec = isolation / "kernels" / KERNEL
         spec.mkdir(parents=True)
         (spec / "kernel.json").write_text(json.dumps({
-            "argv": [sys.executable, "-m", "ipykernel_launcher",
-                     "--IPKernelApp.kernel_class=ipykernel.ipykernel.IPythonKernel",
-                     "--IPKernelApp.extensions=[]", "--IPKernelApp.extra_extensions=[]",
-                     "--IPKernelApp.exec_files=[]", "--IPKernelApp.exec_lines=[]", "-f", "{connection_file}"],
+            "argv": kernel_command(),
             "display_name": "Morpheus pinned Python", "language": "python",
         }), encoding="utf-8")
         environment = {

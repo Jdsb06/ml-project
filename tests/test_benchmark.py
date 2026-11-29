@@ -160,10 +160,9 @@ def test_real_csv_matches_retained_test_predictions():
 def test_notebook_end_to_end_on_explicitly_synthetic_data(chronological_loans, tmp_path, monkeypatch):
     """Execute every notebook cell and all ten workers in a temporary output root."""
     import os
-    import sys
-
     import nbformat
     from nbclient import NotebookClient
+    from scripts.execute_notebooks import kernel_command
 
     root = Path(__file__).resolve().parents[1]
     data = tmp_path / "synthetic_inputs"
@@ -174,7 +173,7 @@ def test_notebook_end_to_end_on_explicitly_synthetic_data(chronological_loans, t
     kernels = tmp_path / "jupyter" / "kernels" / "synthetic-smoke"
     kernels.mkdir(parents=True)
     (kernels / "kernel.json").write_text(json.dumps({
-        "argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+        "argv": kernel_command(),
         "display_name": "Synthetic smoke only", "language": "python",
     }))
     monkeypatch.setenv("JUPYTER_PATH", str(kernels.parents[1]) + os.pathsep + os.environ.get("JUPYTER_PATH", ""))
