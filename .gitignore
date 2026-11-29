@@ -28,6 +28,8 @@ __pycache__/
 !/results/checkpoint5/analysis_F/*.csv
 !/results/checkpoint5/analysis_F/**/*.csv
 !/results/course_alignment/*.csv
+!/results/audit/*.csv
+!/results/app_metrics.csv
 /results/checkpoint5/private/
 /models/app_model_registry.json
 /models/.training-*/

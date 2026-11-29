@@ -1,4 +1,4 @@
-"""Fit and save the benchmark pipelines used by the cost notebook and app."""
+"""Prepare final benchmark artifacts and score tables for the cost notebook and app."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import joblib
+import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier
 from lightgbm import LGBMClassifier
@@ -18,9 +19,12 @@ from sklearn.tree import DecisionTreeClassifier
 from threadpoolctl import threadpool_limits
 from xgboost import XGBClassifier
 
-from .data import SEED, time_split
-from .evaluate import append_metrics, evaluate
+from .benchmark import _sha256
+from .data import SEED, row_hashes, time_split
+from .evaluate import METRIC_NAMES, append_metrics, evaluate
 from .features import linear_preprocessor, tree_preprocessor
+from .models import MODEL_NAMES
+from .temporal import development_partitions
 
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATION_YEAR = 2016
@@ -88,6 +92,7 @@ def load_cohorts(root=ROOT):
 
 
 def train_models(root=ROOT, jobs=2):
+    """Reproduce the historical fixed-model Checkpoint 6 experiment."""
     fit, validation, test = load_cohorts(root)
     x_fit, y_fit = fit.drop(columns="target"), fit["target"]
     x_validation, x_test = (part.drop(columns="target") for part in (validation, test))
@@ -163,14 +168,92 @@ def train_models(root=ROOT, jobs=2):
     return registry
 
 
+def _aligned_probabilities(path, hashes, target):
+    with np.load(path) as stored:
+        if not np.array_equal(stored["row_hash"], hashes) or not np.array_equal(stored["y_true"], target):
+            raise ValueError(f"Saved scores do not match the current ordered cohort: {path}")
+        return stored["probabilities"]
+
+
+def publish_final_models(root=ROOT, checkpoint=None):
+    """Project the canonical registry and its frozen scores into the app's input files."""
+    root = Path(root)
+    model_dir, results_dir = root / "models", root / "results"
+    checkpoint = Path(checkpoint) if checkpoint is not None else results_dir / "checkpoint4"
+    canonical = json.loads((model_dir / "model_registry.json").read_text(encoding="utf-8"))
+    ids = {entry["model_id"] for entry in canonical["models"]}
+    if len(ids) != len(MODEL_NAMES) + 10 or not set(MODEL_NAMES).issubset(ids):
+        raise ValueError("Complete the final benchmark before publishing the app registry.")
+    data_dir = root / "data/processed"
+    train, test = (pd.read_parquet(data_dir / f"{part}.parquet") for part in ("train", "test"))
+    selection = development_partitions(train, pd.read_parquet(data_dir / "issue_months.parquet"))["selection"]
+    selection_hash, test_hash = row_hashes(selection), row_hashes(test)
+    records = {}
+    validation_scores, test_scores = {}, {}
+    for entry in canonical["models"]:
+        model_id = entry["model_id"]
+        artifact = root / entry["artifact_path"]
+        if artifact.stat().st_size != entry["model_bytes"] or _sha256(artifact) != entry["artifact_sha256"]:
+            raise ValueError(f"Benchmark artifact file does not match the registry: {model_id}")
+        validation = entry["validation_metrics"]
+        final = entry["test_metrics"]
+        predictions = checkpoint / "predictions"
+        validation_scores[model_id] = _aligned_probabilities(
+            predictions / f"{validation['model_id']}.development.npz", selection_hash, selection.target,
+        )
+        test_scores[model_id] = _aligned_probabilities(
+            predictions / f"{model_id}.test.npz", test_hash, test.target,
+        )
+        measured = evaluate(test.target, test_scores[model_id])
+        if not all(np.isclose(measured[key], final[key], atol=1e-10, rtol=0) for key in METRIC_NAMES):
+            raise ValueError(f"Saved predictions do not reproduce benchmark metrics: {model_id}")
+        validation_auc = evaluate(selection.target, validation_scores[model_id])["roc_auc"]
+        if not np.isclose(validation_auc, validation["roc_auc"], atol=1e-10, rtol=0):
+            raise ValueError(f"Saved development predictions disagree with the registry: {model_id}")
+        records[model_id] = {
+            "file": artifact.relative_to(model_dir).as_posix(), "label": entry["display_name"],
+            "source_model": entry["source_model"], "artifact_sha256": entry["artifact_sha256"],
+            "validation_roc_auc": validation_auc, "test_metrics": measured,
+            "train_seconds": final["fit_seconds"], "inference_seconds": final["inference_seconds"],
+            "threshold_transfer": entry["experiment"] == "tuned",
+            "calibration_method": entry["calibration_method"],
+        }
+    registry = {
+        "models": records, "default_model": canonical["selected_model"],
+        "fit_through_year": 2015, "validation_year": 2016, "validation_label": "July–December 2016",
+    }
+    if registry["default_model"] not in records:
+        raise ValueError("Complete the final benchmark before publishing the app registry.")
+    with TemporaryDirectory(prefix=".training-", dir=model_dir) as staging:
+        stage = Path(staging)
+        for name, frame, scores in (("validation", selection, validation_scores), ("test", test, test_scores)):
+            combined = frame[["target", "grade"]].assign(**scores)
+            combined.to_parquet(stage / f"{name}_scores.parquet", index=False)
+        registry_name = "app_model_registry.json"
+        (stage / registry_name).write_text(json.dumps(registry, indent=2) + "\n", encoding="utf-8")
+        for model_id, model in records.items():
+            append_metrics(model_id, model["test_metrics"], model["train_seconds"],
+                           model["inference_seconds"], stage / "app_metrics.csv")
+        for name in ("validation_scores.parquet", "test_scores.parquet", "app_metrics.csv"):
+            (stage / name).replace(results_dir / name)
+        (stage / registry_name).replace(model_dir / registry_name)
+    print(f"Published {len(records)} final benchmark artifacts for the app. Default: {registry['default_model']}")
+    return registry
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=2, help="Worker threads per model")
+    parser.add_argument("--checkpoint", type=Path, help="Directory for the final benchmark results")
+    parser.add_argument("--legacy-fixed-models", action="store_true", help="Reproduce the Checkpoint 6 fixed-model run")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be at least one")
     with threadpool_limits(limits=args.jobs):
-        train_models(jobs=args.jobs)
+        if args.legacy_fixed_models:
+            train_models(jobs=args.jobs)
+        else:
+            publish_final_models(checkpoint=args.checkpoint)
 
 
 if __name__ == "__main__":

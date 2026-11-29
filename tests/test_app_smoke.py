@@ -1,5 +1,6 @@
 """Smoke-test the app against the real registered benchmark artifacts."""
 
+import json
 from io import BytesIO
 from unittest.mock import Mock
 
@@ -9,7 +10,8 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from app.utils import ROOT, input_defaults, load_pipeline, predict_default, prepare_rows, read_registry, score_batch
+from app.utils import ROOT, input_defaults, load_pipeline, offer_bounds, predict_default, prepare_rows, read_registry, score_batch
+from src.cost import best_threshold, cost_curve
 from src.train import load_cohorts
 
 
@@ -60,6 +62,35 @@ def test_batch_scores_raw_csv_rows(artifacts):
         score_batch(pipeline, upload.assign(annual_inc=-1), 0.1, defaults, fields, choices)
 
 
+def test_app_registry_uses_canonical_benchmark_artifacts(artifacts):
+    registry, *_ = artifacts
+    if "validation_label" not in registry:
+        pytest.skip("Generate the audit app registry from the final benchmark with python -m src.train.")
+    benchmark = json.loads((ROOT / "models/model_registry.json").read_text())
+    assert registry["default_model"] == benchmark["selected_model"]
+    assert set(registry["models"]) == {entry["model_id"] for entry in benchmark["models"]}
+    for entry in benchmark["models"]:
+        record = registry["models"][entry["model_id"]]
+        assert "models/" + record["file"] == entry["artifact_path"]
+        assert record["artifact_sha256"] == entry["artifact_sha256"]
+        assert record["test_metrics"]["roc_auc"] == pytest.approx(entry["test_metrics"]["roc_auc"])
+
+
+def test_form_and_batch_input_range_validation(artifacts):
+    _, fit, *_ = artifacts
+    defaults, fields, choices = input_defaults(fit)
+    bounds = offer_bounds(fit)
+    loan = pd.DataFrame([{"loan_amnt": "", "dti": 0}])
+    accepted = prepare_rows(loan, defaults, fields, choices, bounds)
+    assert accepted.iloc[0].loan_amnt == defaults.loan_amnt
+    assert accepted.iloc[0].dti == 0
+    for field, value in (("loan_amnt", 1_000_000), ("annual_inc", -1), ("dti", 999)):
+        with pytest.raises(ValueError, match=field):
+            prepare_rows(loan.assign(**{field: value}), defaults, fields, choices, bounds)
+    with pytest.raises(ValueError, match="recognized input column"):
+        prepare_rows(pd.DataFrame({"loan_mant": [5000]}), defaults, fields, choices, bounds)
+
+
 def test_streamlit_tabs_and_single_offer(artifacts):
     registry, *_ = artifacts
     app = AppTest.from_file(str(ROOT / "app" / "app.py"), default_timeout=45).run()
@@ -71,10 +102,19 @@ def test_streamlit_tabs_and_single_offer(artifacts):
     app.button[0].click().run()
     assert not app.exception and not app.error
     row = app.session_state["loan_row"]
-    pipeline = load_pipeline(registry["models"][registry["default_model"]]["file"])
-    direct = pipeline.predict_proba(row)[0, 1]
-    probability = next(metric.value for metric in app.metric if metric.label == "Default probability")
-    assert probability == f"{direct:.2%}"
+    validation = pd.read_parquet(ROOT / "results/validation_scores.parquet")
+    choices = [registry["default_model"], "decision_tree", "pca_logistic"]
+    for model_id in choices:
+        app.selectbox(key="prediction_model").select(model_id).run()
+        assert not app.exception and not app.error
+        pipeline = load_pipeline(registry["models"][model_id]["file"])
+        direct = pipeline.predict_proba(row)[0, 1]
+        probability = next(metric.value for metric in app.metric if metric.label == "Default probability")
+        assert probability == f"{direct:.2%}"
+        optimum = best_threshold(cost_curve(validation.target, validation[model_id], 10))
+        threshold = next(metric.value for metric in app.metric if metric.label == "Validation optimum")
+        assert threshold == f"{optimum:.3%}"
+    app.selectbox(key="prediction_model").select(registry["default_model"]).run()
     app.checkbox[0].uncheck().run()
     app.slider(key=f"threshold_{registry['default_model']}").set_value(0.0).run()
     assert next(metric.value for metric in app.metric if metric.label == "Decision") == "Decline"
