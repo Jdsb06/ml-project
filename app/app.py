@@ -84,7 +84,8 @@ def threshold_tab(validation, model_id, cohort, threshold_transfer):
     y_true, scores = validation["target"], validation[model_id]
     curve = cost_curve(y_true, scores, ratio)
     optimum = best_threshold(curve)
-    use_optimum = st.checkbox("Use validation-optimal threshold for predictions", value=True)
+    use_optimum = st.checkbox("Use validation-optimal threshold for predictions", value=True,
+                              key="use_cost_optimum")
     manual = st.slider("Manual decision threshold", 0.0, 1.0,
                        value=0.5, step=0.001, format="%.3f",
                        disabled=use_optimum, key=f"threshold_{model_id}")
@@ -216,6 +217,25 @@ def explanation_tab(pipeline, model_id, row, background):
         figure = axis.figure
         st.pyplot(figure, use_container_width=False)
         plt.close(figure)
+
+
+def compare_offer(models, selected, pipeline, row):
+    if row is None or not st.checkbox("Compare scores for this offer", key="compare_offer"):
+        return
+    alternatives = [model_id for model_id in models if model_id != selected]
+    comparison = st.selectbox("Comparison model", alternatives, format_func=lambda key: models[key]["label"])
+    try:
+        scores = [predict_default(estimator, row)[0]
+                  for estimator in (pipeline, load_model(models[comparison]))]
+    except (OSError, ValueError, RuntimeError) as error:
+        st.error(f"Could not compare the two scores. {error}")
+        return
+    st.dataframe(pd.DataFrame({
+        "Model": [models[key]["label"] for key in (selected, comparison)],
+        "Default probability": [f"{score:.2%}" for score in scores],
+        "Calibration": [models[key].get("calibration_method", "uncalibrated").title()
+                        for key in (selected, comparison)],
+    }), hide_index=True, use_container_width=True)
 
 
 def ranking_chart(data, x_title, y_title):
@@ -365,6 +385,7 @@ def main():
         threshold = threshold_tab(validation, model_id, cohort, transfer)
     with predict:
         row = prediction_tab(pipeline, threshold, defaults, numeric, choices, bounds)
+        compare_offer(models, model_id, pipeline, row)
     with explain:
         explanation_tab(pipeline, model_id, row, background)
     with benchmark:

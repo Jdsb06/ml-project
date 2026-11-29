@@ -18,7 +18,7 @@ Run the smoke tests in a separate terminal while the server is running, or run t
 
 ## Use the app
 
-- **Predict** scores the offer with the model selected in the sidebar. Loan fields start at the training cohort’s medians or modes. The form’s FICO value supplies the score used in both original endpoints, and a selected grade without a subgrade uses the pipeline’s grade midpoint. Risk bands are demo labels. The lending action follows the selected default-probability threshold.
+- **Predict** scores the offer with the model selected in the sidebar. Loan fields start at the training cohort’s medians or modes. The form’s FICO value supplies both endpoints, and a grade without a subgrade uses the pipeline’s grade midpoint. Enable **Compare scores for this offer** to see two predictions and their calibration methods on the same row. The lending action follows the active threshold for the selected model.
 - **Explain** computes a grouped Shapley waterfall in probability units using eight training reference loans. PCA and calibration remain part of the prediction function.
 - **Cost & Threshold** estimates cost on July–December 2016 validation. For models subsequently refitted through 2016, the app labels cutoffs transferred from the matching through-2015 fit. Change the ratio to recompute the optimum or select a manual threshold. Predict and Batch use the active threshold.
 - **Benchmark** shows the recorded out-of-time test metrics, fit and inference times, and ROC and precision–recall curves through the shared evaluator.

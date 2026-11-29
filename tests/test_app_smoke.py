@@ -115,7 +115,14 @@ def test_streamlit_tabs_and_single_offer(artifacts):
         threshold = next(metric.value for metric in app.metric if metric.label == "Validation optimum")
         assert threshold == f"{optimum:.3%}"
     app.selectbox(key="prediction_model").select(registry["default_model"]).run()
-    app.checkbox[0].uncheck().run()
+    app.checkbox(key="compare_offer").check().run()
+    comparison = next(widget for widget in app.selectbox if widget.label == "Comparison model")
+    compared = [registry["default_model"], comparison.value]
+    expected = [f"{load_pipeline(registry['models'][key]['file']).predict_proba(row)[0, 1]:.2%}"
+                for key in compared]
+    table = next(frame.value for frame in app.dataframe if "Default probability" in frame.value)
+    assert table["Default probability"].tolist() == expected
+    app.checkbox(key="use_cost_optimum").uncheck().run()
     app.slider(key=f"threshold_{registry['default_model']}").set_value(0.0).run()
     assert next(metric.value for metric in app.metric if metric.label == "Decision") == "Decline"
     app.slider(key="cost_ratio").set_value(5).run()
