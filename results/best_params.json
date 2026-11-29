@@ -1,11 +1,18 @@
 {
   "decision_tree": {
+    "estimator__ccp_alpha": 0.0004729621080437549,
     "estimator__class_weight": "balanced",
-    "estimator__criterion": "gini",
-    "estimator__max_depth": 5,
+    "estimator__criterion": "entropy",
+    "estimator__max_depth": null,
     "estimator__max_features": null,
-    "estimator__min_samples_leaf": 10,
-    "estimator__min_samples_split": 10
+    "estimator__max_leaf_nodes": null,
+    "estimator__min_impurity_decrease": 0.0,
+    "estimator__min_samples_leaf": 1,
+    "estimator__min_samples_split": 2,
+    "estimator__min_weight_fraction_leaf": 0.0,
+    "estimator__monotonic_cst": null,
+    "estimator__random_state": 42,
+    "estimator__splitter": "best"
   },
   "random_forest": {
     "estimator__class_weight": "balanced_subsample",
@@ -29,12 +36,12 @@
     "estimator__subsample": 0.8
   },
   "xgboost": {
-    "estimator__colsample_bytree": 0.6,
-    "estimator__gamma": 0,
-    "estimator__learning_rate": 0.03,
-    "estimator__max_depth": 3,
+    "estimator__colsample_bytree": 1.0,
+    "estimator__gamma": 1,
+    "estimator__learning_rate": 0.05,
+    "estimator__max_depth": 4,
     "estimator__min_child_weight": 15,
-    "estimator__n_estimators": 600,
+    "estimator__n_estimators": 400,
     "estimator__reg_alpha": 3,
     "estimator__reg_lambda": 10,
     "estimator__scale_pos_weight": 1,
@@ -73,7 +80,7 @@
     "estimator__min_samples_leaf": 25,
     "estimator__min_samples_split": 25,
     "estimator__n_estimators": 200,
-    "pca__n_components": 0.95
+    "pca__n_components": 50
   },
   "logistic_baseline": {
     "estimator__C": 0.0019145111285710716,
@@ -86,6 +93,6 @@
     "estimator__l2_leaf_reg": 1,
     "estimator__learning_rate": 0.03,
     "estimator__random_strength": 1,
-    "pca__n_components": 0.99
+    "pca__n_components": 50
   }
 }
