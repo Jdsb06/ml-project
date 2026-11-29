@@ -1,0 +1,187 @@
+# Viva Preparation Guide — Loan Default Prediction (Team Morpheus)
+
+This document contains **42 core viva questions** with concise model answers grounded in our repository, plus **cross-member questions** so every team member can explain all parts of the pipeline.
+
+---
+
+## 1. Problem, Dataset & Target Definition
+
+1. **What business problem are we solving, and at what decision point?**  
+   We predict the probability that an approved LendingClub loan applicant will default (`Charged Off` or `Default`) at the **offer stage** (when loan terms, rate, and grade are known, before post-issuance servicing begins).
+
+2. **Why did we use LendingClub instead of a smaller benchmark dataset like German Credit?**  
+   Topic 5 requires a genuine lender dataset with at least 100,000 borrowers and 50+ features. LendingClub has 1,345,350 resolved loans and 105 offer-stage predictors after leakage removal.
+
+3. **How is the target variable defined, and why did we drop `Current` and `Late` loans?**  
+   `Fully Paid` maps to `0` and `Charged Off` / `Default` maps to `1`. Dropping `Current`, `Late`, and `In Grace Period` loans prevents **outcome-window leakage** (mistakenly labeling active loans that have not yet had time to default as `0`).
+
+4. **Why did we sample 250,000 rows instead of using all 1.345M rows?**  
+   Fitting 10 models across 10-trial tuning, 27 PCA ablations, 60 efficiency repeats, and SHAP explanations on 1.345M rows exceeds 16 GB laptop RAM budgets. Our 250,000-row sample (`seed=42`) exceeds the 100,000-borrower requirement and is **stratified by `target × issue_year`** so class prevalence (19.97% vs. 19.96%) and cohort proportions are preserved.
+
+5. **Why couldn't we verify borrower uniqueness across loans?**  
+   Every resolved row had a unique `id`, but `member_id` was completely blank in the source CSV. Thus, repeat borrowers across multiple loans cannot be ruled out.
+
+6. **What is the 0.85 ROC-AUC leakage guardrail in `src/benchmark.py` and `src/train.py`?**  
+   Credit default prediction at origination rarely exceeds ~0.75–0.80 AUC without post-issuance data. Any model exceeding 0.85 test ROC-AUC automatically aborts the run and triggers a feature-timing audit.
+
+---
+
+## 2. Leakage, Missingness & Chronological Splitting
+
+7. **Give three examples of leakage columns we dropped and why.**  
+   - `recoveries` / `collection_recovery_fee`: only exist after a loan defaults.  
+   - `total_pymnt` / `last_pymnt_amnt`: record post-origination repayment history.  
+   - `out_prncp` / `last_fico_range_high`: reflect post-issuance principal balance and later credit pulls.
+
+8. **Why did we drop `funded_amnt`, `installment`, and `num_sats` in preprocessing?**  
+   `funded_amnt` and `funded_amnt_inv` nearly duplicate `loan_amnt`; `installment` is a deterministic function of principal, term, and rate; `num_sats` duplicates `open_acc` with lower coverage.
+
+9. **Why were `sec_app_*` columns dropped even though they are valid application fields?**  
+   Secondary-applicant fields were 98.63%–99.51% missing overall and **100% unobserved in the 2007–2016 training split** (joint/sec-app fields appeared only in later cohorts), so no relationship can be learned from training data.
+
+10. **Why is missingness informative in LendingClub, and how did we handle it?**  
+    Missingness in fields like `mths_since_last_major_derog` (73.75% missing) indicates the borrower has no prior derogatory record—not random data loss. We impute numeric features with **training-only medians** and add binary missingness indicator flags for every numeric column with $>5\%$ missingness in training. Categorical missing values map to `"Unknown"`.
+
+11. **Why did we use a chronological split (train $\le 2016$, test $> 2016$) instead of a random 80/20 split?**  
+    A random split leaks future macroeconomic regimes and LendingClub underwriting changes into training, inflating test performance. Chronological splitting tests forward generalization (2007–2016 $\rightarrow$ 2017–2018).
+
+12. **How does Checkpoint 4 partition the 208,070 training rows without leaking test data?**  
+    - `2007–2014` (83,818 rows): base model fitting & hyperparameter search.  
+    - `2015` (69,786 rows): tuning validation & PCA selection.  
+    - `Jan–Jun 2016` (32,529 rows): probability calibration (Sigmoid / Isotonic).  
+    - `Jul–Dec 2016` (21,937 rows): final model and threshold selection.  
+    The `2017–2018` test set (41,930 rows) is touched only once at the end.
+
+13. **Why did we apply `log1p` to `annual_inc` and midpoint averaging to FICO?**  
+    `annual_inc` has an extreme right tail; `log1p` compresses skewness while keeping `0` valid. `fico_range_low` and `fico_range_high` are redundant 4-point band endpoints, so their midpoint `fico_average` preserves score magnitude without collinearity.
+
+14. **How do we prevent data leakage during preprocessing and PCA?**  
+    All medians, missingness thresholds, `StandardScaler` statistics, frequency-encoding maps, and PCA projections are wrapped inside scikit-learn `Pipeline`s and fitted **only** on the training partition (or inside each CV fold).
+
+---
+
+## 3. Algorithms & Modeling
+
+15. **How does a Decision Tree split nodes, and why does it overfit?**  
+    It greedily chooses feature-threshold splits that minimize Gini impurity. Without depth or leaf-size constraints (`max_depth`, `min_samples_leaf`), it can isolate individual noisy training points. Our tuned tree (`max_depth=5`) achieved `0.6781` test AUC (`0.6825` baseline).
+
+16. **What is Bagging, and how does Random Forest improve on a single Decision Tree?**  
+    Bagging trains many trees on bootstrap resamples of the training data and averages predictions to reduce variance. Random Forest adds random feature subsampling (`max_features="sqrt"`) at each split to decorrelate trees, raising test AUC from `0.6825` to `0.7106` (Checkpoint 3).
+
+17. **Why did Random Forest have a large train–test AUC gap (+0.1409) in Checkpoint 3?**  
+    Deep bootstrap trees memorize training patterns (`0.8515` train AUC vs. `0.7106` test AUC), amplified by 2017–2018 cohort shift.
+
+18. **Compare Bagging vs. Boosting.**  
+    Bagging trains independent trees in parallel on bootstrap samples to reduce **variance**. Boosting trains weak learners **sequentially**, where each new learner corrects the errors or residuals of the ensemble so far, primarily reducing **bias**.
+
+19. **How does AdaBoost differ from Gradient Boosting?**  
+    AdaBoost reweights misclassified training examples after each round and combines weak learners by weighted vote. Gradient Boosting fits each new tree to the **negative gradient** (pseudo-residuals) of a differentiable loss function (binomial log-loss).
+
+20. **Why did sklearn Gradient Boosting take 224.66s (and 172.52s in Analysis C) while LightGBM took 6.45s (20.85s in Analysis C)?**  
+    Classic sklearn `GradientBoostingClassifier` performs exact sorted split scanning on every feature sequentially on a single thread, whereas LightGBM uses histogram binning, leaf-wise growth, and multi-threaded C++ execution.
+
+21. **What makes XGBoost, LightGBM, and CatBoost different from each other?**  
+    - **XGBoost**: Depth-wise tree growth with exact/histogram splits and explicit L1/L2 leaf regularization.  
+    - **LightGBM**: Leaf-wise (best-first) growth with histogram binning, very fast on large tabular datasets.  
+    - **CatBoost**: Symmetric (oblivious) trees where all nodes at a given depth share the same feature and threshold, reducing overfitting.
+
+22. **Why did we use PCA, and why did PCA hurt AUC in both Logistic Regression and Random Forest?**  
+    PCA projects correlated predictors onto orthogonal directions of maximum **input variance** (`57/155` components for 95.25% variance in Checkpoint 3). Because PCA is unsupervised, it can discard low-variance directions that carry default signal, and rotating axes makes axis-aligned tree splits less effective (`pca_random_forest` dropped from `0.7106` to `0.6960`).
+
+23. **Why did `pca_random_forest` take longer to fit (94.67s) than `random_forest` (67.41s) even with fewer features (57 vs. 155)?**  
+    Dense floating-point PCA components require continuous threshold sorting at every split, whereas sparse one-hot/binary indicators have only 2 values to split on; plus PCA fitting itself adds overhead.
+
+24. **Why did we include an unweighted `logistic_baseline`?**  
+    It serves as a fast, well-calibrated linear benchmark (`0.7122` test ROC-AUC, `0.1531` Brier) to verify whether nonlinear ensembles and PCA actually add value.
+
+---
+
+## 4. Evaluation Metrics & Calibration
+
+25. **Why does accuracy mislead on this dataset?**  
+    With ~20% defaults, a trivial "predict all paid" model achieves **80% accuracy** while catching zero defaulters (0% recall).
+
+26. **What is the difference between ROC-AUC and PR-AUC, and why report both?**  
+    ROC-AUC measures ranking across all thresholds using TPR vs. FPR (insensitive to class imbalance). PR-AUC (average precision) evaluates Precision vs. Recall for the minority default class, making it much more sensitive to false positives in imbalanced lending.
+
+27. **What is the KS statistic in credit scoring?**  
+    Kolmogorov–Smirnov (KS) is $\max_t |\text{TPR}(t) - \text{FPR}(t)|$, measuring the maximum separation between the cumulative score distributions of defaulters and non-defaulters. LightGBM achieved `0.3320` in Checkpoint 3.
+
+28. **What do Brier score and ECE measure?**  
+    - **Brier score**: Mean squared error of predicted probabilities, $\frac{1}{N}\sum (p_i - y_i)^2$ (lower is better; measures both discrimination and calibration).  
+    - **ECE (Expected Calibration Error)**: Weighted average absolute gap between predicted probability and observed default frequency across 10 equal-width bins.
+
+29. **Why did weighted boosting models in Checkpoint 3 have higher ROC-AUC (`0.7247`) than Logistic Regression (`0.7122`) but worse Brier (`0.2260` vs. `0.1531`)?**  
+    Class weighting (`scale_pos_weight`, `balanced`) inflates predicted default probabilities toward 0.5, distorting calibration without hurting rank order.
+
+30. **How did Checkpoint 4 fix calibration, and why did we pick Sigmoid over Isotonic?**  
+    On `Jan–Jun 2016` holdout data, **Sigmoid (Platt) calibration** reduced LightGBM's test ECE from `0.0239` to `0.0121` (Brier `0.1519`) without introducing probability ties. Isotonic regression created ties that slightly degraded ranking (AP `0.3879` $\rightarrow$ `0.3795`).
+
+---
+
+## 5. Explainability, Cost-Sensitive Lending & UI
+
+31. **Compare Permutation Importance vs. SHAP (TreeExplainer).**  
+    - **Permutation importance** is model-agnostic and measures global ROC-AUC drop when a feature group is shuffled on held-out data.  
+    - **SHAP** uses game-theoretic Shapley values to decompose **individual predictions** additively into feature contributions.
+
+32. **Why did we group `grade`+`sub_grade` and `fico_range_low`+`fico_range_high` in permutation/local explanations?**  
+    Permuting `grade` while holding `sub_grade` fixed creates impossible combinations (e.g., `grade=A`, `sub_grade=G5`). Grouping correlated sources keeps perturbations coherent.
+
+33. **What did the offer-signal ablation show?**  
+    Jointly permuting offer signals (`risk_grade`, `int_rate`, etc.) drops AUC by `0.0379–0.1356`, but refitting LightGBM without `int_rate`, `grade/sub_grade`, and verification fields only drops 2016 selection AUC by `-0.0034` (`0.6998` $\rightarrow$ `0.6964`), showing remaining borrower credit features partially compensate.
+
+34. **What are the top global risk drivers across models?**  
+    Consensus top-5 raw groups: `risk_grade`, `int_rate`, `term`, `dti`, and `home_ownership`.
+
+35. **How does cost-sensitive thresholding work, and why is 0.50 suboptimal?**  
+    At a 10:1 cost ratio (approving a defaulter costs 10 units; declining a good borrower costs 1 unit), the Bayes-optimal cutoff is near $\frac{1}{10+1} \approx 0.091$ for calibrated probabilities. Our LightGBM model's 2016 validation-optimal cutoff **`0.073501`** cut 2017–2018 portfolio cost from `83,241` (at 0.50) to **`29,862` units** (saving `66.55%` vs. approve-all).
+
+36. **How does the optimal threshold change as the cost ratio varies from 1:1 to 20:1?**  
+    It tightens monotonically from `0.453471` (at 1:1) down to `0.039019` (at 20:1), approving fewer loans as default losses dominate.
+
+37. **Why is our Streamlit app structured around `models/app_model_registry.json` and 6 tabs?**  
+    `src/train.py` fits 9 complete pipelines through 2015 and stores `models/app_model_registry.json` plus 2016 validation scores, keeping the app isolated from Checkpoint 4/5's 20-artifact `models/model_registry.json`. The 6 tabs cover single-loan scoring (`Predict`), local SHAP (`Explain`), live cost tuning (`Cost & Threshold`), model comparison (`Benchmark`), EDA/PCA (`Data Insights`), and CSV upload (`Batch`).
+
+38. **How does the Explain tab handle PCA pipelines?**  
+    In `src/explain.py::explain_prediction`, preprocessing transforms raw input to encoded features, and `shap.Explainer` wraps `pipeline[1:]` (including the PCA step inside the explained function), so SHAP values remain in probability units.
+
+---
+
+## 6. Limitations, Ethics & Design Decisions
+
+39. **What is "reject inference" bias in our dataset?**  
+    LendingClub only records outcomes for **approved** loans. Applicants who were rejected never received a loan, so we cannot verify how the model behaves on the full applicant population.
+
+40. **What fairness risks arise from `zip_code`, `addr_state`, and `annual_inc`?**  
+    Frequency-encoded `zip_code` and `addr_state` can act as geographic proxies for race or socioeconomic status (redlining risk). Production credit models require disparate-impact testing and regulatory review before using location features.
+
+41. **Can we use our PDP/ICE or SHAP plots as financial advice to tell a borrower "increase income by X to get approved"?**  
+    No. Both SHAP and PDP/ICE describe the **fitted statistical function**, not causal effects; changing one correlated feature while holding others fixed can produce unrealistic profiles.
+
+42. **What are the limitations of the 10:1 unit cost model?**  
+    It treats every loan's loss and margin as identical, ignoring loan amount (`loan_amnt`), interest rate, term length, and partial recoveries.
+
+---
+
+## 7. Cross-Member Questions (What Every Member Must Know About Others' Parts)
+
+### For Everyone to Answer About Naman's Part (Data, EDA & Preprocessing)
+1. Why did we drop `Current` loans and `recoveries`, and what would happen to ROC-AUC if we kept them?
+2. How does `src/features.py` handle unseen categories in test/UI inputs and missing numeric values?
+3. Why are `tree_preprocessor()` and `linear_preprocessor()` different?
+
+### For Everyone to Answer About Ayush's Part (DT, RF, PCA, AdaBoost, GB & Tuning)
+1. Why did `pca_random_forest` underperform plain `random_forest` in both AUC and fit time?
+2. How does Checkpoint 4's 4-way chronological split (`<=2014`, `2015`, `Jan–Jun 2016`, `Jul–Dec 2016`) prevent overfitting during tuning and calibration?
+3. Why does AdaBoost take ~1,084s while Decision Tree takes ~21s?
+
+### For Everyone to Answer About Harshil's Part (XGBoost, LightGBM, CatBoost, Efficiency & SHAP)
+1. Why did we pick `lightgbm__sigmoid` as the Checkpoint 4 deployment model over full-training `lightgbm`?
+2. What is the difference between Analysis F's `explain()` (grouped marginal Shapley) and the UI's `explain_prediction()`?
+3. Based on Analysis C, which model gives the best latency/AUC trade-off (`xgboost` / `xgboost__sigmoid` ~77–79 ms single-row vs. `lightgbm` 0.7264 AUC)?
+
+### For Everyone to Answer About Jashandeep's Part (Streamlit UI, Visualization & Cost-Sensitive Lending)
+1. Why is `0.073501` the optimal LightGBM threshold at a 10:1 cost ratio, and how does the app recompute it live when you move the slider?
+2. How does the `Batch` tab handle a CSV that only provides `loan_amnt`, `term`, `annual_inc`, and `grade`?
+3. What are the 6 tabs in `app/app.py` and how does `Cost & Threshold` control `Predict` and `Batch`?
