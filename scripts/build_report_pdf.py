@@ -14,7 +14,7 @@ from weasyprint import HTML
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "report/report.md"
 REPOSITORY = "https://github.com/Jdsb06/ml-project"
-SOURCE_BRANCH = "audit/final-review"
+SOURCE_REF = "v1.0-submission"
 
 CSS = """
 @page {
@@ -87,7 +87,7 @@ def evidence_link(match):
     path = quote(target.relative_to(ROOT).as_posix())
     view = "tree" if target.is_dir() else "blob"
     fragment = f"#{link.fragment}" if link.fragment else ""
-    return f"[{label}]({REPOSITORY}/{view}/{SOURCE_BRANCH}/{path}{fragment})"
+    return f"[{label}]({REPOSITORY}/{view}/{SOURCE_REF}/{path}{fragment})"
 
 
 def render():
@@ -122,7 +122,8 @@ def render():
     <title>{escape(title)} · Team Morpheus</title><style>{CSS}</style></head><body>
     <section class="cover"><p class="eyebrow">IIIT Bangalore · Machine Learning · Topic 5</p>
     <h1>{escape(title)}</h1><p class="meta">Team Morpheus · Course project report · {escape(date)}</p>
-    <hr class="cover-rule"><ul class="team">{names}</ul></section>
+    <hr class="cover-rule"><ul class="team">{names}</ul>
+    <p class="meta"><a href="{REPOSITORY}">{REPOSITORY.removeprefix('https://')}</a></p></section>
     <nav class="contents"><h2>Contents</h2><ol>{navigation}</ol></nav>{body}</body></html>"""
     HTML(string=html, base_url=str(REPORT.parent)).write_pdf(REPORT.with_suffix(".pdf"))
 

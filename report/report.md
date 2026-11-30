@@ -3,6 +3,8 @@
 **Team Morpheus** · Course Project Report (Topic 5: Predicting Loan Defaults)  
 **Date:** 30 November 2026
 
+**Repository** [github.com/Jdsb06/ml-project](https://github.com/Jdsb06/ml-project)
+
 ---
 
 ## 1. Introduction & Problem Statement
