@@ -14,7 +14,7 @@ from weasyprint import HTML
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "report/report.md"
 REPOSITORY = "https://github.com/Jdsb06/ml-project"
-SOURCE_REF = "v1.0-submission"
+SOURCE_REF = "main"
 
 CSS = """
 @page {
@@ -58,6 +58,7 @@ th { background: #e6eef0; color: #143540; }
 td[style*="right"] { white-space: nowrap; }
 figure { margin: 4mm 0; break-inside: avoid; }
 figure img { display: block; max-width: 100%; max-height: 105mm; margin: auto; }
+figure img[src$="ranking_scorecard.png"] { max-height: 144mm; }
 figcaption { color: #465467; margin: 2mm 0 0; text-align: center;
              font: 8.5pt/1.35 "DejaVu Sans", sans-serif; }
 .math { max-height: 1.75em; vertical-align: -.25em; }

@@ -2,6 +2,10 @@
 
 All images are saved at 170 DPI. Local-example plots omit source identifiers and raw borrower values.
 
+## Submission figure
+
+[Held-out ranking scorecard](../figures/analysis_B/ranking_scorecard.png) shows both discrimination metrics for each of the 20 artifacts. Rebuild it with `python scripts/build_ranking_scorecard.py` from the published Analysis B CSV.
+
 ## analysis_B (33 figures)
 
 - [figures/analysis_B/class_balance.png](../figures/analysis_B/class_balance.png)

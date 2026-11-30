@@ -177,7 +177,9 @@ We used all 250,000 sampled loans for segment rates, a separate 10,000-row strat
 
 Observed default rates increase from 6.02% at Grade A to 49.80% at Grade G. Full-training LightGBM captured 22.6% of defaults in the highest-scored 10% of test loans, giving 2.26× first-decile lift. Calibration is a separate check on how closely predicted probabilities match observed rates. [Grade rates](../results/checkpoint5/analysis_B/data_rates_by_grade.csv), [decile results](../results/checkpoint5/analysis_B/decile_default_rates.csv)
 
-![Analysis B — Top Decile Lift](../figures/analysis_B/top_decile_lift.png)
+The [first-decile lift chart](../figures/analysis_B/top_decile_lift.png) compares each artifact at the same review volume.
+
+![Held-out ROC-AUC and average precision by fitting protocol. The accent identifies the app default](../figures/analysis_B/ranking_scorecard.png)
 
 ### 6.2 Analysis C — Model Efficiency Analysis
 
@@ -222,12 +224,12 @@ The cost cutoff saves 59,281 units (66.40%) versus approve-all. The approved loa
 
 ## 8. User Interface Description (`app/app.py`)
 
-The six-tab Streamlit application references the same fitted files as the final benchmark. The publishing command checks model hashes and verifies that each score vector is aligned with its validation or test records. [App guide](../app/README.md)
+The six-tab Streamlit app starts from the released model ZIP and checked-in aggregate evidence. The fitted files are the final benchmark artifacts. The public inputs contain training summaries, validation policy counts, and sampled holdout curves. The research replay publishes an app registry after checking model hashes and score alignment. [App guide](../app/README.md)
 
-1. **Predict** scores an offer with the active model and threshold. The form starts at training medians or modes. After scoring, it can compare two models' probabilities and calibration methods on the same row.
-2. **Explain** shows a grouped Shapley waterfall in probability units relative to eight training reference loans. PCA and calibration stay inside the prediction function when present.
+1. **Predict** scores an offer with the active model and threshold. Fields start at training medians or modes. Edits clear the previous result. After scoring, the app can compare two models on the same offer.
+2. **Explain** shows grouped Shapley contributions relative to a synthetic reference offer in the public demo and eight training references in the research replay. PCA and calibration stay inside the prediction function.
 3. **Cost & Threshold** recomputes the July–December 2016 validation optimum as the cost ratio changes from 1:1 to 20:1. Predict and Batch share the chosen cutoff. The app identifies models that transfer a development cutoff from a through-2015 fit to a through-2016 refit.
-4. **Benchmark**: Displays held-out 2017–2018 metrics, fit/inference timings, and interactive Altair ROC and Precision–Recall curves.
+4. **Benchmark**: Displays held-out 2017–2018 metrics, fit/inference timings, and ROC and precision–recall curves for selected artifacts.
 5. **Data Insights**: Renders saved EDA figures and the cumulative explained variance curve from the fitted PCA pipeline.
 6. **Batch**: Supports CSV upload (up to 10,000 rows), schema validation, training-default imputation, and downloadable predictions.
 
@@ -242,7 +244,7 @@ The six-tab Streamlit application references the same fitted files as the final 
 ### 9.1 Technical & Data Limitations
 - **Borrower granularity.** The 1,345,350 resolved records have distinct loan IDs and zero populated borrower IDs. Borrower count and borrower-disjoint splits remain unverified. [Identifier audit](../results/audit/dataset_checks.json)
 - **Tuning environment.** Windows selected XGBoost trial 2 and Linux selected trial 3 on 2015 validation. Linux scores for two and four configured threads matched in this comparison. [Runtime comparison](../results/audit/xgboost_tuning_runtime_comparison.csv)
-- **Accepted-loan selection and outcome maturity.** The sample covers accepted loans with eventual resolved outcomes. Of 899,155 eventually paid loans originated before 2017, 511,724 record their last payment in 2017 or later. The calendar split measures discrimination on later resolved cohorts using eventual labels. A point-in-time lending backtest requires label-availability dates and a fixed observation horizon. [Source audit](../results/audit/dataset_checks.json)
+- **Accepted-loan selection and outcome maturity.** The sample covers accepted loans with eventual resolved outcomes. Of 899,155 eventually paid loans originated before 2017, 511,724 record their last payment in 2017 or later. The calendar split measures discrimination on later resolved cohorts using eventual labels. Among eligible 2018 archive records, 303,399 of 344,671 36-month loans (88.03%) and 135,525 of 150,571 60-month loans (90.01%) were still open. A point-in-time lending backtest requires label-availability dates and a fixed observation horizon. [Source audit](../results/audit/dataset_checks.json)
 - **Offer-Stage Underwriting Signals**: `int_rate` and `grade`/`sub_grade` reflect LendingClub's own risk pricing. While our ablation (`-0.0034` selection AUC) shows similar discrimination in one development refit after removing those inputs, an intake-only model without lender pricing should be evaluated separately before replacing underwriting.
 - **Temporal Drift & Calibration**: Observed default rates were 16.96% (2007–2014), 24.79% (Jul–Dec 2016) and 21.29% (2017–2018). Score calibration and the cost of a fixed decision threshold can change between cohorts.
 - **Uniform Cost Ratio**: The 10:1 cost model omits loan-specific principal (`loan_amnt`), term, interest yield, and partial recovery rates.

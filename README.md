@@ -114,8 +114,9 @@ All 20 artifacts use the same out-of-time holdout. The table includes 11 full-tr
 
 </details>
 
-![Holdout ROC curves for all model artifacts](figures/analysis_B/roc_all_models.png)
-![Holdout precision–recall curves for all model artifacts](figures/analysis_B/pr_all_models.png)
+![Held-out ROC-AUC and average precision for all 20 artifacts](figures/analysis_B/ranking_scorecard.png)
+
+[All-model ROC curves](figures/analysis_B/roc_all_models.png) · [All-model precision–recall curves](figures/analysis_B/pr_all_models.png)
 
 ## Additional analyses
 
@@ -197,11 +198,11 @@ The ratio compares the cost of approving a defaulting loan with the cost of decl
 
 ### Getting the models
 
-Use the default branch checkout for these instructions. The original source snapshot attached to the release predates the download instructions below.
+Use this source checkout with the original release’s fitted model asset. GitHub’s automatic source archives on that release contain the earlier source snapshot.
 
 Download [`models_bundle.zip`](https://github.com/Jdsb06/ml-project/releases/download/v1.0-submission/models_bundle.zip) and extract it **at the repository root**. The ZIP has a top-level `models/` directory. Load artifacts only from the team's distribution and verify their hashes against the [artifact manifest](results/checkpoint4/artifact_manifest.json). Use the pinned Python environment.
 
-The model ZIP contains fitted pipelines. The app also requires three Parquet files. If you received matching app inputs from the team, place `train.parquet` in `data/processed/` and `validation_scores.parquet` and `test_scores.parquet` in `results/`. For a public checkout with just the ZIP, follow the [public app replay](#public-app-replay) before launching Streamlit.
+The public demo uses the ZIP’s fitted pipelines and checked-in training summaries, exact validation policy counts, and sampled holdout curves. All six tabs work after extracting the ZIP and installing the requirements. [App guide](app/README.md)
 
 ### Quick start
 
@@ -210,13 +211,10 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pip check
-```
-
-Once the three Parquet files are present, launch the app and open the URL printed by Streamlit.
-
-```bash
 python -m streamlit run app/app.py --server.headless true
 ```
+
+Open the local URL printed by Streamlit. For a quick check, score the default offer, change the cost ratio from 10:1 to 5:1, then upload and score the example CSV in Batch.
 
 On Windows PowerShell, create the environment with your Python 3.12 interpreter. Run install and reproduction commands through `.\.venv\Scripts\python.exe`, and launch with `.\.venv\Scripts\python.exe -m streamlit run app/app.py`. See the [app guide](app/README.md) for the scoring workflow.
 
@@ -232,9 +230,9 @@ python -m src.data --out data/processed/sample.parquet --skip-baseline
 
 For PowerShell, use `$env:LENDINGCLUB_RAW_PATH = "$PWD\data\raw\accepted_2007_to_2018Q4.csv.gz"` and `$env:LENDINGCLUB_CACHE_DIR = "$PWD\.lendingclub-cache"`. Data preparation caches resolved loans and writes the sample, train, test, and issue-month Parquet files beside `--out`.
 
-### Public app replay
+### Research-mode app replay
 
-Install dependencies, extract the model bundle, and run the full-size data preparation command above. Then run these commands from the repository root. The final stage refits the development models and generates the score files for the app using the checked-in tuning evidence. Allow time for the refits.
+For research replication, install dependencies, extract the model bundle, and run the full-size data preparation command above. The final stage refits the development models and generates score files using the checked-in tuning evidence. The app uses the training split and both score tables when all three are present.
 
 ```bash
 python -m src.checkpoint4 --mode standard --stage final --jobs 2
@@ -322,7 +320,7 @@ The project uses `random_state=42` for seeded experiments. The [audit report](do
 ## Limitations
 
 - The public archive identifies loans. Borrower-level splits, duplicates, and eligibility under a one-row-per-borrower rule remain unverified.
-- The chronological holdout is retrospective and restricted to accepted loans with resolved labels. Label maturity varies by cohort, and some earlier issues resolved after a later cohort had begun.
+- The chronological holdout is retrospective and restricted to accepted loans with resolved labels. In the 2018 archive cohort, 88.03% of 36-month loans and 90.01% of 60-month loans in the audit were still open. Some earlier issues also resolved after a later cohort had begun. [Status-by-year-and-term audit](results/audit/dataset_checks.json)
 - `int_rate` and `grade` are assigned at the offer stage. Their predictive value depends partly on LendingClub's existing underwriting and on their availability at the intended scoring point.
 - Tuning winners can vary with environment, threading, and numeric runtime. The [audit comparison](results/audit/xgboost_tuning_runtime_comparison.csv) records the observed XGBoost difference.
 - The public file lacks field-level timestamps. The feature timing audit uses documented field meanings, and individual historical availability remains unverified.
