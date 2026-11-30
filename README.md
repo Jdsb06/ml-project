@@ -84,7 +84,7 @@ The final Decision Tree maximizes entropy information gain. Its weakest-link pru
 
 ## Benchmark results
 
-All rows use the same out-of-time holdout. PR-AUC is average precision. F1 and recall in this table use the default **0.5** cutoff. The CSV also gives results at frozen development cutoffs. [Final metrics](results/checkpoint4/final_metrics.csv) · [Baseline benchmark](results/metrics.csv)
+All 20 artifacts use the same out-of-time holdout. The table includes 11 full-training recipes, three uncalibrated development-fit references, and six calibrated variants. PR-AUC is average precision. F1 and recall in this table use the default **0.5** cutoff. The CSV also gives results at frozen development cutoffs. [Final metrics](results/checkpoint4/final_metrics.csv) · [Baseline benchmark](results/metrics.csv)
 
 <details open>
 <summary>Full holdout table</summary>
@@ -197,9 +197,11 @@ The ratio compares the cost of approving a defaulting loan with the cost of decl
 
 ### Getting the models
 
+Use the default branch checkout for these instructions. The original source snapshot attached to the release predates the download instructions below.
+
 Download [`models_bundle.zip`](https://github.com/Jdsb06/ml-project/releases/download/v1.0-submission/models_bundle.zip) and extract it **at the repository root**. The ZIP has a top-level `models/` directory. Load artifacts only from the team's distribution and verify their hashes against the [artifact manifest](results/checkpoint4/artifact_manifest.json). Use the pinned Python environment.
 
-The app also needs the processed training split for form defaults and explanations, plus the validation and test score tables for the policy and benchmark tabs. If a teammate supplies those separately, place `train.parquet` in `data/processed/` and `validation_scores.parquet` and `test_scores.parquet` in `results/`. Otherwise use the local replay below to generate them.
+The model ZIP contains fitted pipelines. The app also requires three Parquet files. If you received matching app inputs from the team, place `train.parquet` in `data/processed/` and `validation_scores.parquet` and `test_scores.parquet` in `results/`. For a public checkout with just the ZIP, follow the [public app replay](#public-app-replay) before launching Streamlit.
 
 ### Quick start
 
@@ -208,14 +210,19 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python -m pip check
-streamlit run app/app.py
+```
+
+Once the three Parquet files are present, launch the app and open the URL printed by Streamlit.
+
+```bash
+python -m streamlit run app/app.py --server.headless true
 ```
 
 On Windows PowerShell, create the environment with your Python 3.12 interpreter. Run install and reproduction commands through `.\.venv\Scripts\python.exe`, and launch with `.\.venv\Scripts\python.exe -m streamlit run app/app.py`. See the [app guide](app/README.md) for the scoring workflow.
 
 ### Dataset & reproduction
 
-Download `accepted_2007_to_2018Q4.csv.gz` from [Kaggle](https://www.kaggle.com/datasets/wordsforthewise/lending-club). Run from the repository root. Use a disposable clone for replays that write new metrics or registries.
+Download the [Kaggle LendingClub dataset](https://www.kaggle.com/datasets/wordsforthewise/lending-club) and extract only `accepted_2007_to_2018Q4.csv.gz` from the download into `data/raw/`. The expected SHA-256 is `55c16f75120f897683f02e7aabcf080d0e4a20c4832feb1d592cfa941bd62a2d`, recorded in the [dataset manifest](data/processed/dataset_manifest.json). Run from the repository root in a disposable clone because replay can write new metrics and registries.
 
 ```bash
 export LENDINGCLUB_RAW_PATH="$PWD/data/raw/accepted_2007_to_2018Q4.csv.gz"
@@ -225,16 +232,18 @@ python -m src.data --out data/processed/sample.parquet --skip-baseline
 
 For PowerShell, use `$env:LENDINGCLUB_RAW_PATH = "$PWD\data\raw\accepted_2007_to_2018Q4.csv.gz"` and `$env:LENDINGCLUB_CACHE_DIR = "$PWD\.lendingclub-cache"`. Data preparation caches resolved loans and writes the sample, train, test, and issue-month Parquet files beside `--out`.
 
-<details>
-<summary>App replay from the published settings or a full research rerun</summary>
+### Public app replay
 
-With the matching model bundle extracted, the final stage reuses fitted holdout models and generates the development and holdout predictions using the checked-in tuning evidence. Run it in a disposable clone because it updates the local registry and results.
+Install dependencies, extract the model bundle, and run the full-size data preparation command above. Then run these commands from the repository root. The final stage refits the development models and generates the score files for the app using the checked-in tuning evidence. Allow time for the refits.
 
 ```bash
 python -m src.checkpoint4 --mode standard --stage final --jobs 2
 python -m src.train --jobs 2
 python -m streamlit run app/app.py --server.headless true
 ```
+
+<details>
+<summary>Full research rerun</summary>
 
 For a full retraining run, start from a fresh clone without the bundle. Preserve the published tuning and analysis outputs before running new experiments.
 
