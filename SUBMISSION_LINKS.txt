@@ -1,0 +1,18 @@
+Team Morpheus | Loan Default Prediction
+
+GitHub repository
+https://github.com/Jdsb06/ml-project
+
+Tagged submission and source archive
+https://github.com/Jdsb06/ml-project/releases/tag/v1.0-submission
+
+Submission report PDF
+https://github.com/Jdsb06/ml-project/blob/v1.0-submission/report/report.pdf
+
+Colab audit notebook
+https://colab.research.google.com/drive/12BNhMZz9JRQjQQgdKnnZQypBT1uPJa7M
+
+Fitted models ZIP
+https://github.com/Jdsb06/ml-project/releases/download/v1.0-submission/models_bundle.zip
+
+Sign in to GitHub with an account that has access to the private repository.

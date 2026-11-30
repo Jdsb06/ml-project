@@ -17,7 +17,7 @@ Team Morpheus · 30 November 2026
 | Check | Result | Evidence |
 | --- | --- | --- |
 | TODO, FIXME, INSERT and lorem | PASS | No actionable drafting markers found in tracked prose or source. |
-| Placeholder and absolute path review | PASS | The audit discusses historical placeholders. The README has the intentional model-link marker `<<MODELS_LINK>>`. The original Windows paths in `results/benchmark_run.json` and captured output in `notebooks/03_benchmarking.ipynb` record an earlier run. They were retained as provenance. Colab's `/content/drive/…` paths are required setup values. |
+| Placeholder and absolute path review | PASS | The audit discusses historical placeholders. The README links to the published model bundle. The original Windows paths in `results/benchmark_run.json` and captured output in `notebooks/03_benchmarking.ipynb` record an earlier run. They were retained as provenance. Colab's `/content/drive/…` paths are required setup values. |
 | Relative links, images and Markdown fragments | PASS | Rechecked with `python scripts/check_markdown_links.py` after the README rewrite. All 532 relative destinations across 19 Markdown files resolved. |
 | PDF and cover | PASS | Extracted all 18 pages with pypdf. The cover has every team name and roll number from the project report. No drafting markers appeared in extracted text. |
 | PDF numerical spot-check | PASS | Compared five values below with the final metrics CSV at the PDF's precision. |
@@ -51,6 +51,6 @@ Team Morpheus · 30 November 2026
 - [x] Rewrite the README and verify fitted artifact hashes.
 - [x] Complete clean-clone and app verification.
 - [x] Prepare the submission folder and tag the exact submitted commit `v1.0-submission`.
-- [ ] Upload `models_bundle.zip` to the release for `v1.0-submission` or to Drive, then replace `<<MODELS_LINK>>` in the README and `SUBMISSION_LINKS.txt`.
+- [x] Publish `models_bundle.zip` on the `v1.0-submission` release and add the download link to the README and `SUBMISSION_LINKS.txt`.
 - [ ] Confirm the graders can open the repository, Colab notebook and model download with the intended permissions.
 - [ ] Confirm the TA's ruling on whether this archive's distinct loan IDs satisfy the borrower-granularity requirement, then submit the requested links and files.

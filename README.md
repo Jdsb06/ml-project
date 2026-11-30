@@ -197,7 +197,7 @@ The ratio compares the cost of approving a defaulting loan with the cost of decl
 
 ### Getting the models
 
-Download `models_bundle.zip` from **`<<MODELS_LINK>>`** and extract it **at the repository root**. The ZIP has a top-level `models/` directory. Load artifacts only from the team's distribution and verify their hashes against the [artifact manifest](results/checkpoint4/artifact_manifest.json). Use the pinned Python environment.
+Download [`models_bundle.zip`](https://github.com/Jdsb06/ml-project/releases/download/v1.0-submission/models_bundle.zip) and extract it **at the repository root**. The ZIP has a top-level `models/` directory. Load artifacts only from the team's distribution and verify their hashes against the [artifact manifest](results/checkpoint4/artifact_manifest.json). Use the pinned Python environment.
 
 The app also needs the processed training split for form defaults and explanations, plus the validation and test score tables for the policy and benchmark tabs. If a teammate supplies those separately, place `train.parquet` in `data/processed/` and `validation_scores.parquet` and `test_scores.parquet` in `results/`. Otherwise use the local replay below to generate them.
 
