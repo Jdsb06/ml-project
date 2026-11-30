@@ -1,6 +1,6 @@
 # Loan Default Prediction on LendingClub
 
-Team Morpheus estimates offer-stage default risk on historical LendingClub loans and compares model quality, operating costs, and explanations in a Streamlit demo.
+Team Morpheus estimates offer stage default risk on historical LendingClub loans and compares model quality, operating costs, and explanations in a Streamlit demo.
 
 **IIIT Bangalore · Machine Learning course project · Submission deadline 30 November 2026**
 
@@ -329,7 +329,7 @@ The project uses `random_state=42` for seeded experiments. The [audit report](do
 
 | Team member | Primary ownership in the report |
 | --- | --- |
-| Jashandeep Singh | Streamlit UI, visualization, cost-sensitive analysis, and Head of Risk memo |
+| Jashandeep Singh Bedi | Streamlit UI, visualization, cost-sensitive analysis, and Head of Risk memo |
 | Naman Jindal | Data ingestion, leakage audit, EDA, preprocessing, and feature engineering |
 | Ayush Patel | Decision Tree, Random Forest, PCA, AdaBoost, Gradient Boosting, benchmarking, and tuning |
 | Harshil Srivastav | XGBoost, LightGBM, CatBoost, efficiency measurement, SHAP, and interpretability |
