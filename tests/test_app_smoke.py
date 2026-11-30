@@ -10,9 +10,49 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from app.demo import RATIOS, validation_summary
 from app.utils import ROOT, input_defaults, load_pipeline, offer_bounds, predict_default, prepare_rows, read_registry, score_batch
 from src.cost import best_threshold, cost_curve
 from src.train import load_cohorts
+
+
+def test_summary_preserves_exact_optima_and_grid_counts():
+    target = np.array([0, 1, 1, 0, 1, 0, 1])
+    scores = np.array([1.0, 1.0, 0.12125, 0.112, 0.112, 0.1, 0.0])
+    summary = validation_summary(target, scores)
+    thresholds = np.asarray(summary["threshold"])
+    decline = scores[:, None] >= thresholds
+    np.testing.assert_array_equal(summary["fp"], decline[target == 0].sum(axis=0))
+    np.testing.assert_array_equal(summary["fn"], (~decline[target == 1]).sum(axis=0))
+    for ratio in RATIOS:
+        assert summary["optimum"][str(ratio)] == best_threshold(cost_curve(target, scores, ratio))
+
+
+def test_zip_only_demo_and_stale_score_regression():
+    if not (ROOT / "models" / "app_model_registry.json").is_file():
+        pytest.skip("Extract the published model ZIP to test the public app.")
+    if (ROOT / "data" / "processed" / "train.parquet").is_file() and all(
+        (ROOT / "results" / f"{name}_scores.parquet").is_file() for name in ("validation", "test")
+    ):
+        pytest.skip("Run this test in the ZIP-only checkout to exercise the aggregate app inputs.")
+    app = AppTest.from_file(str(ROOT / "app" / "app.py"), default_timeout=60).run()
+    assert not app.exception and not app.error
+    assert len(app.tabs) == 6
+    assert next(metric.value for metric in app.metric if metric.label == "Validation optimum") == "7.379%"
+    app.slider(key="cost_ratio").set_value(5).run()
+    assert next(metric.value for metric in app.metric if metric.label == "Validation optimum") == "13.959%"
+
+    next(button for button in app.button if button.label == "Score loan").click().run()
+    assert any(metric.label == "Default probability" for metric in app.metric)
+    app.button(key="calculate_shap").click().run()
+    assert not app.exception and not app.error
+    assert app.session_state["loan_explanation"][0] == "lightgbm__sigmoid"
+    dti = next(field for field in app.number_input if field.label == "Debt-to-income ratio (%)")
+    dti.set_value(999.0).run()
+    assert not any(metric.label == "Default probability" for metric in app.metric)
+    next(button for button in app.button if button.label == "Score loan").click().run()
+    assert not app.exception and "dti" in app.error[0].value
+    assert not any(metric.label == "Default probability" for metric in app.metric)
 
 
 @pytest.fixture(scope="module")

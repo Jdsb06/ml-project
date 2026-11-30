@@ -1,27 +1,26 @@
 # Local Streamlit demo
 
-From the repository root, activate the Python environment and install `requirements.txt`. See [Getting the models](../README.md#getting-the-models) for the fitted artifacts and the expected locations of the local training split and score tables. With only the public model ZIP, follow the [public app replay](../README.md#public-app-replay) to generate the local split and benchmark predictions. With local predictions generated, publish the score tables and app registry before starting Streamlit.
+## Public demo
+
+Follow the [quick start](../README.md#quick-start) to install dependencies and extract the original fitted model ZIP, then open the URL printed by Streamlit.
 
 ```bash
-python -m src.train --jobs 2
-streamlit run app/app.py
-```
-
-Open the local URL printed by Streamlit. The publication command verifies the file hashes and cohort alignment, then creates `models/app_model_registry.json` and the validation and test score files in `results/`. The app points to the exact fitted benchmark files. The default is the benchmark's development-selected artifact.
-
-```bash
-streamlit run app/app.py --server.headless=true
+python -m streamlit run app/app.py --server.headless true
 python -m pytest -q tests/test_app_smoke.py
 ```
 
-Run the smoke tests in a separate terminal while the server is running, or run them independently. The tests check raw-row predictions against direct `predict_proba`, check saved test scores for all registered models, and exercise the Streamlit form, threshold controls, and batch download.
+The app scores with the published fitted pipelines. The [aggregate demo inputs](demo_inputs.json.gz) record training medians, modes, form ranges and categories, validation error counts at each manual slider threshold, exact validation optima for integer ratios 1:1 through 20:1, and sampled ROC and precision–recall coordinates. The app checks that the aggregate inputs match the current registry's fitted model hashes. Reports and tables use the full cohorts. The public explanation uses a synthetic reference offer assembled from training medians and modes.
+
+## Research replay
+
+Follow the [research replay](../README.md#research-mode-app-replay) to generate the processed split and score tables. The publication command verifies hashes and cohort alignment and writes the app registry and score files. The app uses the local training split and both score tables when all three are present. This mode uses eight training reference loans for explanations. Rebuild the public aggregate inputs from a verified replay with `python scripts/build_app_demo.py`.
 
 ## Use the app
 
-- **Predict** scores the offer with the model selected in the sidebar. Loan fields start at the training cohort’s medians or modes. The form’s FICO value supplies both endpoints, and a grade without a subgrade uses the pipeline’s grade midpoint. Enable **Compare scores for this offer** to see two predictions and their calibration methods on the same row. The lending action follows the active threshold for the selected model.
-- **Explain** computes a grouped Shapley waterfall in probability units using eight training reference loans. PCA and calibration remain part of the prediction function.
+- **Predict** scores the offer with the model selected in the sidebar. Loan fields start at the training cohort’s medians or modes. The form’s FICO value supplies both endpoints, and a grade without a subgrade uses the pipeline’s grade midpoint. Enable **Compare scores for this offer** to see two predictions and their calibration methods on the same row. The lending action follows the active threshold for the selected model. Editing an input clears the prior score and explanation until you score the new offer.
+- **Explain** computes a grouped Shapley waterfall in probability units and labels its reference. PCA and calibration remain part of the prediction function.
 - **Cost & Threshold** estimates cost on July–December 2016 validation. For models subsequently refitted through 2016, the app labels cutoffs transferred from the matching through-2015 fit. Change the ratio to recompute the optimum or select a manual threshold. Predict and Batch use the active threshold.
-- **Benchmark** shows the recorded out-of-time test metrics, fit and inference times, and ROC and precision–recall curves through the shared evaluator.
+- **Benchmark** shows the recorded out-of-time test metrics and fit and inference times for every artifact. Select which models to plot on the ROC and precision–recall charts.
 - **Data Insights** shows saved EDA figures and cumulative explained variance from the fitted PCA pipeline.
 - **Batch** accepts up to 10,000 rows. Download the example CSV for column names. Use percent values in percentage points and supply either `fico` or both `fico_range_low` and `fico_range_high`. Missing fields use training defaults where available. Score the CSV and download the original records with the three prediction columns appended.
 

@@ -12,14 +12,14 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.demo import DEMO_PATH, RATIOS, THRESHOLD_STEP, ranking_summary, read_demo, validation_summary
 from app.utils import (
     ROOT, input_defaults, load_pipeline, offer_bounds, predict_default, prediction_output,
     prepare_rows, read_registry, score_batch,
 )
 from src.analysis_common import unwrap
-from src.cost import BASE_RATIO, best_threshold, cost_curve, decline_at, policy_metrics
+from src.cost import BASE_RATIO, cost_totals
 from src.data import SEED
-from src.evaluate import ranking_curves
 from src.explain import explain, explain_prediction
 from src.model_loading import RawPredictor
 
@@ -41,6 +41,11 @@ def registry_data(updated_at):
 
 
 @st.cache_data
+def demo_data(updated_at, registry):
+    return read_demo(DEMO_PATH, registry)
+
+
+@st.cache_data
 def score_data(name, updated_at):
     return pd.read_parquet(ROOT / "results" / f"{name}_scores.parquet")
 
@@ -54,15 +59,13 @@ def form_data(fit_through, updated_at):
 
 
 @st.cache_data
-def benchmark_curves(test, names):
-    roc_frames, pr_frames = [], []
-    for model_id, label in names.items():
-        roc, pr = ranking_curves(test["target"], test[model_id])
-        for (x, y), frames in ((roc, roc_frames), (pr, pr_frames)):
-            selected = sample_positions(len(x), 400)
-            frames.append(pd.DataFrame({"x": x[selected], "y": y[selected],
-                                        "sequence": selected, "model": label}))
-    return pd.concat(roc_frames), pd.concat(pr_frames)
+def benchmark_rankings(test, model_ids):
+    return {key: ranking_summary(test["target"], test[key]) for key in model_ids}
+
+
+@st.cache_data
+def model_policy(target, scores):
+    return validation_summary(target, scores)
 
 
 def load_model(record):
@@ -70,44 +73,47 @@ def load_model(record):
     return model_resource(record["file"], path.stat().st_mtime_ns, record.get("artifact_sha256"))
 
 
-def sample_positions(total, maximum):
-    return np.linspace(0, total - 1, min(total, maximum), dtype=int)
+def inline_chart(frame):
+    # Inline chart data travels with the spec on slider and model reruns.
+    return alt.Chart(alt.InlineData(values=frame.to_dict("records")))
 
 
-def threshold_tab(validation, model_id, cohort, threshold_transfer):
+def threshold_tab(summary, validation_rows, model_id, cohort, threshold_transfer):
     st.subheader("Approval policy")
     st.caption(f"Cost and approval figures use the {cohort} validation cohort.")
     if threshold_transfer:
         st.caption("This model uses a cutoff learned with the same recipe fitted through 2015. The scoring model was refitted through 2016.")
-    ratio = st.slider("Cost ratio · approved default to declined paid loan", 1, 20, BASE_RATIO,
+    ratio = st.slider("Cost ratio · approved default to declined paid loan", RATIOS.start, RATIOS.stop - 1, BASE_RATIO,
                       format="%d:1", key="cost_ratio")
-    y_true, scores = validation["target"], validation[model_id]
-    curve = cost_curve(y_true, scores, ratio)
-    optimum = best_threshold(curve)
+    curve = pd.DataFrame({key: summary[key] for key in ("threshold", "fp", "fn")}).set_index("threshold")
+    curve["cost"] = cost_totals(curve["fn"], curve["fp"], ratio)
+    optimum = summary["optimum"][str(ratio)]
     use_optimum = st.checkbox("Use validation-optimal threshold for predictions", value=True,
                               key="use_cost_optimum")
     manual = st.slider("Manual decision threshold", 0.0, 1.0,
-                       value=0.5, step=0.001, format="%.3f",
+                       value=0.5, step=THRESHOLD_STEP, format="%.3f",
                        disabled=use_optimum, key=f"threshold_{model_id}")
-    threshold = optimum if use_optimum else manual
-    policy = policy_metrics(y_true, decline_at(scores, threshold), ratio)
-    optimum_cost = curve["cost"].min()
+    threshold = optimum if use_optimum else round(manual, 3)
+    policy = curve.loc[threshold]
+    selected_cost = policy["cost"]
+    declined = policy["fp"] + summary["defaults"] - policy["fn"]
+    approval_rate = 1 - declined / validation_rows
+    optimum_cost = curve.at[optimum, "cost"]
     col1, col2, col3 = st.columns(3)
     col1.metric("Validation optimum", f"{optimum:.3%}")
-    col2.metric("Selected policy cost", f"{policy['total_cost']:,.0f} units")
-    col3.metric("Selected approval rate", f"{policy['approval_rate']:.1%}")
+    col2.metric("Selected policy cost", f"{selected_cost:,.0f} units")
+    col3.metric("Selected approval rate", f"{approval_rate:.1%}")
 
-    chart_data = curve.iloc[sample_positions(len(curve), 1200)]
-    chart = alt.Chart(chart_data).mark_line(color=ACCENT, strokeWidth=2).encode(
+    chart = inline_chart(curve[["cost"]].reset_index()).mark_line(color=ACCENT, strokeWidth=2).encode(
         x=alt.X("threshold:Q", title="Default probability threshold", scale=alt.Scale(domain=[0, 1]),
                 axis=alt.Axis(format="%")),
-        y=alt.Y("cost:Q", title="Expected portfolio cost (units)"),
+        y=alt.Y("cost:Q", title="Validation cost (units)"),
         tooltip=[alt.Tooltip("threshold:Q", format=".3%"), alt.Tooltip("cost:Q", format=",.0f")],
     )
     markers = pd.DataFrame({"threshold": [optimum], "cost": [optimum_cost]})
-    if not np.isclose(optimum, threshold):
-        markers.loc[1] = [threshold, policy["total_cost"]]
-    anchors = alt.Chart(markers).encode(x="threshold:Q")
+    if optimum != threshold:
+        markers.loc[1] = [threshold, selected_cost]
+    anchors = inline_chart(markers).encode(x="threshold:Q")
     rules = anchors.mark_rule(color=REFERENCE, strokeDash=[6, 4])
     points = anchors.mark_point(color=REFERENCE, filled=True, size=70).encode(
         y="cost:Q", tooltip=[alt.Tooltip("threshold:Q", format=".3%"), alt.Tooltip("cost:Q", format=",.0f")],
@@ -120,52 +126,51 @@ def threshold_tab(validation, model_id, cohort, threshold_transfer):
 def prediction_tab(pipeline, cutoff, defaults, numeric, choices, bounds):
     st.subheader("Score a loan offer")
     st.caption("Fields start at training medians or modes. Enter percent values as points, such as 12.5.")
-    with st.form("loan_offer"):
-        loan, borrower, credit = st.columns(3)
-        with loan:
-            st.markdown("**Loan terms**")
-            amount = st.number_input("Loan amount ($)", *bounds["loan_amnt"], value=float(defaults["loan_amnt"]),
-                                     step=500.0, format="%.2f")
-            term = st.selectbox("Term", choices["term"], index=choices["term"].index(defaults["term"]))
-            rate = st.number_input("Interest rate (%)", 0.0, 100.0, float(defaults["int_rate"]), step=0.1)
-            grade = st.selectbox("LendingClub grade", choices["grade"],
-                                 index=choices["grade"].index(defaults["grade"]))
-            purpose = st.selectbox("Loan purpose", choices["purpose"],
-                                   index=choices["purpose"].index(defaults["purpose"]),
-                                   format_func=lambda name: name.replace("_", " ").title())
-        with borrower:
-            st.markdown("**Borrower profile**")
-            income = st.number_input("Annual income ($)", min_value=0.0, value=float(defaults["annual_inc"]),
-                                     step=1000.0, format="%.2f")
-            dti = st.number_input("Debt-to-income ratio (%)", *bounds["dti"], value=float(defaults["dti"]), step=0.5)
-            employment = st.selectbox("Employment length", choices["emp_length"],
-                                      index=choices["emp_length"].index(defaults["emp_length"]))
-            home = st.selectbox("Home ownership", choices["home_ownership"],
-                                index=choices["home_ownership"].index(defaults["home_ownership"]))
-        with credit:
-            st.markdown("**Credit history**")
-            median_fico = float(defaults[["fico_range_low", "fico_range_high"]].mean())
-            fico = st.number_input("FICO score", 300.0, 850.0, median_fico, step=1.0)
-            utilization = st.number_input("Revolving utilization (%)", min_value=0.0,
-                                          value=float(defaults["revol_util"]), step=1.0)
-            accounts = st.number_input("Open accounts", min_value=0, value=int(defaults["open_acc"]))
-            delinquencies = st.number_input("Delinquencies in the past 2 years", min_value=0,
-                                            value=int(defaults["delinq_2yrs"]))
-        submitted = st.form_submit_button("Score loan", type="primary")
+    loan, borrower, credit = st.columns(3)
+    with loan:
+        st.markdown("**Loan terms**")
+        amount = st.number_input("Loan amount ($)", value=float(defaults["loan_amnt"]), step=500.0, format="%.2f")
+        term = st.selectbox("Term", choices["term"], index=choices["term"].index(defaults["term"]))
+        rate = st.number_input("Interest rate (%)", value=float(defaults["int_rate"]), step=0.1)
+        grade = st.selectbox("LendingClub grade", choices["grade"],
+                             index=choices["grade"].index(defaults["grade"]))
+        purpose = st.selectbox("Loan purpose", choices["purpose"],
+                               index=choices["purpose"].index(defaults["purpose"]),
+                               format_func=lambda name: name.replace("_", " ").title())
+    with borrower:
+        st.markdown("**Borrower profile**")
+        income = st.number_input("Annual income ($)", value=float(defaults["annual_inc"]),
+                                 step=1000.0, format="%.2f")
+        dti = st.number_input("Debt-to-income ratio (%)", value=float(defaults["dti"]), step=0.5)
+        employment = st.selectbox("Employment length", choices["emp_length"],
+                                  index=choices["emp_length"].index(defaults["emp_length"]))
+        home = st.selectbox("Home ownership", choices["home_ownership"],
+                           index=choices["home_ownership"].index(defaults["home_ownership"]))
+    with credit:
+        st.markdown("**Credit history**")
+        median_fico = float(defaults[["fico_range_low", "fico_range_high"]].mean())
+        fico = st.number_input("FICO score", value=median_fico, step=1.0)
+        utilization = st.number_input("Revolving utilization (%)", value=float(defaults["revol_util"]), step=1.0)
+        accounts = st.number_input("Open accounts", value=int(defaults["open_acc"]))
+        delinquencies = st.number_input("Delinquencies in the past 2 years", value=int(defaults["delinq_2yrs"]))
 
-    if submitted:
+    inputs = {
+        "loan_amnt": amount, "term": term, "int_rate": rate, "grade": grade,
+        "annual_inc": income, "dti": dti, "emp_length": employment, "home_ownership": home,
+        "purpose": purpose, "fico": fico, "revol_util": utilization, "open_acc": accounts,
+        "delinq_2yrs": delinquencies,
+    }
+    submitted = st.button("Score loan", type="primary")
+    if submitted or inputs != st.session_state.get("scored_inputs"):
         st.session_state.pop("loan_row", None)
         st.session_state.pop("loan_explanation", None)
-        raw = pd.DataFrame([{
-            "loan_amnt": amount, "term": term, "int_rate": rate, "grade": grade,
-            "annual_inc": income, "dti": dti, "emp_length": employment, "home_ownership": home,
-            "purpose": purpose, "fico": fico, "revol_util": utilization, "open_acc": accounts,
-            "delinq_2yrs": delinquencies,
-        }])
+        st.session_state.pop("scored_inputs", None)
+    if submitted:
         try:
-            st.session_state["loan_row"] = prepare_rows(raw, defaults, numeric, choices, bounds)
+            st.session_state["loan_row"] = prepare_rows(pd.DataFrame([inputs]), defaults, numeric, choices, bounds)
+            st.session_state["scored_inputs"] = inputs
         except ValueError as error:
-            st.error(str(error))
+            st.error(str(error).split(" Check CSV or form row(s)", 1)[0])
 
     row = st.session_state.get("loan_row")
     if row is None:
@@ -189,7 +194,8 @@ def explanation_tab(pipeline, model_id, row, background):
     if row is None:
         st.info("Score a loan in Predict to explain it here.")
         return
-    st.caption("SHAP estimates how each feature group shifts the predicted default probability from the average prediction for eight training loans.")
+    reference = "a synthetic offer built from training medians and modes" if background is None else "eight training loans"
+    st.caption(f"SHAP estimates how each feature group shifts default probability relative to {reference}.")
     if st.button("Calculate SHAP", key="calculate_shap"):
         try:
             with st.spinner("Calculating local contributions…"):
@@ -215,7 +221,13 @@ def explanation_tab(pipeline, model_id, row, background):
         explanation = stored[1]
         axis = shap.plots.waterfall(explanation, max_display=9, show=False)
         figure = axis.figure
-        st.pyplot(figure, use_container_width=False)
+        # SHAP's tight bounding box can grow excessively for near-zero changes.
+        figure.subplots_adjust(left=0.30, right=0.87, top=0.86, bottom=0.15)
+        if np.abs(explanation.values).max() < 1e-6:
+            st.caption("This offer gives the same modeled risk as the reference. Change an input and score again to compare.")
+            for axes in figure.axes:
+                axes.set_xlim(explanation.base_values - 0.01, explanation.base_values + 0.01)
+        st.pyplot(figure, use_container_width=False, bbox_inches=None, dpi=140)
         plt.close(figure)
 
 
@@ -239,7 +251,7 @@ def compare_offer(models, selected, pipeline, row):
 
 
 def ranking_chart(data, x_title, y_title):
-    return alt.Chart(data).mark_line(strokeWidth=1.5).encode(
+    return inline_chart(data).mark_line(strokeWidth=1.5).encode(
         x=alt.X("x:Q", title=x_title, scale=alt.Scale(domain=[0, 1])),
         y=alt.Y("y:Q", title=y_title, scale=alt.Scale(domain=[0, 1])),
         color=alt.Color("model:N", title="Model", scale=alt.Scale(scheme="tableau20"),
@@ -250,10 +262,11 @@ def ranking_chart(data, x_title, y_title):
     )
 
 
-def benchmark_tab(models, test):
+def benchmark_tab(models, ranking, default_model, test_rows, test_default_rate):
     st.subheader("Held-out model benchmark")
-    st.caption("Test loans were issued after 2016. F1, precision and recall use a 0.50 threshold. "
-               "PR-AUC is average precision. Inference timing covers the full test set.")
+    st.caption(f"{test_rows:,} loans issued after 2016 · {test_default_rate:.2%} observed default rate. "
+               "F1, precision and recall use a 0.50 threshold. PR-AUC is average precision. "
+               "Inference timing covers the full test set.")
     rows = [
         {"Model": record["label"], "Validation ROC-AUC": record["validation_roc_auc"],
          **record["test_metrics"], "Fit (s)": record["train_seconds"], "Inference (s)": record["inference_seconds"]}
@@ -266,7 +279,20 @@ def benchmark_tab(models, test):
     st.dataframe(table, hide_index=True, use_container_width=True, column_config={
         column: st.column_config.NumberColumn(format="%.4f") for column in table.columns if column != "Model"
     })
-    roc, pr = benchmark_curves(test, {key: record["label"] for key, record in models.items()})
+    leader = max(models, key=lambda key: models[key]["test_metrics"]["roc_auc"])
+    selected = st.multiselect("Models to plot", list(models), default=list(dict.fromkeys([default_model, leader])),
+                              format_func=lambda key: models[key]["label"], key="benchmark_models")
+    if not selected:
+        return
+
+    def curve_frame(name):
+        return pd.DataFrame(
+            [(x, y, sequence, models[key]["label"]) for key in selected
+             for sequence, (x, y) in enumerate(ranking[key][name])],
+            columns=["x", "y", "sequence", "model"],
+        )
+
+    roc, pr = curve_frame("roc"), curve_frame("pr")
     left, right = st.columns(2)
     with left:
         st.markdown("**ROC curves**")
@@ -299,7 +325,7 @@ def insights_tab(models):
             "components": np.arange(1, pca.n_components_ + 1),
             "variance": pca.explained_variance_ratio_.cumsum(),
         })
-        chart = alt.Chart(frame).mark_line(color=ACCENT, strokeWidth=2).encode(
+        chart = inline_chart(frame).mark_line(color=ACCENT, strokeWidth=2).encode(
             x=alt.X("components:Q", title="Retained components"),
             y=alt.Y("variance:Q", title="Cumulative explained variance", scale=alt.Scale(domain=[0, 1]),
                     axis=alt.Axis(format="%")),
@@ -337,7 +363,8 @@ def batch_tab(pipeline, model_id, cutoff, defaults, numeric, choices, bounds):
     saved = st.session_state.get("batch_results")
     if saved and saved[0] == signature:
         results = saved[1]
-        st.success(f"Scored {len(results):,} loan rows.")
+        unit = "loan row" if len(results) == 1 else "loan rows"
+        st.success(f"Scored {len(results):,} {unit}.")
         st.dataframe(results.head(50), hide_index=True, use_container_width=True)
         st.download_button("Download predictions", results.to_csv(index=False),
                            "loan_predictions.csv", "text/csv")
@@ -352,15 +379,28 @@ def main():
         registry = registry_data(registry_path.stat().st_mtime_ns)
         models = registry["models"]
         fit_file = ROOT / "data" / "processed" / "train.parquet"
-        defaults, numeric, choices, background, bounds = form_data(
-            registry["fit_through_year"], fit_file.stat().st_mtime_ns,
-        )
-        validation, test = (
-            score_data(name, (ROOT / "results" / f"{name}_scores.parquet").stat().st_mtime_ns)
-            for name in ("validation", "test")
-        )
+        score_files = [ROOT / "results" / f"{name}_scores.parquet" for name in ("validation", "test")]
+        local_replay = all(path.is_file() for path in (fit_file, *score_files))
+        if local_replay:
+            defaults, numeric, choices, background, bounds = form_data(
+                registry["fit_through_year"], fit_file.stat().st_mtime_ns,
+            )
+            validation, test = (score_data(name, path.stat().st_mtime_ns)
+                                for name, path in zip(("validation", "test"), score_files, strict=True))
+            validation_rows = len(validation)
+            test_rows, test_default_rate = len(test), test["target"].mean()
+            ranking = benchmark_rankings(test, tuple(models))
+        else:
+            demo = demo_data(DEMO_PATH.stat().st_mtime_ns, registry)
+            form = demo["form"]
+            defaults = pd.Series(form["defaults"])
+            numeric, choices, bounds = form["numeric"], form["choices"], form["bounds"]
+            background = None
+            validation_rows = demo["validation_rows"]
+            test_rows, test_default_rate = demo["test_rows"], demo["test_default_rate"]
+            ranking = demo["ranking"]
     except (OSError, ValueError, KeyError) as error:
-        st.error("Model artifacts or data are unavailable. Follow app/README.md to regenerate them.")
+        st.error("App inputs are unavailable. Extract the published models ZIP at the repository root. See app/README.md.")
         st.caption(str(error))
         return
 
@@ -373,6 +413,8 @@ def main():
     calibration = models[model_id].get("calibration_method", "uncalibrated")
     fit_through = registry["validation_year"] if transfer else registry["fit_through_year"]
     st.sidebar.caption(f"Fit through {fit_through} · {calibration.title()} · validated on {cohort}")
+    if not local_replay:
+        st.sidebar.caption("Public demo · fitted models and published aggregate results")
     try:
         pipeline = load_model(models[model_id])
     except (OSError, ImportError, ValueError) as error:
@@ -382,14 +424,15 @@ def main():
 
     predict, explain, cost, benchmark, insights, batch = st.tabs(TAB_NAMES)
     with cost:
-        threshold = threshold_tab(validation, model_id, cohort, transfer)
+        summary = model_policy(validation["target"], validation[model_id]) if local_replay else demo["validation"][model_id]
+        threshold = threshold_tab(summary, validation_rows, model_id, cohort, transfer)
     with predict:
         row = prediction_tab(pipeline, threshold, defaults, numeric, choices, bounds)
         compare_offer(models, model_id, pipeline, row)
     with explain:
         explanation_tab(pipeline, model_id, row, background)
     with benchmark:
-        benchmark_tab(models, test)
+        benchmark_tab(models, ranking, registry["default_model"], test_rows, test_default_rate)
     with insights:
         insights_tab(models)
     with batch:

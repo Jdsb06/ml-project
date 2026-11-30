@@ -131,10 +131,16 @@ def test_reusable_explain_reconstructs_real_final_artifacts(name):
     if not (ROOT / "models/final" / f"{name}.joblib").exists():
         pytest.skip("Local model artifacts must be transferred or reproduced.")
     model = load_model(name)
-    train = pd.read_parquet(ROOT / "data/processed/train.parquet").drop(columns="target")
-    result = explain(model, train.iloc[[0]], background=train.iloc[1:3], n_permutations=2)
-    assert abs(result["additivity_residual"]) < 1e-6
-    default = explain(model, train.iloc[[0]], n_permutations=2)
+    train_path = ROOT / "data/processed/train.parquet"
+    if train_path.is_file():
+        train = pd.read_parquet(train_path).drop(columns="target")
+        row = train.iloc[[0]]
+        result = explain(model, row, background=train.iloc[1:3], n_permutations=2)
+        assert abs(result["additivity_residual"]) < 1e-6
+    else:
+        row = pd.DataFrame([{key: spec["training_default"] for key, spec in model.schema["columns"].items()}])
+        row = row.assign(loan_amnt=15000.0)
+    default = explain(model, row, n_permutations=2)
     assert abs(default["additivity_residual"]) < 1e-6
 
 
