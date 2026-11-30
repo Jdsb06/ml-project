@@ -1,6 +1,6 @@
 # Local Streamlit demo
 
-From the repository root, activate the Python environment and install `requirements.txt`. Follow the main README to regenerate the processed splits and final benchmark artifacts if they are missing. Publish the benchmark registry and score tables, then start Streamlit.
+From the repository root, activate the Python environment and install `requirements.txt`. See [Getting the models](../README.md#getting-the-models) for the fitted artifacts and the expected locations of the local training split and score tables. If you generated the benchmark predictions locally, publish the score tables and app registry before starting Streamlit.
 
 ```bash
 python -m src.train --jobs 2
