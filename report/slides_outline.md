@@ -48,7 +48,7 @@
 - **Figure:** `figures/checkpoint4/pca/roc_auc_by_components.png`
 
 ### Slide 8 — Probability Calibration (`lightgbm__sigmoid`) *(Ayush, 0:35)*
-- **Talking Points:** Weighted models rank well but overstate probabilities. Sigmoid calibration on Jan–Jun 2016 cuts LightGBM ECE from `0.0239` to `0.0121` (`0.7149` test AUC, frozen threshold `0.2264`).
+- **Talking Points:** Weighted models rank well but overstate probabilities. Sigmoid fits on Jan–Jun 2016 and is selected on Jul–Dec 2016. On 2017–2018 test it reduces matched-base LightGBM ECE from `0.0239` to `0.0121` (`0.7149` test AUC, frozen development F1 cutoff `0.2264`).
 - **Figure:** `figures/checkpoint4/calibration/lightgbm.png`
 
 ### Slide 9 — Analysis B: Class Overlap & Top-Decile Lift *(Harshil, 0:50)*
