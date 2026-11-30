@@ -24,16 +24,27 @@ OFFER_FIELDS = {"term", "int_rate", "grade", "sub_grade", "verification_status",
 
 
 def inspect_source(path):
-    columns = ["id", "member_id", "loan_status", "issue_d", "last_pymnt_d"]
+    columns = ["id", "member_id", "loan_status", "issue_d", "last_pymnt_d", "term"]
     present = pd.read_csv(path, nrows=0).columns
     loan_ids = set()
     rows = resolved_rows = resolved_with_id = resolved_with_borrower_id = 0
     boundaries = {2015: [0, 0], 2016: [0, 0], 2017: [0, 0]}
     statuses = pd.Series(dtype="int64")
+    strata = pd.MultiIndex.from_arrays([[], [], []], names=["issue_year", "term_months", "outcome"])
+    resolution_by_term = pd.Series(index=strata, dtype="int64")
     for frame in pd.read_csv(path, usecols=columns, dtype=str, chunksize=200_000):
         rows += len(frame)
         status = frame.loan_status.str.strip()
         statuses = statuses.add(status.value_counts(), fill_value=0)
+        term = frame.term.str.strip().map({"36 months": 36, "60 months": 60})
+        year = pd.to_datetime(frame.issue_d, format="%b-%Y", errors="coerce").dt.year
+        outcome = status.map(TARGET_MAP).map({0: "fully_paid", 1: "default"})
+        in_scope = status.isin(TARGET_MAP) | status.isin({
+            "Current", "Late (16-30 days)", "Late (31-120 days)", "In Grace Period", "Issued",
+        })
+        by_term = pd.DataFrame({"issue_year": year, "term_months": term, "outcome": outcome.fillna("open")})
+        counts = by_term.loc[in_scope].value_counts()
+        resolution_by_term = resolution_by_term.add(counts, fill_value=0)
         resolved = frame.loc[status.isin(TARGET_MAP)]
         resolved_rows += len(resolved)
         ids = resolved.id.dropna()
@@ -41,17 +52,22 @@ def inspect_source(path):
         loan_ids.update(ids)
         resolved_with_borrower_id += int(resolved.member_id.notna().sum())
         paid = resolved.loc[status.eq("Fully Paid")]
-        issued = pd.to_datetime(paid.issue_d, format="%b-%Y", errors="coerce").dt.year
+        issued = year.loc[paid.index]
         last_paid = pd.to_datetime(paid.last_pymnt_d, format="%b-%Y", errors="coerce").dt.year
         for boundary, counts in boundaries.items():
             before = issued.lt(boundary)
             counts[0] += int(before.sum())
             counts[1] += int((before & last_paid.ge(boundary)).sum())
+    resolution = (resolution_by_term.unstack(fill_value=0).reindex(columns=["fully_paid", "default", "open"], fill_value=0)
+                  .sort_index().astype(int).reset_index())
+    resolution[["issue_year", "term_months"]] = resolution[["issue_year", "term_months"]].astype(int)
+    resolution = resolution.rename(columns={"default": "resolved_default", "fully_paid": "resolved_paid"})
     return {
         "source_rows": rows, "source_fields": len(present), "resolved_rows": resolved_rows,
         "resolved_with_loan_id": resolved_with_id, "distinct_resolved_loan_ids": len(loan_ids),
         "resolved_with_borrower_id": resolved_with_borrower_id,
         "loan_status_counts": statuses.astype(int).to_dict(),
+        "status_by_issue_year_and_term": resolution.to_dict("records"),
         "eventual_paid_outcomes_and_last_payment_at_or_after_boundary": {
             boundary: {"eventual_fully_paid": counts[0], "last_payment_in_or_after_boundary_year": counts[1]}
             for boundary, counts in boundaries.items()

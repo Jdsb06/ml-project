@@ -62,5 +62,154 @@
     "sec_app_mths_since_last_major_derog": "No observed values in training"
   },
   "largest_training_issue_year": 2016,
-  "smallest_test_issue_year": 2017
+  "smallest_test_issue_year": 2017,
+  "status_by_issue_year_and_term": [
+    {
+      "issue_year": 2007,
+      "term_months": 36,
+      "resolved_paid": 206,
+      "resolved_default": 45,
+      "open": 0
+    },
+    {
+      "issue_year": 2008,
+      "term_months": 36,
+      "resolved_paid": 1315,
+      "resolved_default": 247,
+      "open": 0
+    },
+    {
+      "issue_year": 2009,
+      "term_months": 36,
+      "resolved_paid": 4122,
+      "resolved_default": 594,
+      "open": 0
+    },
+    {
+      "issue_year": 2010,
+      "term_months": 36,
+      "resolved_paid": 7624,
+      "resolved_default": 842,
+      "open": 0
+    },
+    {
+      "issue_year": 2010,
+      "term_months": 60,
+      "resolved_paid": 2425,
+      "resolved_default": 645,
+      "open": 0
+    },
+    {
+      "issue_year": 2011,
+      "term_months": 36,
+      "resolved_paid": 12602,
+      "resolved_default": 1499,
+      "open": 0
+    },
+    {
+      "issue_year": 2011,
+      "term_months": 60,
+      "resolved_paid": 5822,
+      "resolved_default": 1798,
+      "open": 0
+    },
+    {
+      "issue_year": 2012,
+      "term_months": 36,
+      "resolved_paid": 37567,
+      "resolved_default": 5903,
+      "open": 0
+    },
+    {
+      "issue_year": 2012,
+      "term_months": 60,
+      "resolved_paid": 7156,
+      "resolved_default": 2741,
+      "open": 0
+    },
+    {
+      "issue_year": 2013,
+      "term_months": 36,
+      "resolved_paid": 88044,
+      "resolved_default": 12378,
+      "open": 0
+    },
+    {
+      "issue_year": 2013,
+      "term_months": 60,
+      "resolved_paid": 25736,
+      "resolved_default": 8646,
+      "open": 10
+    },
+    {
+      "issue_year": 2014,
+      "term_months": 36,
+      "resolved_paid": 140255,
+      "resolved_default": 22315,
+      "open": 0
+    },
+    {
+      "issue_year": 2014,
+      "term_months": 60,
+      "resolved_paid": 41686,
+      "resolved_default": 18847,
+      "open": 12526
+    },
+    {
+      "issue_year": 2015,
+      "term_months": 36,
+      "resolved_paid": 240894,
+      "resolved_default": 42132,
+      "open": 147
+    },
+    {
+      "issue_year": 2015,
+      "term_months": 60,
+      "resolved_paid": 58848,
+      "resolved_default": 33672,
+      "open": 45402
+    },
+    {
+      "issue_year": 2016,
+      "term_months": 36,
+      "resolved_paid": 186241,
+      "resolved_default": 46120,
+      "open": 91134
+    },
+    {
+      "issue_year": 2016,
+      "term_months": 60,
+      "resolved_paid": 38612,
+      "resolved_default": 22132,
+      "open": 50168
+    },
+    {
+      "issue_year": 2017,
+      "term_months": 36,
+      "resolved_paid": 102817,
+      "resolved_default": 25734,
+      "open": 191868
+    },
+    {
+      "issue_year": 2017,
+      "term_months": 60,
+      "resolved_paid": 27335,
+      "resolved_default": 13435,
+      "open": 82390
+    },
+    {
+      "issue_year": 2018,
+      "term_months": 36,
+      "resolved_paid": 35804,
+      "resolved_default": 5468,
+      "open": 303399
+    },
+    {
+      "issue_year": 2018,
+      "term_months": 60,
+      "resolved_paid": 11640,
+      "resolved_default": 3406,
+      "open": 135525
+    }
+  ]
 }
