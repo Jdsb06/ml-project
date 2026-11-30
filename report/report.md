@@ -9,7 +9,7 @@
 
 ## 1. Introduction & Problem Statement
 
-Consumer lending institutions face an asymmetric risk problem: approving a borrower who defaults incurs substantial principal and recovery losses, whereas declining a creditworthy applicant forfeits net interest margin. Using historical accepted-loan records from LendingClub (2007–2018 Q4), this project builds an end-to-end, leakage-controlled machine learning pipeline to estimate the probability of loan default at the **offer stage**, compare prescribed model families systematically, evaluate model efficiency and explainability, translate probabilities into cost-sensitive lending policies, and expose the pipeline through an interactive Streamlit web application.
+Consumer lending institutions face an asymmetric risk problem: approving a borrower who defaults incurs substantial principal and recovery losses, whereas declining a creditworthy applicant forfeits net interest margin. Using historical accepted-loan records from LendingClub (2007–2018 Q4), this project builds an end-to-end machine learning pipeline that excludes known post-origination predictors to estimate the probability of loan default at the **offer stage**, compare prescribed model families systematically, evaluate model efficiency and explainability, translate probabilities into cost-sensitive lending policies, and expose the pipeline through an interactive Streamlit web application.
 
 ### Team and Contribution Table
 
@@ -28,7 +28,8 @@ Consumer lending institutions face an asymmetric risk problem: approving a borro
 The Kaggle LendingClub archive contains 2,260,701 rows and 151 fields. Each resolved record is one distinct accepted loan. The sample contains 250,000 loans and 105 candidate predictors. Borrower uniqueness is unverified because the archive leaves `member_id` blank on every resolved loan. [LendingClub archive](https://www.kaggle.com/datasets/wordsforthewise/lending-club), [source and identifier audit](../results/audit/dataset_checks.json)
 
 ### 2.2 Target Definition
-To prevent **outcome-window leakage** (labeling active loans that have not yet had time to default as non-defaults), we restrict the dataset to **resolved loans** only:
+We restrict the dataset to resolved loans so open loans are excluded from the paid class. This restriction selects on resolution timing.
+
 - `Fully Paid` $\rightarrow$ `target = 0` (negative / repaid class)
 - `Charged Off` or `Default` $\rightarrow$ `target = 1` (positive / default class)
 - All unresolved or ambiguous statuses (`Current`, `Late (16-30 days)`, `Late (31-120 days)`, `In Grace Period`, `Issued`, and policy-exception statuses) are dropped before sampling.
@@ -91,7 +92,8 @@ All transformations are implemented in `src/features.py` and fitted **strictly o
 - **Encoding**: Low-cardinality categoricals ($\le 20$ levels) use one-hot encoding (`handle_unknown="ignore"`); high-cardinality fields and geography (`zip_code`, `addr_state`) use training-only frequency encoding. `linear_preprocessor()` applies `StandardScaler` to numeric columns; `tree_preprocessor()` leaves numeric features unscaled.
 
 ### 3.4 Time-Based Split Rationale
-Random train/test splits leak future macroeconomic conditions and underwriting changes into training. We use a **strict chronological out-of-time split**:
+Random train/test splits mix origination vintages and are unsuitable for measuring transfer to a later vintage. This study uses a **retrospective split by origination year**.
+
 - **Training (2007–2016)**: **208,070** loans (19.70% default rate)
 - **Test (2017–2018)**: **41,930** loans (21.29% default rate)
 
@@ -101,7 +103,7 @@ In **Checkpoint 4**, the 208,070 training rows are further subdivided into disjo
 - **Calibration (Jan–Jun 2016)**: 32,529 loans (22.27% default)
 - **Model/Threshold Selection (Jul–Dec 2016)**: 21,937 loans (24.79% default)
 
-![Default Rate by Grade](../figures/eda/02_segment_default_rates.png)
+![Default rates by loan grade, term, purpose, home ownership, verification and state](../figures/eda/02_segment_default_rates.png)
 
 ---
 
@@ -114,7 +116,7 @@ All prescribed rubric families are implemented in `src/models.py` and benchmarke
 3. **Principal Component Analysis (`pca_logistic`, `pca_random_forest`, `pca_comparator`)**: Centers the encoded predictors and changes basis to orthonormal directions ordered by variance. Retaining fewer coordinates projects away low-variance directions before fitting Logistic Regression, Random Forest, or CatBoost. Retains 95% variance (57/155 components in Checkpoint 3 and 45/120 in Checkpoint 4 development) or 99% (61/120 components). [PCA experiments](../results/checkpoint4/pca_experiments.csv)
 4. **AdaBoost (`adaboost`)**: The lecture algorithm starts with equal weights, fits a weak learner, computes its weighted error $\epsilon_t$, and adds it with vote weight $\alpha_t=\tfrac{1}{2}\log((1-\epsilon_t)/\epsilon_t)$. The normalized weight update multiplies each weight by $\exp(-\alpha_t y_i h_t(x_i))$. The benchmark uses scikit-learn SAMME, a shrinkage factor, and class-balanced starting weights. The [theory notebook](../notebooks/06_theory_demos.ipynb) verifies the binary update against scikit-learn on a small training subsample.
 5. **Gradient Boosting (`gradient_boosting`)**: Fits additive shallow trees sequentially to the negative gradient of the binomial log-loss, using subsampling (`0.8`) and shrinkage (`learning_rate=0.1`) to control variance. *Tuned*: `n_estimators=150`, `max_depth=4`, `min_samples_leaf=100`, `max_features="sqrt"`.
-6. **XGBoost (`xgboost`)**: Regularized gradient boosting uses loss gradients and curvature, histogram binning, regularized leaf weights, and column subsampling. The validation-selected XGBoost recipe is recorded with the other models. [Final parameters](../results/best_params.json)
+6. **XGBoost (`xgboost`)**: Regularized gradient boosting uses loss gradients and curvature, histogram binning, regularized leaf weights, and supports column subsampling. The final recipe uses all rows and columns at each round. The validation-selected XGBoost recipe is recorded with the other models. [Final parameters](../results/checkpoint4/final_params.json)
 7. **LightGBM (`lightgbm`, extra)**: Leaf-wise gradient boosting with histogram-based split finding. *Tuned*: `n_estimators=600`, `num_leaves=15`, `learning_rate=0.03`, `min_child_samples=50`, `colsample_bytree=0.6`, `reg_alpha=3`, `reg_lambda=5`.
 8. **CatBoost (`catboost`, extra)**: Builds symmetric trees whose nodes at the same depth share a feature and threshold. *Tuned*: `iterations=600`, `depth=6`, `learning_rate=0.03`, `l2_leaf_reg=1`.
 9. **Logistic Regression (`logistic_baseline`)**: L2-regularized linear model on standardized features (`C=0.00191`, `class_weight="balanced"` in Checkpoint 4), serving as an interpretable linear reference.
@@ -238,9 +240,11 @@ The six-tab Streamlit application references the same fitted files as the final 
 ## 9. Limitations, Ethical Considerations & Future Work
 
 ### 9.1 Technical & Data Limitations
+- **Borrower granularity.** The 1,345,350 resolved records have distinct loan IDs and zero populated borrower IDs. Borrower count and borrower-disjoint splits remain unverified. [Identifier audit](../results/audit/dataset_checks.json)
+- **Tuning environment.** Windows selected XGBoost trial 2 and Linux selected trial 3 on 2015 validation. Linux scores for two and four configured threads matched in this comparison. [Runtime comparison](../results/audit/xgboost_tuning_runtime_comparison.csv)
 - **Accepted-loan selection and outcome maturity.** The sample covers accepted loans with eventual resolved outcomes. Of 899,155 eventually paid loans originated before 2017, 511,724 record their last payment in 2017 or later. The calendar split measures discrimination on later resolved cohorts using eventual labels. A point-in-time lending backtest requires label-availability dates and a fixed observation horizon. [Source audit](../results/audit/dataset_checks.json)
-- **Offer-Stage Underwriting Signals**: `int_rate` and `grade`/`sub_grade` reflect LendingClub's own risk pricing. While our ablation (`-0.0034` selection AUC) shows borrower features compensate when removed, an intake-only model without lender pricing should be evaluated separately before replacing underwriting.
-- **Temporal Drift & Calibration**: Default rates rose from 16.96% (2007–2014) to 24.79% (Jul–Dec 2016) and 21.29% (2017–2018). Uncalibrated models or static thresholds drift as macroeconomic regimes shift.
+- **Offer-Stage Underwriting Signals**: `int_rate` and `grade`/`sub_grade` reflect LendingClub's own risk pricing. While our ablation (`-0.0034` selection AUC) shows similar discrimination in one development refit after removing those inputs, an intake-only model without lender pricing should be evaluated separately before replacing underwriting.
+- **Temporal Drift & Calibration**: Observed default rates were 16.96% (2007–2014), 24.79% (Jul–Dec 2016) and 21.29% (2017–2018). Score calibration and the cost of a fixed decision threshold can change between cohorts.
 - **Uniform Cost Ratio**: The 10:1 cost model omits loan-specific principal (`loan_amnt`), term, interest yield, and partial recovery rates.
 
 ### 9.2 Ethical & Regulatory Considerations

@@ -2,7 +2,7 @@
 
 import base64
 import re
-from html import escape
+from html import escape, unescape
 from io import BytesIO
 from pathlib import Path
 from urllib.parse import quote, urlsplit
@@ -55,6 +55,7 @@ tr { break-inside: avoid; }
 th, td { padding: 1.7mm 1.3mm; border-bottom: 1px solid #d6dfe2;
          vertical-align: top; overflow-wrap: anywhere; }
 th { background: #e6eef0; color: #143540; }
+td[style*="right"] { white-space: nowrap; }
 figure { margin: 4mm 0; break-inside: avoid; }
 figure img { display: block; max-width: 100%; max-height: 105mm; margin: auto; }
 figcaption { color: #465467; margin: 2mm 0 0; text-align: center;
@@ -115,7 +116,7 @@ def render():
     parser = markdown.Markdown(extensions=["tables", "toc", "fenced_code", "sane_lists"])
     body = parser.convert(body_source)
     navigation = "".join(
-        f'<li><a href="#{escape(item["id"])}">{escape(item["name"])}</a></li>'
+        f'<li><a href="#{escape(item["id"])}">{escape(unescape(item["name"]))}</a></li>'
         for item in parser.toc_tokens if item["level"] == 2
     )
     html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
