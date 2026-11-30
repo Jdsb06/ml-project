@@ -3,7 +3,6 @@
 import argparse
 from datetime import datetime, timezone
 import importlib.metadata
-import hashlib
 import json
 import os
 import re
@@ -17,7 +16,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from .analysis_common import ROOT, OUT, fingerprint, registry, finish, plt, savefig
+from .analysis_common import JOBS, ROOT, OUT, fingerprint, registry, finish, plt, savefig
 from .benchmark import _sha256
 from .tune import atomic_csv, atomic_json
 
@@ -25,8 +24,10 @@ from .tune import atomic_csv, atomic_json
 def verify():
     entries = registry()["models"]
     names = {e["model_id"] for e in entries}
+    evidence = fingerprint()
     assert len(names) == 20
     manifest = []
+    model_figures = set()
     for entry in entries:
         assert _sha256(ROOT / entry["artifact_path"]) == entry["artifact_sha256"]
     for phase, filename in (("analysis_B", "prediction_metrics.csv"), ("analysis_C", "efficiency.csv"),
@@ -35,7 +36,7 @@ def verify():
         assert set(table.model_id) == names, phase
         assert (OUT / phase / "findings.md").is_file()
         previous = json.loads((OUT / phase / "run.json").read_text())
-        assert all(previous[k] == value for k, value in fingerprint().items()), phase
+        assert all(previous.get(key) == value for key, value in evidence.items()), phase
         assert previous["source"] == _sha256(ROOT / f"src/{phase}.py"), phase
         if phase == "analysis_C":
             assert previous["common_source"] == _sha256(ROOT / "src/analysis_common.py")
@@ -55,22 +56,31 @@ def verify():
     assert not permutations.duplicated(["model_id", "feature", "repeat"]).any()
     deciles = pd.read_csv(OUT / "analysis_B/decile_default_rates.csv")
     assert deciles.groupby("model_id").size().eq(10).all()
-    assert deciles.groupby("model_id").rows.sum().eq(41930).all()
+    test_rows = len(pd.read_parquet(ROOT / "data/processed/test.parquet", columns=["target"]))
+    assert deciles.groupby("model_id").rows.sum().eq(test_rows).all()
     methods = json.loads((OUT / "analysis_F/methods.json").read_text())
     assert {m["model_id"] for m in methods} == names
-    assert sum(m["shap_status"] == "complete" for m in methods) == 15
+    expected_shap = {e["model_id"] for e in entries
+                     if not e["pca_metadata"] and e["source_model"] not in {"adaboost", "logistic_baseline"}}
+    assert {m["model_id"] for m in methods if m["shap_status"] == "complete"} == expected_shap
     for method in methods:
         if method["shap_status"] == "complete":
             for plot in ("beeswarm", "bar"):
-                assert (ROOT / f"figures/analysis_F/shap/{method['model_id']}_{plot}.png").is_file()
+                path = ROOT / f"figures/analysis_F/shap/{method['model_id']}_{plot}.png"
+                assert path.is_file()
+                model_figures.add(path)
     for name in names:
         for rel in [f"analysis_B/models/{name}.png", f"analysis_F/native/{name}.png",
                     f"analysis_F/permutation/{name}.png", f"analysis_F/effects/{name}_pdp_ice.png",
                     f"analysis_F/effects/{name}_sensitivity.png",
                     *[f"analysis_F/local/{name}_{r}.png" for r in ("confident_default", "confident_paid", "borderline")]]:
-            assert (ROOT / "figures" / rel).is_file(), rel
+            path = ROOT / "figures" / rel
+            assert path.is_file(), rel
+            model_figures.add(path)
     for directory in ("analysis_B", "analysis_C", "analysis_F"):
         for p in sorted((ROOT / "figures" / directory).rglob("*.png")):
+            if p.parent.name in {"models", "native", "permutation", "effects", "local", "shap"} and p not in model_figures:
+                continue
             with Image.open(p) as im:
                 dpi = min(im.info.get("dpi", (0, 0)))
                 assert dpi >= 150, p
@@ -78,16 +88,11 @@ def verify():
             manifest.append({"analysis": directory, "path": p.relative_to(ROOT).as_posix(),
                              "bytes": p.stat().st_size, "sha256": _sha256(p), "dpi": dpi,
                              "width": width, "height": height})
-    # Git normalizes CSV line endings; verify the identical baseline content on
-    # both Windows CRLF working copies and LF checkouts without rewriting it.
-    baseline = (ROOT / "results/metrics.csv").read_bytes().replace(b"\r\n", b"\n")
-    assert hashlib.sha256(baseline).hexdigest() == "bfd1718be51728861b452a240e13775fbccd50dedc60f0d754751ec811e0ab89"
-    assert len(manifest) == 212
     atomic_csv(OUT / "figure_manifest.csv", pd.DataFrame(manifest))
     value = {"status": "passed", "models_each_analysis": len(names), "training_repeats": len(fits),
-             "local_explanations": len(local), "tree_shap_artifacts": 15, "figures": len(manifest),
-             "baseline_preserved": True, "model_checksums_preserved": True,
-             "registry_sha256": fingerprint()["registry"], "verified_utc": datetime.now(timezone.utc).isoformat()}
+             "local_explanations": len(local), "tree_shap_artifacts": len(expected_shap), "figures": len(manifest),
+             "test_rows": test_rows, "baseline_preserved": True, "model_checksums_preserved": True,
+             "registry_sha256": evidence["registry"], "verified_utc": datetime.now(timezone.utc).isoformat()}
     atomic_json(OUT / "verification.json", value)
     return value
 
@@ -102,6 +107,8 @@ def _table(frame, columns=None, decimals=4):
 
 
 def report():
+    from .analysis_F import ABLATION_THREADS
+
     testing = json.loads((OUT / "testing_evidence.json").read_text())
     if testing["status"] != "passed" or any(testing["counts"][k] for k in ("failed", "errors")):
         raise ValueError("Run python -m src.analyses --stage audit successfully before the final report.")
@@ -126,7 +133,7 @@ def report():
         ".\\.venv\\Scripts\\python scripts/run_analyses_notebook.py", ".\\.venv\\Scripts\\python -m pytest -q", "```", "",
         "The all-stage command runs efficiency first without competing analysis work. Completed fits and global explanations have fingerprint-checked resumable caches. The notebook reads actual persisted results and figures; the command above performs the underlying experiments. Do not alter sampling budgets while reusing the same output/cache directory.", "",
         "## Coverage and evidence", "", json.dumps(verified, indent=2), "",
-        f"Final suite: {testing['counts']['passed']} passed, {testing['counts']['failed']} failed, {testing['counts']['skipped']} skipped. Preflight: 57 existing tests passed. The environment dependency check passed.", "",
+        f"Final suite: {testing['counts']['passed']} passed, {testing['counts']['failed']} failed, {testing['counts']['skipped']} skipped. The environment dependency check passed.", "",
         "## All-model efficiency table", "", _table(efficiency, ["model_id", "roc_auc", "fit_mean_seconds", "fit_std_seconds", "fit_rows", "single_mean_ms", "single_p95_ms", "batch_1000_mean_ms", "peak_rss_max_MiB", "model_MB", "trees"]), ""]
     for _, finding in sections:
         text.extend([finding, ""])
@@ -144,24 +151,22 @@ def report():
     order_path = OUT / "execution_order_note.json"
     if order_path.exists():
         text.extend(["", "## Execution sequencing", "", order_path.read_text(encoding="utf-8")])
-    hardware_path = OUT / "hardware.json"
-    if hardware_path.exists():
-        hardware = json.loads(hardware_path.read_text())
-        text.extend(["", "## Hardware and measurement limits", "", json.dumps(hardware, indent=2), "",
-            "These laptop wall times are descriptive measurements under changing system load, rather than isolated algorithm constants. The captured resource snapshot had substantial background CPU use and limited available RAM; repeated-fit SD and single-row p95 should be read alongside the means. Only this experiment's jobs were serialized; unrelated applications were not stopped. No causal diagnosis of timing changes or cross-machine speed guarantee is made."])
+    hardware = json.loads((OUT / "hardware.json").read_text())
+    text.extend(["", "## Hardware and measurement limits", "", json.dumps(hardware, indent=2), "",
+        "Hardware and system load affect wall times. Read the repeated-fit SD and single-row p95 alongside the means."])
     snapshots = OUT / "resource_snapshots.json"
     if snapshots.exists():
         text.extend(["", "Later resource observations (not an assumption of constant load):", "", snapshots.read_text(encoding="utf-8")])
     finish(ROOT / "docs/CHECKPOINT_5_REPORT.md", "\n".join(text))
     build_notebook()
     packages = ["numpy", "pandas", "scikit-learn", "shap", "numba", "psutil", "matplotlib", "xgboost", "lightgbm", "catboost"]
-    atomic_json(OUT / "provenance.json", {**fingerprint(), "seed": 42, "threads": 4,
+    atomic_json(OUT / "provenance.json", {**fingerprint(), "seed": 42,
+        "threads": {"visualization_and_explanations": JOBS, "efficiency": hardware["threads_per_fit"],
+                    "offer_signal_ablation": ABLATION_THREADS},
         "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "source_sha256": {p.relative_to(ROOT).as_posix(): _sha256(p) for p in
                           [*sorted((ROOT / "src").glob("analysis*.py")), ROOT / "src/explain.py", ROOT / "scripts/run_analyses_notebook.py"]},
-        "versions": {p: importlib.metadata.version(p) for p in packages},
-        "initial_commit": "144c2264ffd1d17acbcbc14e97cd4c6aba847162",
-        "preflight_tests": "57 passed; .benchmark_runs/checkpoint5-preflight-tests.log"})
+        "versions": {p: importlib.metadata.version(p) for p in packages}})
 
 
 def format_cost_plots():
@@ -227,6 +232,8 @@ def format_nominal_findings():
     folder = OUT / "analysis_F"
     data = pd.read_csv(folder / "partial_dependence.csv")
     home = data.loc[data.feature.eq("home_ownership")].pivot(index="model_id", columns="grid_value", values="pdp_probability")
+    if not {"RENT", "OWN", "MORTGAGE"}.issubset(home.columns):
+        return
     rent, own = home.RENT - home.MORTGAGE, home.OWN - home.MORTGAGE
     counts = pd.read_parquet(ROOT / "data/processed/train.parquet", columns=["home_ownership"]).home_ownership.value_counts()
     replacement = (f"- home_ownership is nominal, with no increasing numeric order. Relative to MORTGAGE, "
@@ -281,18 +288,21 @@ def structure_table():
 
 def build_notebook():
     md, code = nbformat.v4.new_markdown_cell, nbformat.v4.new_code_cell
+    chosen = registry()["selected_model"]
+    test_rows = len(pd.read_parquet(ROOT / "data/processed/test.parquet", columns=["target"]))
+    timing_threads = json.loads((OUT / "hardware.json").read_text())["threads_per_fit"]
     cells = [md("# Checkpoint 5 — systematic analyses B, C and F\n\nAll 20 final Checkpoint 4 artifacts are covered. This notebook presents the genuine saved experiments. Run `python -m src.analyses` from the repository root to reproduce computation, then execute this notebook. Models, parameters and development thresholds remain frozen."),
         code('from pathlib import Path\nimport json, sys\nimport pandas as pd\nfrom IPython.display import display, Image, Markdown\npd.set_option("display.max_columns", 80)\npd.set_option("display.max_rows", 100)\npd.set_option("display.max_colwidth", 120)\nROOT = Path.cwd().resolve()\nif ROOT.name == "notebooks": ROOT = ROOT.parent\nsys.path.insert(0, str(ROOT))\nOUT = ROOT / "results/checkpoint5"\nverification = json.loads((OUT / "verification.json").read_text())\nassert verification["status"] == "passed" and verification["models_each_analysis"] == 20\ndef table(name): return pd.read_csv(OUT / name)\ndef figure(name): display(Image(filename=str(ROOT / "figures" / name)))\ndisplay(verification)'),
-        md("## Analysis B — Data and prediction visualization\n\nData plots describe the original sample. Predictive comparisons use the same 41,930 later test loans, saved aligned probabilities and frozen development thresholds. Histograms, calibration, confusion, gains/lift and grade/year rates are generated for every model. PCA/t-SNE use the explicitly recorded 10,000-loan target-stratified sample."),
+        md(f"## Analysis B — Data and prediction visualization\n\nData plots describe the modeling sample. Predictive comparisons use the same {test_rows:,} later test loans, saved aligned probabilities and frozen development thresholds. Histograms, calibration, confusion, gains/lift and grade/year rates are generated for every model. The projection metadata records the target-stratified PCA and t-SNE sample."),
         code('display(table("analysis_B/class_balance.csv"))\ndisplay(json.loads((OUT / "analysis_B/projection_method.json").read_text()))\nfor f in ["class_balance.png", "feature_distributions.png", "pca_2d.png", "tsne_2d.png"]: figure("analysis_B/"+f)'),
         code('display(table("analysis_B/prediction_metrics.csv"))\ndeciles = table("analysis_B/decile_default_rates.csv")\ndisplay(deciles.pivot(index="model_id", columns="decile", values="actual_rate"))\nrates = table("analysis_B/predicted_actual_group_rates.csv")\nfor feature in ["grade", "issue_year"]: display(rates.loc[rates.feature.eq(feature)].pivot(index="model_id", columns="group", values=["actual_rate", "predicted_rate"]))\nfor f in ["roc_all_models.png", "pr_all_models.png"]: figure("analysis_B/"+f)\ndisplay(Markdown("[Every model diagnostic panel and data figure](../docs/CHECKPOINT_5_FIGURES.md)"))'),
         md((OUT / "analysis_B/findings.md").read_text(encoding="utf-8")),
-        md("## Analysis C — Model efficiency\n\nThree fresh full-protocol fits per model, seed 42 and four CPU threads. Inference is warmed, end to end, with ten 1,000-row batches and 100 individual rows. Native OS worker peak RSS includes interpreter and data; no active polling runs during timing. Full-data and held-out-calibration fitting budgets are labelled separately."),
+        md(f"## Analysis C — Model efficiency\n\nThree fresh full-protocol fits per model, seed 42 and {timing_threads} CPU threads. Inference is warmed, end to end, with ten 1,000-row batches and 100 individual rows. Native OS worker peak RSS includes interpreter and data. Full-data and held-out-calibration fitting budgets are labelled separately."),
         code('efficiency = table("analysis_C/efficiency.csv")\nassert efficiency.model_id.nunique() == 20\ndisplay(efficiency)\ndisplay(table("analysis_C/training_repeats.csv"))\ndisplay(table("analysis_C/model_structure.csv"))\nfor f in ["fit_mean_seconds.png", "auc_vs_single_mean_ms.png", "auc_vs_model_MB.png"]: figure("analysis_C/"+f)'),
         md((OUT / "analysis_C/findings.md").read_text(encoding="utf-8")),
         md("## Analysis F — Interpretability and explainability\n\nShared grouped permutation experiments compare every final probability function. Native statistics and supported Tree SHAP explain the encoded base estimator; calibrated-output local explanations use grouped marginal Shapley in probability units. Five common features receive PDP/ICE and sensitivity views for all models. See the full figure index for all 60 anonymized local waterfalls."),
-        code('importance = table("analysis_F/permutation_summary.csv")\nassert importance.model_id.nunique() == 20\ndisplay(importance.sort_values("mean_auc_drop", ascending=False))\ndisplay(table("analysis_F/top15_rank_correlation.csv"))\ndisplay(pd.DataFrame(json.loads((OUT / "analysis_F/methods.json").read_text())))\ndisplay(table("analysis_F/offer_signal_refit_ablation.csv"))\nfigure("analysis_F/top15_rank_correlation.png")\nfigure("analysis_F/permutation/lightgbm__sigmoid.png")'),
-        code('checks = table("analysis_F/local_additivity_checks.csv")\nassert len(checks) == 60 and checks.additivity_residual.abs().lt(1e-6).all()\ndisplay(checks)\nfigure("analysis_F/effects/lightgbm__sigmoid_pdp_ice.png")\nfigure("analysis_F/local/lightgbm__sigmoid_borderline.png")\nfrom src.explain import explain\n# UI: explain(loaded_model, raw_row, background=representative_training_rows)\n# Raw borrower rows and individual attribution records are deliberately not displayed.'),
+        code('importance = table("analysis_F/permutation_summary.csv")\nassert importance.model_id.nunique() == 20\ndisplay(importance.sort_values("mean_auc_drop", ascending=False))\ndisplay(table("analysis_F/top15_rank_correlation.csv"))\ndisplay(pd.DataFrame(json.loads((OUT / "analysis_F/methods.json").read_text())))\ndisplay(table("analysis_F/offer_signal_refit_ablation.csv"))\nfigure("analysis_F/top15_rank_correlation.png")\n' + f'figure("analysis_F/permutation/{chosen}.png")'),
+        code('checks = table("analysis_F/local_additivity_checks.csv")\nassert len(checks) == 60 and checks.additivity_residual.abs().lt(1e-6).all()\ndisplay(checks)\n' + f'figure("analysis_F/effects/{chosen}_pdp_ice.png")\nfigure("analysis_F/local/{chosen}_borderline.png")\n' + 'from src.explain import explain\n# UI: explain(loaded_model, raw_row, background=representative_training_rows)'),
         md((OUT / "analysis_F/findings.md").read_text(encoding="utf-8")),
         md("## Complete figure list and reproducibility evidence\n\n[All figures](../docs/CHECKPOINT_5_FIGURES.md) · [Report](../docs/CHECKPOINT_5_REPORT.md)\n\nThe figure manifest records dimensions, DPI, bytes and SHA-256. The provenance file records source/data/registry fingerprints and dependency versions. Private caches and individual borrower records remain outside Git."),
         code('figures = table("figure_manifest.csv")\nassert figures.dpi.ge(150).all()\ndisplay(figures[["analysis", "path", "dpi", "width", "height"]])\nprint("All three analyses cover every final artifact; no frozen selection was changed.")')]
@@ -315,8 +325,9 @@ def audit_tests():
     """Create real coverage evidence before tests, and completion evidence after them."""
     verify()
     environment = os.environ.copy()
+    timing_threads = json.loads((OUT / "hardware.json").read_text())["threads_per_fit"]
     for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-        environment[name] = "4"
+        environment[name] = str(timing_threads)
     result = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=ROOT, env=environment,
                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     path = ROOT / ".benchmark_runs/checkpoint5-final-tests.log"
@@ -330,7 +341,7 @@ def audit_tests():
     dependencies = subprocess.run([sys.executable, "-m", "pip", "check"], cwd=ROOT,
                                   text=True, capture_output=True, check=True)
     (OUT / "dependency_check.txt").write_text(dependencies.stdout, encoding="utf-8")
-    atomic_json(OUT / "testing_evidence.json", {"status": "passed", "existing_tests": 57,
+    atomic_json(OUT / "testing_evidence.json", {"status": "passed",
         "counts": counts, "command": "python -m pytest -q", "log": path.relative_to(ROOT).as_posix(),
         "timestamp_utc": datetime.now(timezone.utc).isoformat()})
 

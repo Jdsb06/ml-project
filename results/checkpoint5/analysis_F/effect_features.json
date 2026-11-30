@@ -4,7 +4,7 @@
     "int_rate",
     "term",
     "dti",
-    "home_ownership"
+    "loan_amnt"
   ],
   "selection": "top five mean permutation AUC drops across 11 full-training recipes; descriptive only"
 }

@@ -1,0 +1,106 @@
+raw_field,availability,description,through_2015_fit,through_2016_refit
+loan_amnt,Application field,Requested loan principal in dollars,Retained,Retained
+funded_amnt,Excluded from the model,Nearly duplicates requested amount and reflects lender funding,Nearly duplicates requested amount and reflects lender funding,Nearly duplicates requested amount and reflects lender funding
+funded_amnt_inv,Excluded from the model,Nearly duplicates requested amount and reflects investor funding,Nearly duplicates requested amount and reflects investor funding,Nearly duplicates requested amount and reflects investor funding
+term,Lender offer or verification field,Parsed as term_months,Parsed as term_months,Parsed as term_months
+int_rate,Lender offer or verification field,Quoted annual interest rate in percentage points,Retained,Retained
+installment,Excluded from the model,"Calculated from amount, term and rate, so keep the underlying inputs","Calculated from amount, term and rate, so keep the underlying inputs","Calculated from amount, term and rate, so keep the underlying inputs"
+grade,Lender offer or verification field,Used only for the fallback in risk_grade_ordinal,Used only for the fallback in risk_grade_ordinal,Used only for the fallback in risk_grade_ordinal
+sub_grade,Lender offer or verification field,Encoded as risk_grade_ordinal,Encoded as risk_grade_ordinal,Encoded as risk_grade_ordinal
+emp_length,Application field,Parsed as emp_length_years,Parsed as emp_length_years,Parsed as emp_length_years
+home_ownership,Application field,Reported housing tenure,Retained,Retained
+annual_inc,Application field,Replaced by log_annual_inc,Replaced by log_annual_inc,Replaced by log_annual_inc
+verification_status,Lender offer or verification field,Lender status for verification of the primary applicant's income,Retained,Retained
+purpose,Application field,Borrower-reported purpose of the loan,Retained,Retained
+zip_code,Application field,Masked ZIP code prefix supplied with the application,Retained,Retained
+addr_state,Application field,State supplied with the application,Retained,Retained
+dti,Application field,Primary applicant's debt-to-income ratio,Retained,Retained
+delinq_2yrs,Underwriting credit snapshot assumed; no field timestamp in archive,Credit report delinquencies of at least 30 days in the prior two years,Retained,Retained
+earliest_cr_line,Underwriting credit snapshot assumed; no field timestamp in archive,Replaced by credit_history_years,Replaced by credit_history_years,Replaced by credit_history_years
+fico_range_low,Underwriting credit snapshot assumed; no field timestamp in archive,Combined into fico_average,Combined into fico_average,Combined into fico_average
+fico_range_high,Underwriting credit snapshot assumed; no field timestamp in archive,Combined into fico_average,Combined into fico_average,Combined into fico_average
+inq_last_6mths,Underwriting credit snapshot assumed; no field timestamp in archive,"Credit inquiries over the previous six months, excluding autos and mortgages",Retained,Retained
+mths_since_last_delinq,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the last reported delinquency,Retained,Retained
+mths_since_last_record,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the latest public record on file,Retained,Retained
+open_acc,Underwriting credit snapshot assumed; no field timestamp in archive,Number of open credit lines on the credit report,Retained,Retained
+pub_rec,Underwriting credit snapshot assumed; no field timestamp in archive,Count of derogatory public records,Retained,Retained
+revol_bal,Underwriting credit snapshot assumed; no field timestamp in archive,Outstanding balance across revolving accounts,Retained,Retained
+revol_util,Underwriting credit snapshot assumed; no field timestamp in archive,Percentage of available revolving credit in use,Retained,Retained
+total_acc,Underwriting credit snapshot assumed; no field timestamp in archive,"Count of credit lines on file, including closed lines",Retained,Retained
+initial_list_status,Excluded from the model,Listing status may be assigned after the intake scoring point,Listing status may be assigned after the intake scoring point,Listing status may be assigned after the intake scoring point
+collections_12_mths_ex_med,Underwriting credit snapshot assumed; no field timestamp in archive,Nonmedical collections over the previous 12 months,Retained,Retained
+mths_since_last_major_derog,Underwriting credit snapshot assumed; no field timestamp in archive,Months since a delinquency of at least 90 days,Retained,Retained
+policy_code,"Administrative field, no training variation",,One value (including missing) covers 100.00% of training,One value (including missing) covers 100.00% of training
+application_type,Application field,Whether the application was individual or joint,One value (including missing) covers 99.94% of training,Retained
+annual_inc_joint,Application field,Reported combined annual income for joint applicants,One value (including missing) covers 99.94% of training,Retained
+dti_joint,Application field,Combined debt-to-income ratio for joint applicants,One value (including missing) covers 99.94% of training,Retained
+verification_status_joint,Lender offer or verification field,Lender status for verification of combined income,One value (including missing) covers 99.94% of training,Retained
+acc_now_delinq,Underwriting credit snapshot assumed; no field timestamp in archive,Count of accounts delinquent at the credit snapshot,One value (including missing) covers 99.54% of training,Retained
+tot_coll_amt,Underwriting credit snapshot assumed; no field timestamp in archive,Cumulative collection amounts on the applicant credit report,Retained,Retained
+tot_cur_bal,Underwriting credit snapshot assumed; no field timestamp in archive,Current balance summed across credit accounts,Retained,Retained
+open_acc_6m,Underwriting credit snapshot assumed; no field timestamp in archive,Credit accounts opened over the prior six months,Retained,Retained
+open_act_il,Underwriting credit snapshot assumed; no field timestamp in archive,Active installment accounts,Retained,Retained
+open_il_12m,Underwriting credit snapshot assumed; no field timestamp in archive,Installment accounts opened in the prior 12 months,Retained,Retained
+open_il_24m,Underwriting credit snapshot assumed; no field timestamp in archive,Installment accounts opened in the prior 24 months,Retained,Retained
+mths_since_rcnt_il,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the most recent installment account opened,Retained,Retained
+total_bal_il,Underwriting credit snapshot assumed; no field timestamp in archive,Total current balance of installment accounts,Retained,Retained
+il_util,Underwriting credit snapshot assumed; no field timestamp in archive,Installment balance divided by the combined high-credit amount,Retained,Retained
+open_rv_12m,Underwriting credit snapshot assumed; no field timestamp in archive,Revolving accounts opened in the prior 12 months,Retained,Retained
+open_rv_24m,Underwriting credit snapshot assumed; no field timestamp in archive,Revolving accounts opened in the prior 24 months,Retained,Retained
+max_bal_bc,Underwriting credit snapshot assumed; no field timestamp in archive,Largest balance across bankcard accounts,Retained,Retained
+all_util,Underwriting credit snapshot assumed; no field timestamp in archive,Balance-to-limit utilization across trades,Retained,Retained
+total_rev_hi_lim,Underwriting credit snapshot assumed; no field timestamp in archive,Combined revolving high-credit limit,Retained,Retained
+inq_fi,Underwriting credit snapshot assumed; no field timestamp in archive,Personal finance inquiries,Retained,Retained
+total_cu_tl,Underwriting credit snapshot assumed; no field timestamp in archive,Number of finance trades,Retained,Retained
+inq_last_12m,Underwriting credit snapshot assumed; no field timestamp in archive,Credit inquiries over the previous 12 months,Retained,Retained
+acc_open_past_24mths,Underwriting credit snapshot assumed; no field timestamp in archive,Trades opened during the prior 24 months,Retained,Retained
+avg_cur_bal,Underwriting credit snapshot assumed; no field timestamp in archive,Average current balance across accounts,Retained,Retained
+bc_open_to_buy,Underwriting credit snapshot assumed; no field timestamp in archive,Available revolving capacity on bankcards,Retained,Retained
+bc_util,Underwriting credit snapshot assumed; no field timestamp in archive,Bankcard balances as a percentage of the combined bankcard limit,Retained,Retained
+chargeoff_within_12_mths,Underwriting credit snapshot assumed; no field timestamp in archive,Charge-offs on earlier credit accounts in the prior year,Retained,Retained
+delinq_amnt,Underwriting credit snapshot assumed; no field timestamp in archive,,One value (including missing) covers 99.66% of training,One value (including missing) covers 99.60% of training
+mo_sin_old_il_acct,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the oldest installment account opened,Retained,Retained
+mo_sin_old_rev_tl_op,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the oldest revolving account opened,Retained,Retained
+mo_sin_rcnt_rev_tl_op,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the latest revolving account opened,Retained,Retained
+mo_sin_rcnt_tl,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the latest credit account opened,Retained,Retained
+mort_acc,Underwriting credit snapshot assumed; no field timestamp in archive,Count of mortgage accounts,Retained,Retained
+mths_since_recent_bc,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the latest bankcard account opened,Retained,Retained
+mths_since_recent_bc_dlq,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the latest bankcard delinquency,Retained,Retained
+mths_since_recent_inq,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the latest credit inquiry,Retained,Retained
+mths_since_recent_revol_delinq,Underwriting credit snapshot assumed; no field timestamp in archive,Months since the latest revolving delinquency,Retained,Retained
+num_accts_ever_120_pd,Underwriting credit snapshot assumed; no field timestamp in archive,Accounts that reached 120 days past due,Retained,Retained
+num_actv_bc_tl,Underwriting credit snapshot assumed; no field timestamp in archive,Active bankcard trade count,Retained,Retained
+num_actv_rev_tl,Underwriting credit snapshot assumed; no field timestamp in archive,Active revolving trade count,Retained,Retained
+num_bc_sats,Underwriting credit snapshot assumed; no field timestamp in archive,Bankcard accounts in satisfactory standing,Retained,Retained
+num_bc_tl,Underwriting credit snapshot assumed; no field timestamp in archive,Total bankcard trades,Retained,Retained
+num_il_tl,Underwriting credit snapshot assumed; no field timestamp in archive,Total installment trades,Retained,Retained
+num_op_rev_tl,Underwriting credit snapshot assumed; no field timestamp in archive,Open revolving trades,Retained,Retained
+num_rev_accts,Underwriting credit snapshot assumed; no field timestamp in archive,Total revolving accounts,Retained,Retained
+num_rev_tl_bal_gt_0,Underwriting credit snapshot assumed; no field timestamp in archive,Revolving trades carrying a positive balance,Retained,Retained
+num_sats,Excluded from the model,"Nearly duplicates open_acc, which is observed for more training loans","Nearly duplicates open_acc, which is observed for more training loans","Nearly duplicates open_acc, which is observed for more training loans"
+num_tl_120dpd_2m,Underwriting credit snapshot assumed; no field timestamp in archive,Accounts 120 days past due with a recent two-month update,Retained,Retained
+num_tl_30dpd,Underwriting credit snapshot assumed; no field timestamp in archive,Accounts 30 days past due with a recent two-month update,Retained,Retained
+num_tl_90g_dpd_24m,Underwriting credit snapshot assumed; no field timestamp in archive,Accounts at least 90 days past due during the prior 24 months,Retained,Retained
+num_tl_op_past_12m,Underwriting credit snapshot assumed; no field timestamp in archive,Trades opened in the prior year,Retained,Retained
+pct_tl_nvr_dlq,Underwriting credit snapshot assumed; no field timestamp in archive,Percent of trades with no recorded delinquency,Retained,Retained
+percent_bc_gt_75,Underwriting credit snapshot assumed; no field timestamp in archive,Percent of bankcard trades above 75% utilization,Retained,Retained
+pub_rec_bankruptcies,Underwriting credit snapshot assumed; no field timestamp in archive,Bankruptcies in the public record,Retained,Retained
+tax_liens,Underwriting credit snapshot assumed; no field timestamp in archive,Number of tax liens,Retained,Retained
+tot_hi_cred_lim,Underwriting credit snapshot assumed; no field timestamp in archive,Combined high-credit limits across credit accounts,Retained,Retained
+total_bal_ex_mort,Underwriting credit snapshot assumed; no field timestamp in archive,Total credit balance outside mortgages,Retained,Retained
+total_bc_limit,Underwriting credit snapshot assumed; no field timestamp in archive,Combined bankcard high-credit limit,Retained,Retained
+total_il_high_credit_limit,Underwriting credit snapshot assumed; no field timestamp in archive,Combined installment high-credit limit,Retained,Retained
+revol_bal_joint,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_fico_range_low,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_fico_range_high,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_earliest_cr_line,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_inq_last_6mths,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_mort_acc,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_open_acc,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_revol_util,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_open_act_il,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_num_rev_accts,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_chargeoff_within_12_mths,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_collections_12_mths_ex_med,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+sec_app_mths_since_last_major_derog,Underwriting credit snapshot assumed; no field timestamp in archive,,No observed values in training,No observed values in training
+disbursement_method,Excluded from the model,Loan-disbursement information and near-constant in training,Loan-disbursement information and near-constant in training,Loan-disbursement information and near-constant in training

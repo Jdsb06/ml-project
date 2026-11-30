@@ -13,13 +13,15 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.utils import (
-    ROOT, input_defaults, load_pipeline, predict_default, prediction_output,
+    ROOT, input_defaults, load_pipeline, offer_bounds, predict_default, prediction_output,
     prepare_rows, read_registry, score_batch,
 )
+from src.analysis_common import unwrap
 from src.cost import BASE_RATIO, best_threshold, cost_curve, decline_at, policy_metrics
 from src.data import SEED
 from src.evaluate import ranking_curves
-from src.explain import explain_prediction
+from src.explain import explain, explain_prediction
+from src.model_loading import RawPredictor
 
 LOGGER = logging.getLogger(__name__)
 TAB_NAMES = ("Predict", "Explain", "Cost & Threshold", "Benchmark", "Data Insights", "Batch")
@@ -29,8 +31,8 @@ CSV_LIMIT = 10_000
 
 
 @st.cache_resource
-def model_resource(model_file, updated_at):
-    return load_pipeline(model_file)
+def model_resource(model_file, updated_at, checksum):
+    return load_pipeline(model_file, checksum=checksum)
 
 
 @st.cache_data
@@ -48,7 +50,7 @@ def form_data(fit_through, updated_at):
     train = pd.read_parquet(ROOT / "data" / "processed" / "train.parquet")
     fit = train.loc[train["issue_year"].le(fit_through)]
     background = fit.drop(columns="target").sample(n=8, random_state=SEED)
-    return (*input_defaults(fit), background)
+    return (*input_defaults(fit), background, offer_bounds(fit))
 
 
 @st.cache_data
@@ -65,22 +67,25 @@ def benchmark_curves(test, names):
 
 def load_model(record):
     path = ROOT / "models" / record["file"]
-    return model_resource(record["file"], path.stat().st_mtime_ns)
+    return model_resource(record["file"], path.stat().st_mtime_ns, record.get("artifact_sha256"))
 
 
 def sample_positions(total, maximum):
     return np.linspace(0, total - 1, min(total, maximum), dtype=int)
 
 
-def threshold_tab(validation, model_id, year):
+def threshold_tab(validation, model_id, cohort, threshold_transfer):
     st.subheader("Approval policy")
-    st.caption(f"Cost and approval figures use the {year} validation cohort.")
+    st.caption(f"Cost and approval figures use the {cohort} validation cohort.")
+    if threshold_transfer:
+        st.caption("This model uses a cutoff learned with the same recipe fitted through 2015. The scoring model was refitted through 2016.")
     ratio = st.slider("Cost ratio · approved default to declined paid loan", 1, 20, BASE_RATIO,
                       format="%d:1", key="cost_ratio")
     y_true, scores = validation["target"], validation[model_id]
     curve = cost_curve(y_true, scores, ratio)
     optimum = best_threshold(curve)
-    use_optimum = st.checkbox("Use validation-optimal threshold for predictions", value=True)
+    use_optimum = st.checkbox("Use validation-optimal threshold for predictions", value=True,
+                              key="use_cost_optimum")
     manual = st.slider("Manual decision threshold", 0.0, 1.0,
                        value=0.5, step=0.001, format="%.3f",
                        disabled=use_optimum, key=f"threshold_{model_id}")
@@ -112,14 +117,14 @@ def threshold_tab(validation, model_id, year):
     return threshold
 
 
-def prediction_tab(pipeline, cutoff, defaults, numeric, choices):
+def prediction_tab(pipeline, cutoff, defaults, numeric, choices, bounds):
     st.subheader("Score a loan offer")
     st.caption("Fields start at training medians or modes. Enter percent values as points, such as 12.5.")
     with st.form("loan_offer"):
         loan, borrower, credit = st.columns(3)
         with loan:
             st.markdown("**Loan terms**")
-            amount = st.number_input("Loan amount ($)", min_value=1.0, value=float(defaults["loan_amnt"]),
+            amount = st.number_input("Loan amount ($)", *bounds["loan_amnt"], value=float(defaults["loan_amnt"]),
                                      step=500.0, format="%.2f")
             term = st.selectbox("Term", choices["term"], index=choices["term"].index(defaults["term"]))
             rate = st.number_input("Interest rate (%)", 0.0, 100.0, float(defaults["int_rate"]), step=0.1)
@@ -132,7 +137,7 @@ def prediction_tab(pipeline, cutoff, defaults, numeric, choices):
             st.markdown("**Borrower profile**")
             income = st.number_input("Annual income ($)", min_value=0.0, value=float(defaults["annual_inc"]),
                                      step=1000.0, format="%.2f")
-            dti = st.number_input("Debt-to-income ratio (%)", min_value=0.0, value=float(defaults["dti"]), step=0.5)
+            dti = st.number_input("Debt-to-income ratio (%)", *bounds["dti"], value=float(defaults["dti"]), step=0.5)
             employment = st.selectbox("Employment length", choices["emp_length"],
                                       index=choices["emp_length"].index(defaults["emp_length"]))
             home = st.selectbox("Home ownership", choices["home_ownership"],
@@ -158,7 +163,7 @@ def prediction_tab(pipeline, cutoff, defaults, numeric, choices):
             "delinq_2yrs": delinquencies,
         }])
         try:
-            st.session_state["loan_row"] = prepare_rows(raw, defaults, numeric, choices)
+            st.session_state["loan_row"] = prepare_rows(raw, defaults, numeric, choices, bounds)
         except ValueError as error:
             st.error(str(error))
 
@@ -184,12 +189,21 @@ def explanation_tab(pipeline, model_id, row, background):
     if row is None:
         st.info("Score a loan in Predict to explain it here.")
         return
-    st.caption("SHAP estimates contributions in probability units, relative to eight training loans. "
-               "Feature names reflect the fitted encoding.")
+    st.caption("SHAP estimates how each feature group shifts the predicted default probability from the average prediction for eight training loans.")
     if st.button("Calculate SHAP", key="calculate_shap"):
         try:
             with st.spinner("Calculating local contributions…"):
-                explanation = explain_prediction(pipeline, row, background)
+                if isinstance(pipeline, RawPredictor):
+                    import shap
+
+                    result = explain(pipeline, row, background=background)
+                    features = result["contributions"]
+                    explanation = shap.Explanation(
+                        values=np.asarray(list(features.values())), base_values=result["base_value"],
+                        feature_names=list(features),
+                    )
+                else:
+                    explanation = explain_prediction(pipeline, row, background)
                 st.session_state["loan_explanation"] = (model_id, explanation)
         except Exception:
             LOGGER.exception("SHAP calculation failed for %s", model_id)
@@ -203,6 +217,25 @@ def explanation_tab(pipeline, model_id, row, background):
         figure = axis.figure
         st.pyplot(figure, use_container_width=False)
         plt.close(figure)
+
+
+def compare_offer(models, selected, pipeline, row):
+    if row is None or not st.checkbox("Compare scores for this offer", key="compare_offer"):
+        return
+    alternatives = [model_id for model_id in models if model_id != selected]
+    comparison = st.selectbox("Comparison model", alternatives, format_func=lambda key: models[key]["label"])
+    try:
+        scores = [predict_default(estimator, row)[0]
+                  for estimator in (pipeline, load_model(models[comparison]))]
+    except (OSError, ValueError, RuntimeError) as error:
+        st.error(f"Could not compare the two scores. {error}")
+        return
+    st.dataframe(pd.DataFrame({
+        "Model": [models[key]["label"] for key in (selected, comparison)],
+        "Default probability": [f"{score:.2%}" for score in scores],
+        "Calibration": [models[key].get("calibration_method", "uncalibrated").title()
+                        for key in (selected, comparison)],
+    }), hide_index=True, use_container_width=True)
 
 
 def ranking_chart(data, x_title, y_title):
@@ -260,7 +293,8 @@ def insights_tab(models):
         st.info("Run notebooks/01_eda.ipynb to regenerate the EDA figures.")
     st.markdown("**Cumulative variance in the PCA pipeline**")
     try:
-        pca = load_model(models["pca_logistic"]).named_steps["pca"]
+        pipeline, _ = unwrap(load_model(models["pca_logistic"]))
+        pca = pipeline.named_steps["pca"]
         frame = pd.DataFrame({
             "components": np.arange(1, pca.n_components_ + 1),
             "variance": pca.explained_variance_ratio_.cumsum(),
@@ -278,7 +312,7 @@ def insights_tab(models):
         st.warning(f"PCA figure is unavailable. {error}")
 
 
-def batch_tab(pipeline, model_id, cutoff, defaults, numeric, choices):
+def batch_tab(pipeline, model_id, cutoff, defaults, numeric, choices, bounds):
     st.subheader("Score a CSV")
     st.caption(f"Use LendingClub field names. Missing cells use training defaults. "
                f"Score up to {CSV_LIMIT:,} rows with the selected model and threshold.")
@@ -296,7 +330,7 @@ def batch_tab(pipeline, model_id, cutoff, defaults, numeric, choices):
             data = pd.read_csv(upload, nrows=CSV_LIMIT + 1)
             if len(data) > CSV_LIMIT:
                 raise ValueError(f"Upload no more than {CSV_LIMIT:,} rows per file.")
-            results = score_batch(pipeline, data, cutoff, defaults, numeric, choices)
+            results = score_batch(pipeline, data, cutoff, defaults, numeric, choices, bounds)
             st.session_state["batch_results"] = (signature, results)
         except (ValueError, OSError, RuntimeError) as error:
             st.error(f"Could not score this file. {error}")
@@ -318,7 +352,7 @@ def main():
         registry = registry_data(registry_path.stat().st_mtime_ns)
         models = registry["models"]
         fit_file = ROOT / "data" / "processed" / "train.parquet"
-        defaults, numeric, choices, background = form_data(
+        defaults, numeric, choices, background, bounds = form_data(
             registry["fit_through_year"], fit_file.stat().st_mtime_ns,
         )
         validation, test = (
@@ -333,8 +367,12 @@ def main():
     model_ids = sorted(models, key=lambda key: -models[key]["validation_roc_auc"])
     model_id = st.sidebar.selectbox("Prediction model", model_ids,
                                     index=model_ids.index(registry["default_model"]),
-                                    format_func=lambda key: models[key]["label"])
-    st.sidebar.caption(f"Fit through {registry['fit_through_year']} · validated in {registry['validation_year']}")
+                                    format_func=lambda key: models[key]["label"], key="prediction_model")
+    cohort = registry.get("validation_label", registry["validation_year"])
+    transfer = models[model_id].get("threshold_transfer", False)
+    calibration = models[model_id].get("calibration_method", "uncalibrated")
+    fit_through = registry["validation_year"] if transfer else registry["fit_through_year"]
+    st.sidebar.caption(f"Fit through {fit_through} · {calibration.title()} · validated on {cohort}")
     try:
         pipeline = load_model(models[model_id])
     except (OSError, ImportError, ValueError) as error:
@@ -344,9 +382,10 @@ def main():
 
     predict, explain, cost, benchmark, insights, batch = st.tabs(TAB_NAMES)
     with cost:
-        threshold = threshold_tab(validation, model_id, registry["validation_year"])
+        threshold = threshold_tab(validation, model_id, cohort, transfer)
     with predict:
-        row = prediction_tab(pipeline, threshold, defaults, numeric, choices)
+        row = prediction_tab(pipeline, threshold, defaults, numeric, choices, bounds)
+        compare_offer(models, model_id, pipeline, row)
     with explain:
         explanation_tab(pipeline, model_id, row, background)
     with benchmark:
@@ -354,7 +393,7 @@ def main():
     with insights:
         insights_tab(models)
     with batch:
-        batch_tab(pipeline, model_id, threshold, defaults, numeric, choices)
+        batch_tab(pipeline, model_id, threshold, defaults, numeric, choices, bounds)
 
 
 if __name__ == "__main__":

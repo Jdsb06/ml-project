@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src import data as data_module
 from src.data import load_raw, make_sample, stratified_split, time_split
 
 
@@ -82,6 +83,24 @@ def test_load_raw_accepts_gzip_without_decompression(raw_csv, tmp_path):
     with gzip.open(compressed, "wb") as destination:
         destination.write(raw_csv.read_bytes())
     pd.testing.assert_frame_equal(load_raw(raw_csv), load_raw(compressed))
+
+
+def test_resolved_cache_preserves_sample_and_avoids_reparsing(raw_csv, tmp_path, monkeypatch):
+    expected = make_sample(load_raw(raw_csv), 2)
+    cache = tmp_path / "cached"
+    sample, counts, source = data_module._sample_cached(raw_csv, cache, 2)
+    assert sample.pop("issue_month").tolist() == [year - 2015 for year in sample.issue_year]
+    pd.testing.assert_frame_equal(sample, expected)
+    assert counts.rows.sum() == 3
+
+    def fail_to_parse(*args):
+        pytest.fail("A warm cache must not parse or hash the input again")
+
+    monkeypatch.setattr(data_module, "_resolved_batches", fail_to_parse)
+    monkeypatch.setattr(data_module, "_file_sha256", fail_to_parse)
+    reused, _, reused_source = data_module._sample_cached(raw_csv, cache, 2)
+    pd.testing.assert_frame_equal(reused.drop(columns="issue_month"), expected)
+    assert reused_source == source
 
 
 def test_make_sample_preserves_class_and_year_proportions(loan_pool):

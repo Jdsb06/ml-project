@@ -23,23 +23,23 @@ Selection was frozen before test loading/reporting.
 
 | model_id | roc_auc | pr_auc | brier | ece | f1_opt | recall_opt | threshold |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| decision_tree | 0.6608 | 0.3659 | 0.2288 | 0.2233 | 0.4535 | 0.7045 | 0.4572 |
+| decision_tree | 0.6590 | 0.3631 | 0.2289 | 0.2244 | 0.4518 | 0.7158 | 0.4572 |
 | random_forest | 0.6894 | 0.4162 | 0.2016 | 0.1717 | 0.4670 | 0.7150 | 0.4136 |
 | adaboost | 0.6925 | 0.4216 | 0.2224 | 0.2275 | 0.4692 | 0.6985 | 0.4794 |
 | gradient_boosting | 0.6971 | 0.4293 | 0.2292 | 0.2354 | 0.4733 | 0.6924 | 0.4973 |
-| xgboost | 0.6955 | 0.4302 | 0.1716 | 0.0475 | 0.4725 | 0.7071 | 0.1742 |
-| xgboost__sigmoid | 0.6955 | 0.4302 | 0.1694 | 0.0181 | 0.4725 | 0.7071 | 0.2118 |
-| xgboost__isotonic | 0.6949 | 0.4202 | 0.1695 | 0.0176 | 0.4703 | 0.7233 | 0.2159 |
+| xgboost | 0.6979 | 0.4340 | 0.1710 | 0.0461 | 0.4746 | 0.6779 | 0.1868 |
+| xgboost__sigmoid | 0.6979 | 0.4340 | 0.1690 | 0.0199 | 0.4746 | 0.6779 | 0.2207 |
+| xgboost__isotonic | 0.6977 | 0.4243 | 0.1691 | 0.0200 | 0.4743 | 0.6806 | 0.2222 |
 | lightgbm | 0.6998 | 0.4342 | 0.1706 | 0.0444 | 0.4757 | 0.6667 | 0.1917 |
 | lightgbm__sigmoid | 0.6998 | 0.4342 | 0.1688 | 0.0195 | 0.4757 | 0.6667 | 0.2264 |
 | lightgbm__isotonic | 0.6992 | 0.4228 | 0.1689 | 0.0203 | 0.4748 | 0.6924 | 0.2229 |
-| catboost | 0.6975 | 0.4311 | 0.1709 | 0.0443 | 0.4734 | 0.7040 | 0.1819 |
-| catboost__sigmoid | 0.6975 | 0.4311 | 0.1691 | 0.0163 | 0.4734 | 0.7040 | 0.2163 |
-| catboost__isotonic | 0.6972 | 0.4232 | 0.1692 | 0.0158 | 0.4725 | 0.6496 | 0.2292 |
+| catboost | 0.6972 | 0.4294 | 0.1709 | 0.0429 | 0.4730 | 0.7102 | 0.1799 |
+| catboost__sigmoid | 0.6972 | 0.4294 | 0.1692 | 0.0163 | 0.4730 | 0.7102 | 0.2124 |
+| catboost__isotonic | 0.6963 | 0.4200 | 0.1693 | 0.0173 | 0.4707 | 0.7352 | 0.2077 |
 | pca_logistic | 0.6909 | 0.4131 | 0.2363 | 0.2486 | 0.4702 | 0.7205 | 0.4806 |
-| pca_random_forest | 0.6356 | 0.3491 | 0.2142 | 0.1872 | 0.4338 | 0.7235 | 0.4028 |
+| pca_random_forest | 0.6336 | 0.3473 | 0.2155 | 0.1896 | 0.4352 | 0.7534 | 0.3918 |
 | logistic_baseline | 0.6941 | 0.4179 | 0.2296 | 0.2379 | 0.4733 | 0.6965 | 0.4876 |
-| pca_comparator | 0.6510 | 0.3705 | 0.1777 | 0.0331 | 0.4445 | 0.7284 | 0.1791 |
+| pca_comparator | 0.6489 | 0.3668 | 0.1782 | 0.0341 | 0.4419 | 0.7832 | 0.1585 |
 
 Selected: **lightgbm__sigmoid**. Among candidates within 0.005 of the best Jul–Dec 2016 AUC, this candidate ranks first by the prespecified Brier/AP/latency/size ordering. Other candidates either fall outside that band or rank behind it under those rules.
 
@@ -50,12 +50,12 @@ The rule prioritizes probability quality for the later cost analysis while requi
 ```json
 {
   "model_id": "lightgbm__sigmoid",
-  "display_name": "lightgbm  sigmoid",
+  "display_name": "lightgbm  sigmoid (extra)",
   "source_model": "lightgbm",
-  "family": "Boosting",
+  "family": "Boosting (extra)",
   "artifact_path": "models/final/lightgbm__sigmoid.joblib",
-  "artifact_sha256": "c870f55cfee3557edcd389f4df1bded1cb8e8aaf4fb7a80bc85de378fb4004c3",
-  "model_bytes": 455554,
+  "artifact_sha256": "77d5c24e0589383f2b9510edbf659905fe9b92f3d93bd1f089124f139a47705c",
+  "model_bytes": 456093,
   "parameters": {
     "estimator__colsample_bytree": 0.6,
     "estimator__learning_rate": 0.03,
@@ -73,7 +73,7 @@ The rule prioritizes probability quality for the later cost analysis while requi
   "threshold": 0.2264343845435313,
   "input_schema_version": "checkpoint4-v1",
   "positive_class": 1,
-  "python": "3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]",
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
   "experiment": "tuned_calibrated",
   "test_metrics": {
     "model_id": "lightgbm__sigmoid",
@@ -87,9 +87,9 @@ The rule prioritizes probability quality for the later cost analysis while requi
     "precision": 0.4841373315949587,
     "recall": 0.12477598566308244,
     "ks": 0.3121189407658361,
-    "brier": 0.15193761004475814,
+    "brier": 0.1519376100447581,
     "log_loss": 0.46889464320105106,
-    "ece": 0.012096632374612256,
+    "ece": 0.012096632374612257,
     "threshold": 0.2264343845435313,
     "f1_opt": 0.4474058546080707,
     "precision_opt": 0.33599460249634544,
@@ -102,12 +102,12 @@ The rule prioritizes probability quality for the later cost analysis while requi
     "fp_opt": 11810,
     "fn_opt": 2952,
     "tp_opt": 5976,
-    "fit_seconds": 7.412988999858499,
-    "base_fit_seconds": 6.964260400040075,
-    "calibration_fit_seconds": 0.4487285998184234,
-    "inference_seconds": 0.715066600125283,
+    "fit_seconds": 31.431904906989075,
+    "base_fit_seconds": 30.83645576199342,
+    "calibration_fit_seconds": 0.5954491449956549,
+    "inference_seconds": 0.9404373850120464,
     "fit_rows": 153604,
-    "model_bytes": 455554,
+    "model_bytes": 456093,
     "default_specificity": 0.9640324828798255,
     "selected_deployment_model": true,
     "fitting_protocol": "Base <=2015; calibrator Jan\u2013Jun2016; threshold Jul\u2013Dec2016"
@@ -122,20 +122,20 @@ The rule prioritizes probability quality for the later cost analysis while requi
     "precision": 0.5693146417445483,
     "recall": 0.13439970582827726,
     "ks": 0.2921364205762314,
-    "brier": 0.1687911670328163,
+    "brier": 0.16879116703281627,
     "log_loss": 0.5118659869399491,
-    "ece": 0.019545107327193854,
+    "ece": 0.019545107327193858,
     "f1_opt": 0.47572815533980584,
     "recall_opt": 0.6666666666666666,
     "threshold": 0.2264343845435313,
-    "predict_seconds": 0.30220960010774434,
-    "model_bytes": 455451,
+    "predict_seconds": 0.4358340160106309,
+    "model_bytes": 456081,
     "fit_rows": 153604,
     "calibration_rows": 32529,
-    "calibration_seconds": 0.4487285998184234
+    "calibration_seconds": 0.5954491449956549
   },
   "selected_deployment_model": true,
-  "experiment_run_id": "133f9da6301df0eb",
+  "experiment_run_id": "65fac83d84f5d72c",
   "library_versions": {
     "numpy": "1.26.4",
     "scipy": "1.15.3",
@@ -146,7 +146,7 @@ The rule prioritizes probability quality for the later cost analysis while requi
     "catboost": "1.2.8",
     "joblib": "1.4.2",
     "pyarrow": "19.0.1",
-    "matplotlib": "3.10.1",
+    "matplotlib": "3.11.2",
     "nbclient": "0.10.2",
     "nbformat": "5.10.4",
     "ipykernel": "6.29.5"
@@ -313,7 +313,7 @@ The rule prioritizes probability quality for the later cost analysis while requi
     "min_child_weight": 0.001,
     "min_split_gain": 0.0,
     "n_estimators": 600,
-    "n_jobs": 4,
+    "n_jobs": 2,
     "num_leaves": 15,
     "objective": null,
     "random_state": 42,

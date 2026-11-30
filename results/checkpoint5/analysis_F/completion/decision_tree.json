@@ -8,5 +8,5 @@
   "explains_final_probability": true,
   "shap_rows": 256,
   "shap_status": "complete",
-  "shap_max_additivity_error": 1.4205303600078878e-12
+  "shap_max_additivity_error": 1.3818945987509323e-12
 }

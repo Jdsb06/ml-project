@@ -3,6 +3,8 @@
 import argparse
 import gc
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +24,7 @@ from .temporal import development_partitions, row_hashes
 from .tune import atomic_csv, atomic_json, positive_probability
 
 OFFER = ["int_rate", "grade", "sub_grade", "verification_status", "verification_status_joint"]
+ABLATION_THREADS = 2
 EFFECT_LABELS = {"int_rate": "Interest rate (%)", "dti": "Debt-to-income ratio (%)",
     "annual_inc": "Annual income (USD)", "loan_amnt": "Loan amount (USD)",
     "term": "Loan term (months)", "fico": "FICO midpoint score",
@@ -206,10 +209,19 @@ def feature_effects(model, entry, train, ice_rows, local_rows, features, groups,
 def offer_ablation(train, folder):
     """Paired development-only refit, with fixed LightGBM parameters and partitions."""
     parts = development_partitions(train, pd.read_parquet(ROOT / "data/processed/issue_months.parquet"))
-    fit = train.loc[train.issue_year.le(2015)].drop(columns=OFFER, errors="ignore")
+    original_fit = train.loc[train.issue_year.le(2015)]
+    fit = original_fit.drop(columns=OFFER, errors="ignore")
     cal, selection = parts["calibration"], parts["selection"]
-    baseline = load_model("lightgbm__sigmoid")
+    model_ids = {entry["model_id"] for entry in registry()["models"]}
+    has_reference = "lightgbm__sigmoid" in model_ids
+    baseline = load_model("lightgbm__sigmoid" if has_reference else "lightgbm")
     pipeline, _ = unwrap(baseline)
+    if not has_reference:
+        # LightGBM can miss the calibration shortlist on a different cohort.
+        reference = clone(pipeline)
+        _fit(reference, "lightgbm", original_fit)
+        baseline = CalibratedPipeline(reference, "sigmoid")
+        baseline.fit_calibrator(cal.drop(columns="target"), cal.target)
     ablated = clone(pipeline)
     fit_seconds = _fit(ablated, "lightgbm", fit)
     mapped = CalibratedPipeline(ablated, "sigmoid")
@@ -220,7 +232,9 @@ def offer_ablation(train, folder):
         rows.append({"experiment": name, "partition": "2016 H2 development selection", "fit_rows": len(fit),
                      **evaluate(selection.target, positive_probability(model, X)),
                      "removed_fields": ",".join(OFFER) if name.startswith("refit") else "",
-                     "ablation_fit_seconds": fit_seconds if name.startswith("refit") else np.nan})
+                     "ablation_fit_seconds": fit_seconds if name.startswith("refit") else np.nan,
+                     "ablation_threads": ABLATION_THREADS,
+                     "reference_fit": "frozen benchmark artifact" if has_reference else "matched development refit"})
     atomic_csv(folder / "offer_signal_refit_ablation.csv", pd.DataFrame(rows))
     return rows
 
@@ -236,6 +250,12 @@ def run(permutation_rows=2048, repeats=3, shap_rows=256, background_rows=16, pat
               "shap_rows": shap_rows, "background_rows": background_rows, "paths": paths,
               "source": _sha256(__file__), "explain_source": _sha256(ROOT / "src/explain.py")}
     assert_identity(folder / "run.json", config)
+    ablation_path = folder / "offer_signal_refit_ablation.csv"
+    if not ablation_path.exists():
+        # Give the native LightGBM and SciPy fits their own thread limit.
+        print("Explainability controlled offer-signal ablation", flush=True)
+        subprocess.run([sys.executable, "-m", "src.analysis_F", "--ablation-only"], cwd=ROOT, check=True)
+    ablation = pd.read_csv(ablation_path).set_index("experiment").roc_auc
     train, test = frames()
     X = test.drop(columns="target")
     index = sample_indices(test.target, permutation_rows)
@@ -360,15 +380,15 @@ def run(permutation_rows=2048, repeats=3, shap_rows=256, background_rows=16, pat
                           f"{group.endpoint_change.median():+.4f} probability units. Endpoints can hide non-monotonic intermediate responses.")
     atomic_csv(folder / "local_additivity_checks.csv", pd.DataFrame(local_checks))
     atomic_json(folder / "methods.json", methods)
-    with threadpool_limits(limits=JOBS):
-        ablation = offer_ablation(train, folder)
     top = consensus.head(5)
     joint = summary.loc[summary.feature.eq("JOINT_offer_signals")]
-    delta = ablation[1]["roc_auc"] - ablation[0]["roc_auc"]
+    original_auc = ablation["original_offer_stage"]
+    ablated_auc = ablation["refit_without_offer_signals"]
+    delta = ablated_auc - original_auc
     finish(folder / "findings.md", f"""# Findings and conclusions — Analysis F
 
 1. The consensus top five raw feature groups are **{', '.join(top.index)}**. Mean AUC drops across the 11 full-training recipes are {', '.join(f'{k}: {v:.4f}' for k,v in top.items())}. Every one of the 20 artifacts has the same three-shuffle grouped permutation experiment on {len(y):,} stratified test loans. Correlated grade/subgrade and FICO endpoints are moved together. Negative drops are retained as sampling/noise evidence, not reset to zero.
-2. Joint permutation of lender offer signals produces mean AUC drops ranging from {joint.mean_auc_drop.min():.4f} to {joint.mean_auc_drop.max():.4f}. The independent controlled LightGBM refit without rate, grade/subgrade and verification fields changes development-selection AUC from {ablation[0]['roc_auc']:.4f} to {ablation[1]['roc_auc']:.4f} ({delta:+.4f}), using fixed parameters and the same fit/calibration/selection partitions. This ablation is development-only and does not replace the frozen model. Rate and grade represent LendingClub's own underwriting signal, not purely independent borrower information.
+2. Joint permutation of lender offer signals produces mean AUC drops ranging from {joint.mean_auc_drop.min():.4f} to {joint.mean_auc_drop.max():.4f}. The independent controlled LightGBM refit without rate, grade/subgrade and verification fields changes development-selection AUC from {original_auc:.4f} to {ablated_auc:.4f} ({delta:+.4f}), using fixed parameters and the same fit/calibration/selection partitions. This ablation is development-only and does not replace the frozen model. Rate and grade represent LendingClub's own underwriting signal, not purely independent borrower information.
 3. Every artifact has five shared-feature PDP/ICE views, one-feature sensitivity curves, and additive waterfalls for a confident actual default, confident actual paid borrower, and a row closest to that model's frozen threshold. Local roles are selected separately per model; they are illustrative extremes, not a random sample or a counterfactual lending recommendation. All {len(local_checks)} local explanations reconstruct the final probability within 1e-6, including sigmoid/isotonic mappings. Waterfalls show feature-group contributions, omit identifying input values, and do not claim causality.
 
 Measured feature-effect directions:
@@ -388,5 +408,10 @@ Method references: [SHAP TreeExplainer](https://shap.readthedocs.io/en/stable/ge
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--permutation-rows", type=int, default=2048)
+    parser.add_argument("--ablation-only", action="store_true")
     args = parser.parse_args()
-    run(permutation_rows=args.permutation_rows)
+    if args.ablation_only:
+        with threadpool_limits(limits=ABLATION_THREADS):
+            offer_ablation(pd.read_parquet(ROOT / "data/processed/train.parquet"), OUT / "analysis_F")
+    else:
+        run(permutation_rows=args.permutation_rows)

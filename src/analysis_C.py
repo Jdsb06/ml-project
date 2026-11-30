@@ -9,6 +9,7 @@ import argparse
 import gc
 import json
 import os
+import platform
 import subprocess
 import sys
 import time
@@ -22,7 +23,7 @@ import psutil
 from sklearn.base import clone
 from threadpoolctl import threadpool_limits
 
-from .analysis_common import (ROOT, OUT, JOBS, SEED, registry, frames, sample_indices,
+from .analysis_common import (ROOT, OUT, SEED, registry, frames, sample_indices,
     unwrap, savefig, finish, fingerprint, assert_identity, pareto_mask, plt)
 from .benchmark import _fit, _sha256
 from .calibration import CalibratedPipeline
@@ -30,15 +31,18 @@ from .model_loading import load_model, RawPredictor
 from .temporal import development_partitions
 from .tune import atomic_csv, atomic_json
 
+TIMING_THREADS = 2
+
 
 def complexity(pipeline):
     est = pipeline.named_steps["estimator"]
     name = type(est).__name__
-    result = {"estimator": name, "trees": 0, "nodes": None, "observed_max_depth": None,
+    result = {"estimator": name, "trees": 0, "nodes": None, "leaves": None, "observed_max_depth": None,
               "linear_coefficients": None, "configured_depth": est.get_params().get("max_depth", est.get_params().get("depth")),
               "pca_components": getattr(pipeline.named_steps.get("pca"), "n_components_", None)}
     if hasattr(est, "tree_"):
-        result.update(trees=1, nodes=int(est.tree_.node_count), observed_max_depth=int(est.tree_.max_depth))
+        result.update(trees=1, nodes=int(est.tree_.node_count), leaves=est.get_n_leaves(),
+                      observed_max_depth=int(est.tree_.max_depth))
     elif hasattr(est, "estimators_"):
         trees = np.asarray(est.estimators_, dtype=object).ravel()
         if len(trees) and hasattr(trees[0], "tree_"):
@@ -73,7 +77,7 @@ def worker(model_id, repeat, destination):
         del parts
     gc.collect()
     before = psutil.Process().memory_info().rss
-    with threadpool_limits(limits=JOBS):
+    with threadpool_limits(limits=TIMING_THREADS):
         fit_seconds = _fit(pipeline, entry["source_model"], fit)
         map_seconds = 0.0
         if entry["calibration_method"] != "uncalibrated":
@@ -98,7 +102,7 @@ def worker(model_id, repeat, destination):
         "fit_seconds": fit_seconds + map_seconds, "base_fit_seconds": fit_seconds,
         "calibration_fit_seconds": map_seconds, "fit_rows": len(fit), "seed": SEED,
         "baseline_rss_bytes": before, "worker_peak_rss_bytes": own_peak,
-        "threads": JOBS, **complexity(pipeline)})
+        "threads": TIMING_THREADS, **complexity(pipeline)})
 
 
 def run(repeats=3):
@@ -106,13 +110,25 @@ def run(repeats=3):
     folder.mkdir(parents=True, exist_ok=True)
     cache = ROOT / ".checkpoint5/efficiency"
     cache.mkdir(parents=True, exist_ok=True)
-    config = {**fingerprint(), "repeats": repeats, "jobs": JOBS, "seed": SEED,
+    config = {**fingerprint(), "repeats": repeats, "jobs": TIMING_THREADS, "seed": SEED,
               "source": _sha256(Path(__file__)), "common_source": _sha256(ROOT / "src/analysis_common.py")}
     assert_identity(folder / "run.json", config)
+    hardware = OUT / "hardware.json"
+    if not hardware.exists():
+        cpu = platform.processor()
+        cpuinfo = Path("/proc/cpuinfo")
+        if not cpu and cpuinfo.is_file():
+            cpu = next((line.partition(":")[2].strip() for line in cpuinfo.read_text().splitlines()
+                        if line.startswith("model name")), platform.machine())
+        memory = psutil.virtual_memory()
+        atomic_json(hardware, {"platform": platform.platform(), "python": platform.python_version(),
+            "cpu": cpu or platform.machine(), "logical_cpus": psutil.cpu_count(), "threads_per_fit": TIMING_THREADS,
+            "ram_bytes": memory.total, "available_ram_bytes_at_start": memory.available,
+            "estimator_device": "CPU"})
     rows = []
     env = os.environ.copy()
     for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-        env[name] = str(JOBS)
+        env[name] = str(TIMING_THREADS)
     for entry in registry()["models"]:
         model_id = entry["model_id"]
         for repeat in range(repeats):
@@ -149,7 +165,7 @@ def run(repeats=3):
     for entry in registry()["models"]:
         model_id = entry["model_id"]
         model = load_model(model_id)
-        with threadpool_limits(limits=JOBS):
+        with threadpool_limits(limits=TIMING_THREADS):
             model.predict_proba(X.iloc[batches[0]])  # warm-up excluded
             batch_times, single_times = [], []
             for i, indices in enumerate(batches):
@@ -172,7 +188,7 @@ def run(repeats=3):
             "peak_rss_mean_MiB": group.peak_process_rss_bytes.mean() / 2**20,
             "peak_rss_max_MiB": group.peak_process_rss_bytes.max() / 2**20,
             "model_MB": entry["model_bytes"] / 1e6,
-            **{k: group.iloc[0][k] for k in ("estimator", "trees", "nodes", "observed_max_depth", "configured_depth", "linear_coefficients", "pca_components")}})
+            **{k: group.iloc[0][k] for k in ("estimator", "trees", "nodes", "leaves", "observed_max_depth", "configured_depth", "linear_coefficients", "pca_components")}})
         del model
         gc.collect()
         print(f"Efficiency inference complete: {model_id}", flush=True)
@@ -204,13 +220,14 @@ def run(repeats=3):
     fastest = table.sort_values("single_mean_ms").iloc[0]
     best = table.sort_values("roc_auc", ascending=False).iloc[0]
     near = table.loc[table.roc_auc.ge(best.roc_auc - .01)].sort_values("single_mean_ms").iloc[0]
+    fit_sizes = ", ".join(f"{count:,}" for count in sorted(table.fit_rows.unique()))
     finish(folder / "findings.md", f"""# Findings and conclusions — Analysis C
 
 1. The fastest measured single-row artifact is **{fastest.model_id}**, {fastest.single_mean_ms:.2f} ± {fastest.single_std_ms:.2f} ms, with test AUC {fastest.roc_auc:.4f}. This includes input validation, feature engineering, preprocessing and prediction; a warmed model is already in memory.
 2. The highest AUC is **{best.model_id}**, {best.roc_auc:.4f}; among artifacts within 0.01 AUC of it, the lowest measured single-row mean is **{near.model_id}**, {near.single_mean_ms:.2f} ms. This is a post-hoc descriptive latency option, not a change to the frozen deployment selection.
 3. Training cost is measured using three fresh full-protocol fits per artifact. The slowest mean is {table.loc[table.fit_mean_seconds.idxmax(), 'model_id']} at {table.fit_mean_seconds.max():.2f} s. PCA can add preprocessing cost and rotate useful tree split directions, so fewer columns need not mean faster fitting.
 
-Use the Pareto plots to choose a cost constraint, rather than dividing AUC by time: AUC has a chance baseline and is not a ratio-scale benefit. Calibrated bases and their references use 153,604 rows through 2015, while full uncalibrated models use 208,070 rows through 2016. Compare these training budgets explicitly. All repetitions use seed 42, four CPU threads and fresh worker processes, sequentially, without simultaneous analysis computation. SD measures machine/runtime variation, not predictive uncertainty. Peak RSS uses the actual worker's OS high-water mark, including interpreter, inputs and loaded reference model; it excludes the venv redirector/controller and avoids active polling overhead. Tree/node and coefficient counts describe different structures and are not equivalent parameter counts. No deployment model, threshold or hyperparameter was changed using these test comparisons.
+Compare the Pareto frontier at the latency or memory budget relevant to the deployment. AUC has a chance baseline, so dividing it by time obscures the trade-off. The experiments use {fit_sizes} training rows depending on the artifact. Calibrated bases and their references are fitted through 2015, and full refits are fitted through 2016. Repetitions use seed 42, {TIMING_THREADS} configured CPU threads and sequential fresh worker processes. SD measures variation across timing repeats. Peak RSS includes the interpreter, model and inputs in the worker. The tree, leaf, node and coefficient counts describe distinct structures. These results were produced after freezing model selection and thresholds.
 """)
     return table
 

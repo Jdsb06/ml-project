@@ -1,19 +1,20 @@
 {
-  "run_id": "133f9da6301df0eb",
+  "run_id": "65fac83d84f5d72c",
   "configuration": {
     "train": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603",
-    "months": "f15618f3f03ee222a427f5a31a76d9a62ed62944ea0c805ec613362214b5f086",
+    "months": "73a8f7dd0582867c5d5c5eddd3ddfeb6bdb27de5e6ebf48cabb440ede8c3d6bd",
     "seed": 42,
     "mode": "standard",
     "trials": 10,
     "sources": {
-      "src/models.py": "66af665570257d9053c81b520aa860e25514454ec45b7e77d1df09990db896fe",
+      "src/models.py": "2ed8ef03a811221efbbb7a0f0aa260de3a6bc352324799a004ab8c2826b4a263",
       "src/features.py": "b5779ef2c818eccaf96b0c9e5c9c5699f63b39fd291e0870fb578875302a142e",
-      "src/tune.py": "2f0bf26fe2888bed498fb2a145b25ec4c78e7fde62d1b3fe9d8c589e4c5ba4c8",
-      "src/temporal.py": "36675872a092bf5dac6265ff1d4fa353bcecaa01b1b4c5842724db65456dfbfe"
+      "src/tune.py": "26a27828f78f138d6337a290c8b8783e0596a8a957b9dde09d098e15a6346d0b",
+      "src/temporal.py": "f85604c67b27594b9e14cf53bca0c0ca44d8f9e82b82980303e301be2e5e0ae7",
+      "src/tree_pruning.py": "f49255c6b89c594494d156af432ad545fe727d1e464ec4ece60be289483d20b2"
     }
   },
-  "initial_commit": "814971648e4693c9ddf4b1e7ec66fde620b8894f",
+  "initial_commit": "15f88d97e595d8610ac5bbbce3da0d4859e22d02",
   "versions": {
     "numpy": "1.26.4",
     "scipy": "1.15.3",
@@ -24,13 +25,13 @@
     "catboost": "1.2.8",
     "joblib": "1.4.2",
     "pyarrow": "19.0.1",
-    "matplotlib": "3.10.1",
+    "matplotlib": "3.11.2",
     "nbclient": "0.10.2",
     "nbformat": "5.10.4",
     "ipykernel": "6.29.5"
   },
-  "python": "3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]",
-  "platform": "Windows-11-10.0.26200-SP0",
-  "jobs": 4,
-  "baseline_metrics_sha256": "174b3ed6a7781e6cac11b1e3f437df7a8069dcaf3ee1faea1a15f4c50729bc2d"
+  "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "jobs": 2,
+  "baseline_metrics_sha256": "bfd1718be51728861b452a240e13775fbccd50dedc60f0d754751ec811e0ab89"
 }

@@ -2,12 +2,19 @@
   "train_sha256": "0f8c54f23648bdb54c1681da3faca5a8984a05e87b7b5c5718f786395f106603",
   "best_parameters": {
     "decision_tree": {
+      "estimator__ccp_alpha": 0.0004729621080437549,
       "estimator__class_weight": "balanced",
-      "estimator__criterion": "gini",
-      "estimator__max_depth": 5,
+      "estimator__criterion": "entropy",
+      "estimator__max_depth": null,
       "estimator__max_features": null,
-      "estimator__min_samples_leaf": 10,
-      "estimator__min_samples_split": 10
+      "estimator__max_leaf_nodes": null,
+      "estimator__min_impurity_decrease": 0.0,
+      "estimator__min_samples_leaf": 1,
+      "estimator__min_samples_split": 2,
+      "estimator__min_weight_fraction_leaf": 0.0,
+      "estimator__monotonic_cst": null,
+      "estimator__random_state": 42,
+      "estimator__splitter": "best"
     },
     "random_forest": {
       "estimator__class_weight": "balanced_subsample",

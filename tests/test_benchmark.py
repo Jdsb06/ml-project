@@ -136,14 +136,17 @@ def test_real_results_complete_when_data_has_been_benchmarked():
 def test_real_csv_matches_retained_test_predictions():
     """Catch stale/misaligned summaries by recomputing scores from saved probabilities."""
     root = Path(__file__).resolve().parents[1]
-    summary = root / "results/metrics.csv"
-    if not summary.exists() or not (root / "results/predictions").exists():
-        pytest.skip("Real benchmark probabilities are local artifacts; run the notebook first.")
+    run = root / ".benchmark_runs/baseline-replay"
+    if not (run / "results/predictions").is_dir():
+        run = root
+    summary = run / "results/metrics.csv"
+    if not summary.is_file() or not (run / "results/predictions").is_dir():
+        pytest.skip("Run the benchmark notebook to generate a local summary and matching predictions.")
     metrics = pd.read_csv(summary)
     assert_complete(metrics)
     expected_labels = pd.read_parquet(root / "data/processed/test.parquet", columns=["target"]).target.to_numpy()
     for r in metrics.itertuples():
-        with np.load(root / "results/predictions" / f"{r.model}.npz") as saved:
+        with np.load(run / "results/predictions" / f"{r.model}.npz") as saved:
             np.testing.assert_array_equal(saved["y_true"], expected_labels)
             for suffix, threshold in (("default", 0.5), ("opt", r.threshold_opt)):
                 actual = threshold_report(saved["y_true"], saved["probabilities"], threshold)
@@ -154,16 +157,15 @@ def test_real_csv_matches_retained_test_predictions():
                     assert getattr(r, f"{key}_{suffix}") == actual[key]
             for key in ("roc_auc", "pr_auc", "ks", "brier"):
                 assert getattr(r, key) == pytest.approx(actual[key], abs=1e-12)
-        assert (root / "models/benchmark" / f"{r.model}.joblib").stat().st_size == r.model_bytes
+        assert (run / "models/benchmark" / f"{r.model}.joblib").stat().st_size == r.model_bytes
 
 
 def test_notebook_end_to_end_on_explicitly_synthetic_data(chronological_loans, tmp_path, monkeypatch):
     """Execute every notebook cell and all ten workers in a temporary output root."""
     import os
-    import sys
-
     import nbformat
     from nbclient import NotebookClient
+    from scripts.execute_notebooks import kernel_command
 
     root = Path(__file__).resolve().parents[1]
     data = tmp_path / "synthetic_inputs"
@@ -174,7 +176,7 @@ def test_notebook_end_to_end_on_explicitly_synthetic_data(chronological_loans, t
     kernels = tmp_path / "jupyter" / "kernels" / "synthetic-smoke"
     kernels.mkdir(parents=True)
     (kernels / "kernel.json").write_text(json.dumps({
-        "argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+        "argv": kernel_command(),
         "display_name": "Synthetic smoke only", "language": "python",
     }))
     monkeypatch.setenv("JUPYTER_PATH", str(kernels.parents[1]) + os.pathsep + os.environ.get("JUPYTER_PATH", ""))
@@ -183,7 +185,8 @@ def test_notebook_end_to_end_on_explicitly_synthetic_data(chronological_loans, t
     notebook = nbformat.read(root / "notebooks/03_benchmarking.ipynb", as_version=4)
     config = next(cell for cell in notebook.cells if cell.cell_type == "code")
     config.source = config.source.replace('DATA_DIR = ROOT / "data/processed"', f"DATA_DIR = Path({str(data)!r})")
-    config.source = config.source.replace("OUTPUT_ROOT = ROOT", f"OUTPUT_ROOT = Path({str(output)!r})")
+    config.source = config.source.replace('OUTPUT_ROOT = ROOT / ".benchmark_runs" / "baseline-replay"',
+                                          f"OUTPUT_ROOT = Path({str(output)!r})")
     config.source = config.source.replace("N_JOBS = 4", "N_JOBS = 1")
     NotebookClient(notebook, timeout=240, kernel_name="synthetic-smoke",
                    resources={"metadata": {"path": str(root / "notebooks")}}).execute()

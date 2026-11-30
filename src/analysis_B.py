@@ -105,7 +105,7 @@ def data_views(train, test, folder, figures, projection_rows=10000):
         table = grouped_rates(sample, c)
         atomic_csv(folder / f"data_rates_by_{c}.csv", table)
         fig, ax = plt.subplots(figsize=(12 if c in {"purpose", "issue_year"} else 8, 5))
-        _rate_plot(ax, table, f"Resolved-loan default rate by {c} · all 250,000 sampled loans")
+        _rate_plot(ax, table, f"Resolved-loan default rate by {c} · all {len(sample):,} sampled loans")
         savefig(fig, figures / f"default_rate_by_{c}.png")
     corr_cols = features + ["open_acc", "total_acc", "revol_bal", "delinq_2yrs", "inq_last_6mths", "target"]
     corr = sample[corr_cols].corr(method="spearman")
@@ -127,7 +127,9 @@ def data_views(train, test, folder, figures, projection_rows=10000):
         visual_raw = pd.concat([train.iloc[visual_ids[visual_ids < len(train)]],
                                 test.iloc[visual_ids[visual_ids >= len(train)] - len(train)]], ignore_index=True)
         visual_z = prep.transform(visual_raw.drop(columns="target"))
-        pca = PCA(n_components=min(50, fit_z.shape[1]), svd_solver="full", random_state=SEED).fit(fit_z)
+        # The encoded matrix is tall and narrow. Factor its covariance to avoid
+        # the full SciPy SVD that crashed on the Linux benchmark environment.
+        pca = PCA(n_components=min(50, *fit_z.shape), svd_solver="covariance_eigh").fit(fit_z)
         coordinates = pca.transform(visual_z)
         tsne = TSNE(n_components=2, perplexity=30, init="pca", learning_rate="auto", max_iter=1000,
                     random_state=SEED, n_jobs=JOBS)
@@ -136,7 +138,8 @@ def data_views(train, test, folder, figures, projection_rows=10000):
     metadata = {"visualization_rows": len(visual_ids), "sampling": "target-stratified, seed 42, combined train/test",
         "preprocessor": "frozen training-fitted scaled Logistic Regression preprocessor",
         "pca_fit_rows": len(train_ids), "pca_fit_scope": "training only, target-stratified seed 42",
-        "pca_components_before_tsne": pca.n_components_, "pc1_pc2_variance": pca.explained_variance_ratio_[:2].tolist(),
+        "pca_components_before_tsne": pca.n_components_, "pca_solver": pca.svd_solver,
+        "pc1_pc2_variance": pca.explained_variance_ratio_[:2].tolist(),
         "tsne_perplexity": 30, "tsne_iterations": 1000, "tsne_kl_divergence": float(tsne.kl_divergence_),
         "silhouette_PCA2": float(silhouette_score(coordinates[:, :2], labels, sample_size=2000, random_state=SEED)),
         "silhouette_TSNE2": float(silhouette_score(embedded, labels, sample_size=2000, random_state=SEED)),
@@ -257,11 +260,11 @@ def run(projection_rows=10000):
     projection = json.loads((folder / "projection_method.json").read_text())
     finish(folder / "findings.md", f"""# Findings and conclusions — Analysis B
 
-1. Classes overlap substantially: a descriptive 10,000-loan stratified embedding has class-label silhouette {projection['silhouette_PCA2']:.4f} in PCA2 and {projection['silhouette_TSNE2']:.4f} in t-SNE2. These unsupervised projections are not predictive validation. Grade A/G observed default rates in the sampled resolved loans are {grade.set_index('group').loc['A','actual_rate']:.1%}/{grade.set_index('group').loc['G','actual_rate']:.1%}; lender-assigned risk grades separate groups, but do not determine individual outcomes.
+1. Classes overlap substantially: the {projection['visualization_rows']:,}-loan stratified embedding has class-label silhouette {projection['silhouette_PCA2']:.4f} in PCA2 and {projection['silhouette_TSNE2']:.4f} in t-SNE2. Grade A/G observed default rates in the sampled resolved loans are {grade.set_index('group').loc['A','actual_rate']:.1%}/{grade.set_index('group').loc['G','actual_rate']:.1%}.
 2. The strongest full-test rank separation is {best.model_id}, AUC {best.roc_auc:.4f}, AP {best.pr_auc:.4f}. Its paid/default probability medians are {best_distribution.paid_median:.3f}/{best_distribution.default_median:.3f}; their central 80% intervals are [{best_distribution.paid_q10:.3f}, {best_distribution.paid_q90:.3f}] and [{best_distribution.default_q10:.3f}, {best_distribution.default_q90:.3f}], showing substantial overlap. The highest first-decile lift is {top.model_id}: {top.lift:.2f}× prevalence, capturing {top.cumulative_gain:.1%} of defaults in {top.population_fraction:.1%} of loans. All models use the same test rows and frozen development thresholds.
 3. Ranking quality and probability calibration differ: the lowest test Brier is {best_brier.model_id} ({best_brier.brier:.4f}), compared with {worst_brier.model_id} ({worst_brier.brier:.4f}) at the other end. Weighted models can achieve high recall at 0.5 while overstating default probabilities. The fixed-bin reliability and grade/year predicted-versus-observed plots locate these discrepancies; frozen-threshold confusion matrices expose false positives and false negatives. Exact rates, counts and deciles are saved beside the figures; small groups should be read with their Wilson intervals.
 
-Data distributions use the original sample, with only displayed violin tails clipped at training-derived 1st/99th percentiles; the summary CSV retains unclipped quartiles. Each violin uses at most 10,000 observed values per class, sampled at seed 42. PCA fits on 20,000 stratified training rows after frozen training-only scaling. PCA/t-SNE show a separately recorded 10,000-row target-stratified sample from combined train/test. t-SNE is transductive and can create apparent clusters or distort distances; a single seed/perplexity is descriptive evidence only. Joint feature correlation and the accepted/resolved-loan maturity bias prevent causal conclusions. Test visualizations do not alter model or threshold selection.
+Data distributions use the original sample. Displayed violin tails are clipped at training-derived 1st/99th percentiles, while the summary CSV retains unclipped quartiles. Each violin uses at most 10,000 observed values per class, sampled at seed 42. PCA uses eigendecomposition of the covariance matrix on {projection['pca_fit_rows']:,} stratified training rows after frozen training-only scaling. The projections show a separate {projection['visualization_rows']:,}-row target-stratified sample from combined train/test. t-SNE can create apparent clusters or distort distances, so a single seed and perplexity provide descriptive evidence. Model and threshold selection were frozen before these visualizations. Feature correlations and the accepted/resolved-loan maturity bias limit causal interpretation.
 """)
 
 

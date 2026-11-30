@@ -2,18 +2,18 @@
   "chosen": {
     "pca_logistic": {
       "setting": "0.99",
-      "validation_roc_auc": 0.7345834921211098,
-      "validation_pr_auc": 0.41208596858089025
+      "validation_roc_auc": 0.7345834972193128,
+      "validation_pr_auc": 0.4120860387535197
     },
     "pca_random_forest": {
-      "setting": "0.95",
-      "validation_roc_auc": 0.7288441940773668,
-      "validation_pr_auc": 0.40270048082479326
+      "setting": "50",
+      "validation_roc_auc": 0.7287683761535639,
+      "validation_pr_auc": 0.4016973914042503
     },
     "catboost": {
-      "setting": "0.99",
-      "validation_roc_auc": 0.7342099060120811,
-      "validation_pr_auc": 0.41232362122072824
+      "setting": "50",
+      "validation_roc_auc": 0.7341332201192419,
+      "validation_pr_auc": 0.4118607924171535
     }
   },
   "variance_components": {

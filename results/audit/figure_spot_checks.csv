@@ -1,0 +1,13 @@
+figure,baseline_width,audit_width,baseline_height,audit_height,baseline_dpi,audit_dpi,status,check
+figures/analysis_B/class_balance.png,1173,1173,831,831,170,170,PASS,Same class counts and default rates in the plot and source CSV
+figures/analysis_B/default_rate_by_grade.png,1343,1343,831,831,170,170,PASS,Identical seven grade rates and Wilson intervals
+figures/analysis_B/correlation_heatmap.png,1779,1779,1530,1530,170,170,PASS,Identical Spearman source matrix and color scale
+figures/analysis_B/pca_2d.png,2167,2167,831,831,170,170,PASS,Comparable class overlap and the same two explained variance fractions within 1e-7
+figures/analysis_B/tsne_2d.png,2167,2167,831,831,170,170,PASS,Embedding positions shifted slightly after the solver change and both class silhouettes were near zero
+figures/analysis_B/roc_all_models.png,2191,2191,1341,1341,170,170,PASS,All 20 legend entries present and refreshed AUCs follow the final holdout metrics
+figures/analysis_B/pr_all_models.png,2191,2191,1341,1341,170,170,PASS,All 20 legend entries present and refreshed APs follow the final holdout metrics
+figures/analysis_C/auc_vs_fit_mean_seconds.png,2531,2531,1336,1336,170,170,PASS,Same 20 model identifiers and axes with an updated Linux timing frontier
+figures/analysis_C/single_mean_ms.png,2191,2191,1341,1341,170,170,PASS,All 20 model labels and error bars present with end-to-end Linux latency measurements
+figures/analysis_F/permutation/lightgbm.png,1682,1682,1171,1171,170,170,PASS,Same raw groups and visual ordering with grade and the joint offer signals leading
+figures/analysis_F/effects/lightgbm__sigmoid_pdp_ice.png,2533,2533,1509,1508,170,170,PASS,The retained four feature curves agree and the fifth follows the refreshed common-feature ranking
+figures/analysis_F/local/lightgbm__sigmoid_borderline.png,1348,1348,1256,1256,170,170,PASS,Same displayed base and final probabilities with matching leading grouped contributions

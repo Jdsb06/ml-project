@@ -5,8 +5,9 @@
   "local_explanations": 60,
   "tree_shap_artifacts": 15,
   "figures": 212,
+  "test_rows": 41930,
   "baseline_preserved": true,
   "model_checksums_preserved": true,
-  "registry_sha256": "d4ef93648d007d09e37627131197ef3baf3da24341c1ec63220d4e76f2af324a",
-  "verified_utc": "2026-11-28T10:17:31.910769+00:00"
+  "registry_sha256": "7798801e0052a7fe54185e6b64d6badeecf8a8a89cd8bded66dfc21dcc2075bc",
+  "verified_utc": "2026-11-29T20:28:02.480491+00:00"
 }

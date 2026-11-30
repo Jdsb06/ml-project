@@ -8,6 +8,8 @@ from pathlib import Path
 import nbformat
 from nbclient import NotebookClient
 
+from execute_notebooks import kernel_command
+
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root))
 if not (root / "results/checkpoint4/inference_verification.json").is_file():
@@ -16,7 +18,7 @@ kernels = root / ".checkpoint4/jupyter"
 spec = kernels / "kernels/checkpoint4-local"
 spec.mkdir(parents=True, exist_ok=True)
 (spec / "kernel.json").write_text(json.dumps({
-    "argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+    "argv": kernel_command(),
     "display_name": "Checkpoint 4 local", "language": "python",
 }), encoding="utf-8")
 os.environ["JUPYTER_PATH"] = str(kernels) + os.pathsep + os.environ.get("JUPYTER_PATH", "")

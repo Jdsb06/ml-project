@@ -19,8 +19,14 @@ def read_registry(root=ROOT):
     return json.loads((root / "models" / "app_model_registry.json").read_text(encoding="utf-8"))
 
 
-def load_pipeline(model_file, root=ROOT):
-    return joblib.load(root / "models" / model_file)
+def load_pipeline(model_file, root=ROOT, checksum=None):
+    path = root / "models" / model_file
+    if checksum is not None:
+        from src.benchmark import _sha256
+
+        if _sha256(path) != checksum:
+            raise ValueError(f"Model checksum failed for {model_file}.")
+    return joblib.load(path)
 
 
 def input_defaults(fit_data):
@@ -39,6 +45,11 @@ def input_defaults(fit_data):
     return pd.Series(defaults).reindex(features.columns), numeric, choices
 
 
+def offer_bounds(fit_data):
+    return {name: (float(fit_data[name].min()), float(fit_data[name].max()))
+            for name in ("loan_amnt", "dti")}
+
+
 def _check_field(invalid, name, expected):
     if invalid.any():
         rows = ", ".join(str(index + 2) for index in invalid[invalid].index[:5])
@@ -54,7 +65,7 @@ def _as_number(values, name):
     return numbers
 
 
-def prepare_rows(raw, defaults, numeric_fields, choices):
+def prepare_rows(raw, defaults, numeric_fields, choices, bounds=None):
     """Validate raw inputs, populate omitted columns, and preserve the fitted schema."""
     if raw.empty:
         raise ValueError("Provide at least one loan row.")
@@ -67,6 +78,10 @@ def prepare_rows(raw, defaults, numeric_fields, choices):
         rows[name] = text.mask(text.eq(""), pd.NA)
     for name in numeric_fields:
         rows[name] = _as_number(rows[name], name)
+    for name, (minimum, maximum) in (bounds or {}).items():
+        values = rows[name]
+        _check_field(values.notna() & ~values.between(minimum, maximum), name,
+                     f"between {minimum:g} and {maximum:g}, the range observed in training")
     if "fico" in raw:
         fico = _as_number(raw["fico"].reset_index(drop=True).replace(r"^\s*$", pd.NA, regex=True), "fico")
         _check_field(fico.notna() & ~fico.between(300, 850), "fico", "between 300 and 850")
@@ -129,9 +144,9 @@ def prediction_output(probabilities, threshold):
     })
 
 
-def score_batch(pipeline, upload, threshold, defaults, numeric_fields, choices):
+def score_batch(pipeline, upload, threshold, defaults, numeric_fields, choices, bounds=None):
     """Append predictions to the original CSV data in its original row order."""
-    rows = prepare_rows(upload, defaults, numeric_fields, choices)
+    rows = prepare_rows(upload, defaults, numeric_fields, choices, bounds)
     result = prediction_output(predict_default(pipeline, rows), threshold)
     if not upload.columns.intersection(result.columns).empty:
         raise ValueError("Remove existing default_probability, risk_band, or decision columns and retry.")

@@ -1,0 +1,10 @@
+feature,distance,value
+grade,total variation,0.0009339810458245182
+term,total variation,0.0002301250975582647
+purpose,total variation,0.0014640770059835622
+target,total variation,2.094770877494878e-06
+issue_year,total variation,9.473222581497391e-06
+loan_amnt,KS statistic,0.0013816156390530354
+int_rate,KS statistic,0.0013883533652953028
+annual_inc,KS statistic,0.0012768559854312578
+dti,KS statistic,0.0017681470104412012

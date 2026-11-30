@@ -2,11 +2,12 @@
 
 import json
 import os
-import sys
 from pathlib import Path
 
 import nbformat
 from nbclient import NotebookClient
+
+from execute_notebooks import kernel_command
 
 root = Path(__file__).resolve().parents[1]
 if not (root / "results/checkpoint5/verification.json").is_file():
@@ -14,7 +15,7 @@ if not (root / "results/checkpoint5/verification.json").is_file():
 location = root / ".checkpoint5/jupyter"
 spec = location / "kernels/checkpoint5-local"
 spec.mkdir(parents=True, exist_ok=True)
-(spec / "kernel.json").write_text(json.dumps({"argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+(spec / "kernel.json").write_text(json.dumps({"argv": kernel_command(),
     "display_name": "Checkpoint 5 local", "language": "python"}), encoding="utf-8")
 os.environ["JUPYTER_PATH"] = str(location) + os.pathsep + os.environ.get("JUPYTER_PATH", "")
 os.environ["JUPYTER_RUNTIME_DIR"] = str(location / "runtime")

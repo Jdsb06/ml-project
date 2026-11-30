@@ -1,5 +1,5 @@
 {
-  "raw_path": "D:\\College\\Semester_5\\ML\\Project\\accepted_2007_to_2018Q4.csv.gz",
+  "raw_path": "accepted_2007_to_2018Q4.csv.gz",
   "raw_sha256": "55c16f75120f897683f02e7aabcf080d0e4a20c4832feb1d592cfa941bd62a2d",
   "raw_bytes": 392582231,
   "seed": 42,
@@ -28,6 +28,128 @@
       "last_year": 2018
     }
   },
+  "resolved_counts_by_target_and_year": [
+    {
+      "target": 0,
+      "issue_year": 2007,
+      "rows": 206
+    },
+    {
+      "target": 0,
+      "issue_year": 2008,
+      "rows": 1315
+    },
+    {
+      "target": 0,
+      "issue_year": 2009,
+      "rows": 4122
+    },
+    {
+      "target": 0,
+      "issue_year": 2010,
+      "rows": 10049
+    },
+    {
+      "target": 0,
+      "issue_year": 2011,
+      "rows": 18424
+    },
+    {
+      "target": 0,
+      "issue_year": 2012,
+      "rows": 44723
+    },
+    {
+      "target": 0,
+      "issue_year": 2013,
+      "rows": 113780
+    },
+    {
+      "target": 0,
+      "issue_year": 2014,
+      "rows": 181941
+    },
+    {
+      "target": 0,
+      "issue_year": 2015,
+      "rows": 299742
+    },
+    {
+      "target": 0,
+      "issue_year": 2016,
+      "rows": 224853
+    },
+    {
+      "target": 0,
+      "issue_year": 2017,
+      "rows": 130152
+    },
+    {
+      "target": 0,
+      "issue_year": 2018,
+      "rows": 47444
+    },
+    {
+      "target": 1,
+      "issue_year": 2007,
+      "rows": 45
+    },
+    {
+      "target": 1,
+      "issue_year": 2008,
+      "rows": 247
+    },
+    {
+      "target": 1,
+      "issue_year": 2009,
+      "rows": 594
+    },
+    {
+      "target": 1,
+      "issue_year": 2010,
+      "rows": 1487
+    },
+    {
+      "target": 1,
+      "issue_year": 2011,
+      "rows": 3297
+    },
+    {
+      "target": 1,
+      "issue_year": 2012,
+      "rows": 8644
+    },
+    {
+      "target": 1,
+      "issue_year": 2013,
+      "rows": 21024
+    },
+    {
+      "target": 1,
+      "issue_year": 2014,
+      "rows": 41162
+    },
+    {
+      "target": 1,
+      "issue_year": 2015,
+      "rows": 75804
+    },
+    {
+      "target": 1,
+      "issue_year": 2016,
+      "rows": 68252
+    },
+    {
+      "target": 1,
+      "issue_year": 2017,
+      "rows": 39169
+    },
+    {
+      "target": 1,
+      "issue_year": 2018,
+      "rows": 8874
+    }
+  ],
   "sample_counts_by_target_and_year": [
     {
       "target": 0,

@@ -6,13 +6,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .data import PERCENT_COLUMNS, TARGET_MAP, TEXT_COLUMNS, _excluded
+from .data import PERCENT_COLUMNS, TARGET_MAP, TEXT_COLUMNS, _excluded, raw_csv_path, row_hashes
 
 ROOT = Path(__file__).resolve().parents[1]
-
-
-def row_hashes(frame):
-    return pd.util.hash_pandas_object(frame, index=False).to_numpy(dtype=np.uint64)
 
 
 def recover_months(raw, data_dir=ROOT / "data/processed"):
@@ -80,7 +76,7 @@ def development_partitions(train, months):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw", type=Path, required=True)
+    parser.add_argument("--raw", type=Path, default=raw_csv_path(ROOT))
     parser.add_argument("--data-dir", type=Path, default=ROOT / "data/processed")
     args = parser.parse_args()
     recover_months(args.raw, args.data_dir)

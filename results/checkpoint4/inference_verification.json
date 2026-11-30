@@ -2,160 +2,160 @@
   {
     "model_id": "decision_tree",
     "status": "passed",
-    "load_seconds": 0.009075700072571635,
-    "predict_seconds": 0.029711199924349785,
+    "load_seconds": 0.004619550003553741,
+    "predict_seconds": 0.02694783199694939,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "random_forest",
     "status": "passed",
-    "load_seconds": 0.27121729985810816,
-    "predict_seconds": 0.04709249990992248,
+    "load_seconds": 0.2617931540007703,
+    "predict_seconds": 0.05253339800401591,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "adaboost",
     "status": "passed",
-    "load_seconds": 0.02188779995776713,
-    "predict_seconds": 0.040461599826812744,
+    "load_seconds": 0.015861000996665098,
+    "predict_seconds": 0.035116553990519606,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "gradient_boosting",
     "status": "passed",
-    "load_seconds": 0.014215799979865551,
-    "predict_seconds": 0.03046180005185306,
+    "load_seconds": 0.009345597005449235,
+    "predict_seconds": 0.029634482998517342,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "xgboost",
     "status": "passed",
-    "load_seconds": 0.1008699000813067,
-    "predict_seconds": 0.04286740021780133,
+    "load_seconds": 0.0110748059960315,
+    "predict_seconds": 0.028920803000801243,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "lightgbm",
     "status": "passed",
-    "load_seconds": 0.021497099893167615,
-    "predict_seconds": 0.04943159990943968,
+    "load_seconds": 0.014770802008570172,
+    "predict_seconds": 0.02910607701051049,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "catboost",
     "status": "passed",
-    "load_seconds": 0.012670099968090653,
-    "predict_seconds": 0.030602300073951483,
+    "load_seconds": 0.008964342006947845,
+    "predict_seconds": 0.030798560997936875,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "pca_logistic",
     "status": "passed",
-    "load_seconds": 0.008518100017681718,
-    "predict_seconds": 0.030187799828127027,
+    "load_seconds": 0.004688938002800569,
+    "predict_seconds": 0.02720297800260596,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "pca_random_forest",
     "status": "passed",
-    "load_seconds": 0.5290878000669181,
-    "predict_seconds": 0.05764060001820326,
+    "load_seconds": 0.4489709710032912,
+    "predict_seconds": 0.04898146000050474,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "logistic_baseline",
     "status": "passed",
-    "load_seconds": 0.0059726000763475895,
-    "predict_seconds": 0.030137999914586544,
+    "load_seconds": 0.004264552990207449,
+    "predict_seconds": 0.029753683003946207,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "pca_comparator",
     "status": "passed",
-    "load_seconds": 0.01181030017323792,
-    "predict_seconds": 0.03235240001231432,
+    "load_seconds": 0.015060613004607148,
+    "predict_seconds": 0.08375434399931692,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "xgboost__sigmoid",
     "status": "passed",
-    "load_seconds": 0.09765539993532002,
-    "predict_seconds": 0.04367699986323714,
+    "load_seconds": 0.01140273800410796,
+    "predict_seconds": 0.04239088000031188,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "xgboost__isotonic",
     "status": "passed",
-    "load_seconds": 0.08461489994078875,
-    "predict_seconds": 0.04881359986029565,
+    "load_seconds": 0.010838837988558225,
+    "predict_seconds": 0.040673426003195345,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "lightgbm__sigmoid",
     "status": "passed",
-    "load_seconds": 0.023974699899554253,
-    "predict_seconds": 0.044487399980425835,
+    "load_seconds": 0.01372844800062012,
+    "predict_seconds": 0.02670993100036867,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "lightgbm__isotonic",
     "status": "passed",
-    "load_seconds": 0.021398700075224042,
-    "predict_seconds": 0.04466879996471107,
+    "load_seconds": 0.01283515700197313,
+    "predict_seconds": 0.028599327997653745,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "catboost__sigmoid",
     "status": "passed",
-    "load_seconds": 0.011154900072142482,
-    "predict_seconds": 0.030619199853390455,
+    "load_seconds": 0.008579832996474579,
+    "predict_seconds": 0.031042725007864647,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "catboost__isotonic",
     "status": "passed",
-    "load_seconds": 0.011873099952936172,
-    "predict_seconds": 0.032247599912807345,
+    "load_seconds": 0.008271162005257793,
+    "predict_seconds": 0.034820044005755335,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "catboost__calibration_reference",
     "status": "passed",
-    "load_seconds": 0.010688900016248226,
-    "predict_seconds": 0.029851800063624978,
+    "load_seconds": 0.008672595999087207,
+    "predict_seconds": 0.03146574400307145,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "lightgbm__calibration_reference",
     "status": "passed",
-    "load_seconds": 0.022042799973860383,
-    "predict_seconds": 0.045797500060871243,
+    "load_seconds": 0.014721724990522489,
+    "predict_seconds": 0.032559730010689236,
     "rows": 5,
     "positive_class": 1
   },
   {
     "model_id": "xgboost__calibration_reference",
     "status": "passed",
-    "load_seconds": 0.09151310008019209,
-    "predict_seconds": 0.04482490010559559,
+    "load_seconds": 0.011695761000737548,
+    "predict_seconds": 0.03695245798735414,
     "rows": 5,
     "positive_class": 1
   }

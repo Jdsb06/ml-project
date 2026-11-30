@@ -1,13 +1,10 @@
 {
-  "timestamp_utc": "2026-11-28T06:36:38.830426+00:00",
-  "platform": "Windows-11-10.0.26200-SP0",
-  "processor": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
-  "logical_cpus": 20,
-  "physical_cores": 14,
-  "ram_bytes": 16944848896,
-  "available_ram_bytes_at_snapshot": 590180352,
-  "system_cpu_percent_one_second_snapshot": 45.7,
-  "estimator_threads": 4,
-  "training_repeats": "three sequential independent fresh processes per artifact",
-  "note": "Laptop wall times vary with OS load and clock/thermal conditions. Snapshot is descriptive; no causal diagnosis of runtime variation is made."
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "python": "3.12.14",
+  "cpu": "13th Gen Intel(R) Core(TM) i3-1315U",
+  "logical_cpus": 8,
+  "threads_per_fit": 2,
+  "ram_bytes": 15855476736,
+  "available_ram_bytes_at_start": 5899857920,
+  "estimator_device": "CPU"
 }

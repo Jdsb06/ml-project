@@ -23,6 +23,7 @@ from .benchmark import PACKAGES, _fit, _sha256, validate_frame
 from .evaluate import evaluate
 from .models import MODEL_NAMES, MODEL_REGISTRY
 from .temporal import ROOT, development_partitions
+from .tree_pruning import decision_tree_trials
 
 
 def atomic_json(path, value):
@@ -115,10 +116,17 @@ def run_search(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4
         raise ValueError(f"Keep split-only metadata outside the predictor file: {sorted(split_only)}")
     parts = development_partitions(train, pd.read_parquet(data_dir / "issue_months.parquet"))
     fit, validation = parts["fit"], parts["validation"]
+    candidates_by_name = {
+        name: decision_tree_trials(fit, count) if name == "decision_tree"
+        else configurations(name, fit.target, count, seed)
+        for name in names
+    }
     baseline_hash = _sha256(ROOT / "results/metrics.csv")
     key = {"train": _sha256(data_dir / "train.parquet"), "months": _sha256(data_dir / "issue_months.parquet"),
            "seed": seed, "mode": mode, "trials": count,
-           "sources": {f: _sha256(ROOT / f) for f in ("src/models.py", "src/features.py", "src/tune.py", "src/temporal.py")}}
+           "sources": {f: _sha256(ROOT / f) for f in (
+               "src/models.py", "src/features.py", "src/tune.py", "src/temporal.py", "src/tree_pruning.py",
+           )}}
     run_id = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()[:16]
     path = out / "tuning_trials.csv"
     existing = pd.read_csv(path).to_dict("records") if path.exists() else []
@@ -127,11 +135,13 @@ def run_search(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4
         old = previous["configuration"]
         if any(old[k] != key[k] for k in ("train", "months", "seed", "mode", "trials")):
             raise ValueError("Incompatible existing search data/budget: choose another output directory.")
-        for source in ("src/models.py", "src/features.py", "src/temporal.py"):
-            if old["sources"][source] != key["sources"][source]:
+        for source in ("src/models.py", "src/features.py", "src/temporal.py", "src/tree_pruning.py"):
+            if old["sources"].get(source) != key["sources"][source]:
                 raise ValueError("Estimator/preprocessing/split source changed; choose another output directory.")
         for row in existing:
-            expected = configurations(row["model"], fit.target, count, seed)[int(row["trial"])]
+            if row["model"] not in names:
+                continue
+            expected = candidates_by_name[row["model"]][int(row["trial"])]
             if json.loads(row["parameters"]) != expected:
                 raise ValueError("A previously attempted configuration changed; use another output directory.")
         # Workflow-only fixes may resume when actual prior configurations and data
@@ -167,7 +177,7 @@ def run_search(data_dir=ROOT / "data/processed", out=ROOT / "results/checkpoint4
         "python": sys.version, "platform": platform.platform(), "jobs": jobs,
         "baseline_metrics_sha256": baseline_hash})
     for name in names:
-        candidates = configurations(name, fit.target, count, seed)
+        candidates = candidates_by_name[name]
         for index, params in enumerate(candidates):
             if (name, index) in done:
                 continue

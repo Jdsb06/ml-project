@@ -1,0 +1,29 @@
+{
+  "notebook_url": "https://colab.research.google.com/drive/12BNhMZz9JRQjQQgdKnnZQypBT1uPJa7M",
+  "baseline_main_commit": "4a624c2d95b1168a4cafc9110840aaa0364f0d2d",
+  "data_preparation_code_commit": "5b99aefc1dea21604f578f65dc0a877b1420e92e",
+  "environment": {
+    "host_python": "3.13.18",
+    "project_python": "3.12.3",
+    "processor": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+    "logical_cpu_count": 2,
+    "ram_kib": 13286924,
+    "gpu": false,
+    "pip_check": "No broken requirements found."
+  },
+  "data": {
+    "drive_archive": "/content/drive/MyDrive/accepted_2007_to_2018Q4.csv.gz",
+    "bytes": 392582231,
+    "sha256": "55c16f75120f897683f02e7aabcf080d0e4a20c4832feb1d592cfa941bd62a2d",
+    "resolved_cache": "/content/drive/MyDrive/morpheus_cache/resolved-8d9837a1d0418826128505d0a5ebb44468a9775e602eacf98d1e4e77017d0d61.parquet",
+    "verified_cold_cache_build": true,
+    "verified_warm_cache_reuse": true,
+    "resolved_loans": 1345350,
+    "sample_loans": 250000,
+    "train_through_2016": 208070,
+    "test_after_2016": 41930,
+    "predictors": 105,
+    "retained_leakage_exclusions": 0
+  },
+  "fresh_kernel_notebooks_completed": ["01_eda.ipynb", "02_preprocessing.ipynb"]
+}

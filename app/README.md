@@ -1,13 +1,13 @@
 # Local Streamlit demo
 
-From the repository root, activate the Python environment and install `requirements.txt`. Use the main README to create the processed LendingClub splits if they are missing. Train the nine pipelines once, then start Streamlit.
+From the repository root, activate the Python environment and install `requirements.txt`. Follow the main README to regenerate the processed splits and final benchmark artifacts if they are missing. Publish the benchmark registry and score tables, then start Streamlit.
 
 ```bash
 python -m src.train --jobs 2
 streamlit run app/app.py
 ```
 
-Open the local URL printed by Streamlit. The training command creates `models/app_model_registry.json`, the fitted pipeline files, and the validation and test score files in `results/`. Keep those files from the same run. The default model is selected by 2016 validation ROC-AUC.
+Open the local URL printed by Streamlit. The publication command verifies the file hashes and cohort alignment, then creates `models/app_model_registry.json` and the validation and test score files in `results/`. The app points to the exact fitted benchmark files. The default is the benchmark's development-selected artifact.
 
 ```bash
 streamlit run app/app.py --server.headless=true
@@ -18,14 +18,14 @@ Run the smoke tests in a separate terminal while the server is running, or run t
 
 ## Use the app
 
-- **Predict** scores the offer with the model selected in the sidebar. Loan fields start at the training cohort’s medians or modes. The form’s FICO value supplies the score used in both original endpoints, and a selected grade without a subgrade uses the pipeline’s grade midpoint. Risk bands are demo labels. The lending action follows the selected default-probability threshold.
-- **Explain** computes an individual SHAP waterfall on request. Contributions are approximate and depend on the eight training reference loans and the encoded feature representation. PCA remains part of the explained prediction function.
-- **Cost & Threshold** estimates cost on 2016 validation. Change the error-cost ratio to retune the optimum, or clear the checkbox to pick a manual threshold. Predict and Batch use the same active threshold.
+- **Predict** scores the offer with the model selected in the sidebar. Loan fields start at the training cohort’s medians or modes. The form’s FICO value supplies both endpoints, and a grade without a subgrade uses the pipeline’s grade midpoint. Enable **Compare scores for this offer** to see two predictions and their calibration methods on the same row. The lending action follows the active threshold for the selected model.
+- **Explain** computes a grouped Shapley waterfall in probability units using eight training reference loans. PCA and calibration remain part of the prediction function.
+- **Cost & Threshold** estimates cost on July–December 2016 validation. For models subsequently refitted through 2016, the app labels cutoffs transferred from the matching through-2015 fit. Change the ratio to recompute the optimum or select a manual threshold. Predict and Batch use the active threshold.
 - **Benchmark** shows the recorded out-of-time test metrics, fit and inference times, and ROC and precision–recall curves through the shared evaluator.
 - **Data Insights** shows saved EDA figures and cumulative explained variance from the fitted PCA pipeline.
 - **Batch** accepts up to 10,000 rows. Download the example CSV for column names. Use percent values in percentage points and supply either `fico` or both `fico_range_low` and `fico_range_high`. Missing fields use training defaults where available. Score the CSV and download the original records with the three prediction columns appended.
 
-The demo uses historical accepted loans with resolved outcomes. Rate and grade are offer-stage inputs, scores have no separate calibration pass, and standardized training defaults may differ from an individual applicant’s true profile.
+The demo uses historical accepted loans with resolved outcomes. Rate and grade are offer-stage inputs. The sidebar identifies the selected model's calibration, and the form and batch scorer check loan amounts and debt-to-income ratios against the observed reference-cohort ranges.
 
 ## Capture screenshots
 
